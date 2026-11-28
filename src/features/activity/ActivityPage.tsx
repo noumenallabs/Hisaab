@@ -1,4 +1,4 @@
-import { useParams } from "react-router"
+import { Link, useParams } from "react-router"
 import { useActivity } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
 import { Skeleton } from "@/components/feedback/Skeleton"
@@ -78,16 +78,7 @@ export function ActivityPage() {
     })
   }, [pages, filter])
 
-  if (!getSupabase()) {
-    return (
-      <div className="space-y-4">
-        <h2 className="text-lg font-bold">Activity log</h2>
-        <div className="rounded-xl border border-hair bg-surface p-6 text-sm text-ink-soft">
-          Activity log is available when connected to Supabase backend.
-        </div>
-      </div>
-    )
-  }
+  if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
 
   if (q.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />
@@ -117,6 +108,7 @@ export function ActivityPage() {
           {["all", "expenses", "settlements", "members"].map((f) => (
             <button
               key={f}
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
                 filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
@@ -134,6 +126,7 @@ export function ActivityPage() {
         </div>
       )}
 
+      {q.isError && q.data && <p role="alert">Some activity could not be refreshed. <button className="underline" onClick={() => q.refetch()}>Retry</button></p>}
       {filteredPages.length === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-12 text-center shadow-2xs space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-canvas text-ink-soft border border-hair">
@@ -165,6 +158,8 @@ export function ActivityPage() {
                     {a.action.replace("_", " ")}
                   </span>
                 </div>
+                {a.entity_type === "expense" && expensesMap.has(a.entity_id) && !expensesMap.get(a.entity_id)?.deleted_at && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/expenses/${a.entity_id}`}>View expense</Link>}
+                {(a.entity_type === "settlement" || a.action === "settle") && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/balances#payment-history`}>View payment history</Link>}
                 {a.changed_fields?.length > 0 && (
                   <div className="mt-2.5 rounded-lg bg-canvas/60 px-3 py-1.5 text-xs text-ink-soft border border-hair/40">
                     <span className="font-semibold text-ink">Modified fields:</span> {a.changed_fields.join(", ")}

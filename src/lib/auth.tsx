@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -17,22 +18,24 @@ type AuthContextValue = {
   session: Session | null
   loading: boolean
   isDemo: boolean
+  recoveryUserId: string | null
+  clearRecovery: () => void
   signIn: (email: string, password: string) => Promise<void>
   signUp: (name: string, email: string, password: string, returnTo?: string) => Promise<void>
   signOut: () => Promise<void>
   sendReset: (email: string) => Promise<void>
   signInWithGoogle: (returnTo?: string) => Promise<void>
-  setCustomUser: (user: AppUser) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 const demoKey = "tripsplit:demo-user"
-const customUserKey = "tripsplit:custom-user"
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null)
+  const identityRef = useRef<string | null>(null)
   const isDemo = !isSupabaseEnabled()
 
   useEffect(() => {
@@ -47,31 +50,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     const supabase = getSupabase()!
+    let active = true
+    let authEventSeen = false
+    function applySession(next: Session | null) {
+      const nextId = next?.user.id ?? null
+      if (identityRef.current !== nextId) {
+        queryClient.clear()
+        identityRef.current = nextId
+        setRecoveryUserId(null)
+      }
+      setSession(next)
+      setUser(mapUser(next?.user ?? null))
+      setLoading(false)
+    }
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      authEventSeen = true
+      if (!active) return
+      applySession(next)
+      if (event === "PASSWORD_RECOVERY" && next?.user) setRecoveryUserId(next.user.id)
+    })
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      if (data.session?.user) {
-        setUser(mapUser(data.session.user))
-      } else {
-        const stored = localStorage.getItem(customUserKey)
-        if (stored) {
-          try { setUser(JSON.parse(stored)) } catch {}
-        }
-      }
-      setLoading(false)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
-      if (s?.user) {
-        setUser(mapUser(s.user))
-      } else {
-        const stored = localStorage.getItem(customUserKey)
-        if (stored) {
-          try { setUser(JSON.parse(stored)) } catch {}
-        }
-      }
-      setLoading(false)
-    })
-    return () => sub.subscription.unsubscribe()
+      if (active && !authEventSeen) applySession(data.session)
+    }).catch(() => { if (active && !authEventSeen) setLoading(false) })
+    return () => { active = false; sub.subscription.unsubscribe() }
   }, [isDemo])
 
   function mapUser(u: User | null): AppUser | null {
@@ -79,11 +80,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const name =
       (u.user_metadata?.name as string) || u.email?.split("@")[0] || "Traveler"
     return { id: u.id, email: u.email ?? "", name }
-  }
-
-  function setCustomUser(u: AppUser) {
-    localStorage.setItem(customUserKey, JSON.stringify(u))
-    setUser(u)
   }
 
   async function signIn(email: string, password: string) {
@@ -127,7 +123,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
   async function signOut() {
-    localStorage.removeItem(customUserKey)
     if (isDemo) {
       localStorage.removeItem(demoKey)
       setUser(null)
@@ -135,9 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     const supabase = getSupabase()!
-    await supabase.auth.signOut()
-    setUser(null)
-    queryClient.clear()
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+    setRecoveryUserId(null)
   }
   async function sendReset(email: string) {
     if (isDemo) return
@@ -177,12 +172,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         loading,
         isDemo,
+        recoveryUserId,
+        clearRecovery: () => setRecoveryUserId(null),
         signIn,
         signUp,
         signOut,
         sendReset,
         signInWithGoogle,
-        setCustomUser,
       }}
     >
       {children}

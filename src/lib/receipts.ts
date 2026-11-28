@@ -30,5 +30,6 @@ export async function getSignedReceiptUrl(path: string, expiresSec = 600) {
 export async function removeReceipt(path: string) {
   const supabase = getSupabase()
   if (!supabase) return
-  await supabase.storage.from("receipts").remove([path])
+  const { error } = await supabase.storage.from("receipts").remove([path])
+  if (error) throw error
 }

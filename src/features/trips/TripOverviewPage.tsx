@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router"
-import { useTrip } from "./hooks"
+import { useTrip, tripKeys } from "./hooks"
 import { useTripMembers } from "./useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
@@ -34,9 +34,9 @@ export function TripOverviewPage() {
   const { user } = useAuth()
   const qc = useQueryClient()
   const { data: trip, isLoading } = useTrip(tripId!)
-  const { data: membersData } = useTripMembers(tripId ?? "")
-  const { data: expensesData } = useExpenses(tripId!)
-  const { data: balancesData } = useBalances(tripId!)
+  const { data: membersData, isError: membersError } = useTripMembers(tripId ?? "")
+  const { data: expensesData, isError: expensesError, isLoading: expensesLoading, refetch: refetchExpenses } = useExpenses(tripId!)
+  const { data: balancesData, isLoading: balancesLoading, isError: balancesError, isFetching: balancesFetching, refetch: refetchBalances } = useBalances(tripId!)
   const supabase = getSupabase()
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
@@ -46,7 +46,6 @@ export function TripOverviewPage() {
     toId: string
     amount: number
   } | null>(null)
-  const [isGeneralSettleOpen, setIsGeneralSettleOpen] = useState(false)
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
 
   if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
@@ -81,35 +80,6 @@ export function TripOverviewPage() {
   const avgMinor = memberCount > 0 ? Math.round(totalMinor / memberCount) : 0
   const recentExpenses = activeExpenses.slice(0, 5)
 
-  // Derive client-side balance map if RPC balances not present
-  const clientNetMap: Record<string, number> = {}
-  const clientPaidMap: Record<string, number> = {}
-  const clientShareMap: Record<string, number> = {}
-
-  for (const m of memberList) {
-    const uid = m.user_id ?? m.id
-    clientNetMap[uid] = 0
-    clientPaidMap[uid] = 0
-    clientShareMap[uid] = 0
-  }
-
-  for (const exp of activeExpenses) {
-    const payers = exp.expense_payers ?? exp.payers ?? []
-    for (const p of payers) {
-      const pid = p.user_id ?? p.userId
-      const amt = p.amount_paid_minor ?? p.amount ?? 0
-      clientPaidMap[pid] = (clientPaidMap[pid] ?? 0) + amt
-      clientNetMap[pid] = (clientNetMap[pid] ?? 0) + amt
-    }
-    const splits = exp.expense_splits ?? exp.splits ?? []
-    for (const s of splits) {
-      const sid = s.user_id ?? s.userId
-      const amt = s.amount_owed_minor ?? s.amount ?? 0
-      clientShareMap[sid] = (clientShareMap[sid] ?? 0) + amt
-      clientNetMap[sid] = (clientNetMap[sid] ?? 0) - amt
-    }
-  }
-
   const balanceRows: Record<
     string,
     { paid: number; owed: number; sent: number; received: number; net: number }
@@ -128,21 +98,10 @@ export function TripOverviewPage() {
       }
       netBalances[r.user_id] = r.net_minor ?? 0
     }
-  } else {
-    for (const m of memberList) {
-      const uid = m.user_id ?? m.id
-      balanceRows[uid] = {
-        paid: clientPaidMap[uid] ?? 0,
-        owed: clientShareMap[uid] ?? 0,
-        sent: 0,
-        received: 0,
-        net: clientNetMap[uid] ?? 0,
-      }
-      netBalances[uid] = clientNetMap[uid] ?? 0
-    }
   }
 
-  const simplifiedTransfers = simplifyDebts(netBalances)
+  const balancesComplete = !!balancesData && !!membersData && !membersError && !balancesError && memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id])
+  const simplifiedTransfers = balancesComplete ? simplifyDebts(netBalances) : []
 
   // Personal standing of current user
   const currentUserId = user?.id
@@ -203,6 +162,8 @@ export function TripOverviewPage() {
 
   return (
     <div className="space-y-6">
+      {!supabase && <p role="status" className="rounded-xl border border-hair bg-canvas p-3 text-sm">Read-only sample</p>}
+      {expensesError && <p role="alert">Expenses could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
       {/* Top Header Card */}
       <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -231,7 +192,7 @@ export function TripOverviewPage() {
             )}
           </div>
 
-          {!isArchived && (
+          {!!supabase && t.status === "active" && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {!isSettled && (
                 <Link
@@ -241,16 +202,6 @@ export function TripOverviewPage() {
                 >
                   <Plus size={16} /> Add expense
                 </Link>
-              )}
-              {!isSettled && simplifiedTransfers.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIsGeneralSettleOpen(true)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
-                  aria-label="Settle debts"
-                >
-                  <HandCoins size={15} className="text-brand" /> Settle up
-                </button>
               )}
               <button
                 type="button"
@@ -282,8 +233,9 @@ export function TripOverviewPage() {
         )}
       </div>
 
+      {(balancesLoading || !balancesComplete) && <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">{balancesLoading ? "Loading your balance…" : <>Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button></>}</div>}
       {/* Personal Standing Hero Card */}
-      {currentUserRow && (
+      {currentUserRow && balancesComplete && (
         <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-all">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -327,19 +279,10 @@ export function TripOverviewPage() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {isUserOwing && !isArchived && !isSettled && (
-                <button
-                  type="button"
-                  onClick={() => setIsGeneralSettleOpen(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white shadow-2xs hover:bg-rose-700 active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  Settle your share →
-                </button>
-              )}
               <Link
                 to={`/trips/${tripId}/balances`}
                 className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs"
-                aria-label="Balances matrix"
+                aria-label="View balances"
               >
                 Balances matrix →
               </Link>
@@ -348,6 +291,7 @@ export function TripOverviewPage() {
         </div>
       )}
 
+      {!expensesError && !expensesLoading && <>
       {/* Top Stat Cards Hierarchy */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
         {/* Total Spending */}
@@ -404,8 +348,9 @@ export function TripOverviewPage() {
         </div>
       </div>
 
+      </>}
       {/* Zero-Expense State or Main Content */}
-      {expenseCount === 0 ? (
+      {!expensesError && !expensesLoading && (expenseCount === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-6 sm:p-8 shadow-2xs text-center space-y-6">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-2xl border border-brand/20">
             ✈️
@@ -480,6 +425,7 @@ export function TripOverviewPage() {
         </div>
       ) : (
         <>
+          <details><summary className="cursor-pointer font-semibold text-ink">Spending breakdown</summary>
           {/* Spending Trajectory & Category Donut Row */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Daily Trajectory Widget (7 cols on lg) */}
@@ -578,6 +524,7 @@ export function TripOverviewPage() {
             </div>
           </div>
 
+          </details>
           {/* 2-Column Section: Member Breakdown & Recent Activity */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left: Member Financial Spend Breakdown */}
@@ -651,7 +598,7 @@ export function TripOverviewPage() {
                               ? `+${formatMinor(r.net, baseCurrency)}`
                               : isNegative
                               ? `-${formatMinor(Math.abs(r.net), baseCurrency)}`
-                              : memberList.length === 1
+                              : !balancesComplete ? "Unavailable" : memberList.length === 1
                               ? "Settled Up"
                               : "Settled"}
                           </span>
@@ -702,7 +649,7 @@ export function TripOverviewPage() {
                   </Link>
                 </div>
 
-                {simplifiedTransfers.length === 0 ? (
+                {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
                   <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
                     <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                       🎉 Group is 100% settled up!
@@ -729,7 +676,7 @@ export function TripOverviewPage() {
                               {formatMinor(tr.amount, baseCurrency)}
                             </p>
                           </div>
-                          {!isArchived && !isSettled && (
+                          {!!supabase && t.status === "active" && !balancesFetching && !balancesError && (user?.id === tr.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user?.id)?.role === "owner") && (
                             <button
                               type="button"
                               onClick={() =>
@@ -741,7 +688,7 @@ export function TripOverviewPage() {
                               }
                               className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-2xs hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
                             >
-                              Settle
+                              Record payment
                             </button>
                           )}
                         </li>
@@ -795,28 +742,29 @@ export function TripOverviewPage() {
             </div>
           </div>
         </>
-      )}
+      ))}
 
       {/* Settlement Dialog */}
-      {(settleTransfer || isGeneralSettleOpen) && (
+      {settleTransfer && !!supabase && (
         <SettlementDialog
           open
           onClose={() => {
             setSettleTransfer(null)
-            setIsGeneralSettleOpen(false)
           }}
           tripId={tripId!}
-          fromId={settleTransfer?.fromId ?? simplifiedTransfers[0]?.fromId ?? memberList[0]?.id}
-          toId={settleTransfer?.toId ?? simplifiedTransfers[0]?.toId ?? memberList[1]?.id ?? memberList[0]?.id}
+          actorId={user?.id}
+          balanceAvailable={!!user?.id && (user.id === settleTransfer.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user.id)?.role === "owner") && t.status === "active" && !balancesFetching && !balancesError && simplifiedTransfers.some(tr => tr.fromId === settleTransfer.fromId && tr.toId === settleTransfer.toId && tr.amount === settleTransfer.amount)}
+          fromId={settleTransfer.fromId}
+          toId={settleTransfer.toId}
           fromName={memberMap.get(settleTransfer?.fromId ?? simplifiedTransfers[0]?.fromId ?? memberList[0]?.id)}
           toName={memberMap.get(settleTransfer?.toId ?? simplifiedTransfers[0]?.toId ?? memberList[1]?.id ?? memberList[0]?.id)}
-          outstandingMinor={settleTransfer?.amount ?? simplifiedTransfers[0]?.amount ?? 1000}
+          outstandingMinor={settleTransfer.amount}
           currency={baseCurrency}
           onSuccess={() => {
             qc.invalidateQueries({ queryKey: ["balances", tripId] })
             qc.invalidateQueries({ queryKey: ["expenses", tripId] })
             qc.invalidateQueries({ queryKey: ["settlements", tripId] })
-            qc.invalidateQueries({ queryKey: ["trip", tripId] })
+            qc.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
           }}
         />
       )}

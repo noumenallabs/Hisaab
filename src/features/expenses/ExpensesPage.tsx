@@ -1,4 +1,4 @@
-import { useParams, Link } from "react-router"
+import { useParams, Link, useSearchParams } from "react-router"
 import { useExpenses } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
@@ -7,12 +7,13 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
 import { downloadExpensesCsv } from "./csvExport"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth"
 
 export function ExpensesPage() {
   const { tripId } = useParams()
   const { user } = useAuth()
+  const [params, setParams] = useSearchParams()
   const { data: trip } = useTrip(tripId!)
   const { data: members } = useTripMembers(tripId ?? "")
   const memberMap = useMemo(
@@ -31,13 +32,18 @@ export function ExpensesPage() {
   const effectiveIncludeDeleted = isOwner && showDeleted
   const q = useExpenses(tripId!, { includeDeleted: effectiveIncludeDeleted })
   const supabase = getSupabase()
-  const [query, setQuery] = useState("")
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "amount" | "updated">("newest")
-  const [category, setCategory] = useState<string>("all")
+  const [query, setQuery] = useState(params.get("q") ?? "")
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "amount" | "updated">((params.get("sort") as "newest" | "oldest" | "amount" | "updated") ?? "newest")
+  const [category, setCategory] = useState<string>(params.get("category") ?? "all")
   const [visible, setVisible] = useState(100)
-  const [payer, setPayer] = useState<string>("all")
-  const [dateFrom, setDateFrom] = useState("")
-  const [dateTo, setDateTo] = useState("")
+  const [payer, setPayer] = useState<string>(params.get("payer") ?? "all")
+  const [dateFrom, setDateFrom] = useState(params.get("from") ?? "")
+  const [dateTo, setDateTo] = useState(params.get("to") ?? "")
+  useEffect(() => {
+    const next = new URLSearchParams()
+    for (const [key, value] of Object.entries({ q: query, sort: sortBy === "newest" ? "" : sortBy, category: category === "all" ? "" : category, payer: payer === "all" ? "" : payer, from: dateFrom, to: dateTo })) if (value) next.set(key, value)
+    if (next.toString() !== params.toString()) setParams(next, { replace: true })
+  }, [query, sortBy, category, payer, dateFrom, dateTo, params, setParams])
   const list = (q.data as any[] ?? [])
   const filtered = useMemo(
     () =>
@@ -69,11 +75,11 @@ export function ExpensesPage() {
     return arr
   }, [filtered, sortBy])
 
-  if (!supabase) return <div className="p-6 text-center text-sm text-ink-soft" role="alert">Supabase not configured — check env.</div>
   if (q.isLoading) return <Skeleton className="h-40" />
+  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
-  const canAdd = !isArchived && !isSettled
+  const canAdd = !!supabase && !isArchived && !isSettled
 
   function handleExportCsv() {
     downloadExpensesCsv(
@@ -117,7 +123,7 @@ export function ExpensesPage() {
             </Link>
           ) : (
             <span className="text-xs text-ink-faint" role="status">
-              {isArchived ? "Archived — read-only" : "Settled — no new expenses"}
+              {!supabase ? "Sample trip - read-only" : isArchived ? "Archived - read-only" : "Settled - no new expenses"}
             </span>
           )}
         </div>
@@ -347,6 +353,7 @@ export function ExpensesPage() {
                       <Link
                         key={e.id}
                         to={`/trips/${tripId}/expenses/${e.id}`}
+                        state={{ expensesSearch: params.toString() }}
                         className={`group flex items-center justify-between p-4 transition-all duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995] ${
                           isDel ? "opacity-60 bg-red-50/40 dark:bg-red-950/30" : ""
                         }`}

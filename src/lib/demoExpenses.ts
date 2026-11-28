@@ -1,0 +1,4 @@
+export const demoExpenses = [
+  { id: "demo-expense-stay", trip_id: "demo-trip", description: "Apartment stay", category: "accommodation", amount_minor: 30000, currency: "EUR", expense_date: "2026-06-12", created_by: "demo-user", updated_by: "demo-user", updated_at: "2026-06-12T12:00:00Z", deleted_at: null, expense_payers: [{ user_id: "demo-user", amount_paid_minor: 30000 }], expense_splits: ["demo-user", "demo-sam", "demo-jordan"].map(user_id => ({ user_id, amount_owed_minor: 10000 })) },
+  { id: "demo-expense-dinner", trip_id: "demo-trip", description: "Dinner", category: "food", amount_minor: 12000, currency: "EUR", expense_date: "2026-06-13", created_by: "demo-sam", updated_by: "demo-sam", updated_at: "2026-06-13T20:00:00Z", deleted_at: null, expense_payers: [{ user_id: "demo-sam", amount_paid_minor: 12000 }], expense_splits: ["demo-user", "demo-sam", "demo-jordan"].map(user_id => ({ user_id, amount_owed_minor: 4000 })) },
+]

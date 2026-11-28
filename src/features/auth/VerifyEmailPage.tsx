@@ -12,30 +12,20 @@ export function VerifyEmailPage() {
   const ret = rawRet ? validateReturnTo(rawRet) : null
   const [resent, setResent] = useState(false)
   const [sending, setSending] = useState(false)
+  const [error, setError] = useState("")
 
   async function resend() {
     const supabase = getSupabase()
     if (!supabase) return
     try {
       setSending(true)
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      if (user?.email) {
-        const redirectUrl =
-          window.location.origin +
-          "/auth/callback" +
-          (ret ? `?returnTo=${encodeURIComponent(ret)}` : "")
-        await supabase.auth.resend({
-          type: "signup",
-          email: user.email,
-          options: {
-            emailRedirectTo: redirectUrl,
-          },
-        })
-        setResent(true)
-      }
-    } catch {} finally {
+      const email = search.get("email")
+      if (!email) throw new Error("Return to sign up to request another confirmation email.")
+      const redirectUrl = window.location.origin + "/auth/callback" + (ret ? `?returnTo=${encodeURIComponent(ret)}` : "")
+      const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectUrl } })
+      if (error) throw error
+      setResent(true)
+    } catch (e: any) { setError(e.message ?? "Could not resend email.") } finally {
       setSending(false)
     }
   }
@@ -52,6 +42,7 @@ export function VerifyEmailPage() {
         <p className="mt-4 text-xs leading-5 text-ink-soft">
           Didn’t receive the confirmation email? Check your spam folder or trigger a fresh email.
         </p>
+        {error && <p role="alert" className="mt-3 text-owe">{error}</p>}
         {resent && (
           <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             ✓ Confirmation email resent!

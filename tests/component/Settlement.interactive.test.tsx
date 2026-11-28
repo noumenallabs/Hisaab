@@ -20,6 +20,7 @@ describe("SettlementDialog Interactive Tests", () => {
   it("renders outstanding amount and pre-fills full outstanding amount", () => {
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={vi.fn()}
         tripId="t1"
@@ -32,7 +33,7 @@ describe("SettlementDialog Interactive Tests", () => {
       />
     )
 
-    expect(screen.getByRole("dialog", { name: /Record settlement/i })).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: /Record payment/i })).toBeInTheDocument()
     expect(screen.getByText("Alice")).toBeInTheDocument()
     expect(screen.getByText("Bob")).toBeInTheDocument()
     expect(screen.getAllByText(/Outstanding ₹50\.00/i).length).toBeGreaterThan(0)
@@ -45,6 +46,7 @@ describe("SettlementDialog Interactive Tests", () => {
     const user = userEvent.setup()
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={vi.fn()}
         tripId="t1"
@@ -58,7 +60,7 @@ describe("SettlementDialog Interactive Tests", () => {
     )
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
-    const confirmBtn = screen.getByRole("button", { name: /Confirm/i })
+    const confirmBtn = screen.getByRole("button", { name: /Record payment/i })
 
     // Try overpaying: enter 100.00 (which exceeds 50.00)
     await user.clear(amountInput)
@@ -79,6 +81,7 @@ describe("SettlementDialog Interactive Tests", () => {
     const user = userEvent.setup()
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={vi.fn()}
         tripId="t1"
@@ -92,7 +95,7 @@ describe("SettlementDialog Interactive Tests", () => {
     )
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
-    const confirmBtn = screen.getByRole("button", { name: /Confirm/i })
+    const confirmBtn = screen.getByRole("button", { name: /Record payment/i })
 
     // Trigger error
     await user.clear(amountInput)
@@ -112,6 +115,7 @@ describe("SettlementDialog Interactive Tests", () => {
     const user = userEvent.setup()
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={vi.fn()}
         tripId="t1"
@@ -143,6 +147,7 @@ describe("SettlementDialog Interactive Tests", () => {
 
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={onClose}
         onSuccess={onSuccess}
@@ -193,6 +198,7 @@ describe("SettlementDialog Interactive Tests", () => {
 
     render(
       <SettlementDialog
+        actorId="u1"
         open={true}
         onClose={onClose}
         tripId="t1"

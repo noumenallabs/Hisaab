@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import * as tripsApi from "@/features/trips/api"
 import * as expensesApi from "@/features/expenses/api"
+import { demoTrip, demoTripId } from "@/lib/demo"
 
 const mockRpc = vi.fn()
-const mockFrom = vi.fn()
 vi.mock("@/lib/supabase", () => ({
   getSupabase: vi.fn()
 }))
@@ -12,9 +12,9 @@ import { getSupabase } from "@/lib/supabase"
 
 describe("trips api", () => {
   beforeEach(() => vi.clearAllMocks())
-  it("fetchTrips returns [] when no supabase", async () => {
+  it("fetchTrips returns the read-only sample when no supabase", async () => {
     (getSupabase as any).mockReturnValue(null)
-    expect(await tripsApi.fetchTrips()).toEqual([])
+    expect(await tripsApi.fetchTrips()).toEqual([demoTrip])
   })
   it("fetchTrip returns null for non-uuid", async () => {
     (getSupabase as any).mockReturnValue({ from: vi.fn() })
@@ -27,21 +27,14 @@ describe("trips api", () => {
   it("joinByCode calls rpc", async () => {
     const supa = { rpc: mockRpc.mockResolvedValue({ data: "uuid", error: null }) }
     ;(getSupabase as any).mockReturnValue(supa)
-    const id = await tripsApi.joinByCode("CODE")
-    expect(mockRpc).toHaveBeenCalledWith("join_trip_by_code", { p_code: "CODE", p_user_id: null })
+    const id = await tripsApi.joinByCode(" code ")
+    expect(mockRpc).toHaveBeenCalledWith("join_trip_by_code", { p_code: "CODE" })
     expect(id).toBe("uuid")
   })
-  it("joinWithEmailAndCode calls rpc", async () => {
-    const mockData = { trip_id: "t1", user_id: "u1", email: "sarah@test.com", name: "Sarah" }
-    const supa = { rpc: mockRpc.mockResolvedValue({ data: mockData, error: null }) }
-    ;(getSupabase as any).mockReturnValue(supa)
-    const res = await tripsApi.joinWithEmailAndCode("sarah@test.com", "CODE", "Sarah")
-    expect(mockRpc).toHaveBeenCalledWith("join_trip_with_email_and_code", {
-      p_email: "sarah@test.com",
-      p_code: "CODE",
-      p_name: "Sarah"
-    })
-    expect(res).toEqual(mockData)
+  it("accepts only the sample code without a backend", async () => {
+    ;(getSupabase as any).mockReturnValue(null)
+    await expect(tripsApi.joinByCode(" lisbon24 ")).resolves.toBe(demoTripId)
+    await expect(tripsApi.joinByCode("INVALID")).rejects.toThrow(/invalid/i)
   })
   it("listInvites returns [] when no supabase", async () => {
     (getSupabase as any).mockReturnValue(null)

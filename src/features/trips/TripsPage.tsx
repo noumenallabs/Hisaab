@@ -12,7 +12,7 @@ export function TripsPage() {
     <>
         {!supabaseOn && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Demo mode — `.env` not loaded (VITE_SUPABASE_URL missing). Showing mock trips. Restart `pnpm dev` after creating `.env`.
+            Read-only sample: explore the example trip. Creating trips and recording expenses require a connected backend.
           </div>
         )}
         {supabaseOn && error && (
@@ -53,7 +53,7 @@ export function TripsPage() {
             <Skeleton className="h-48 rounded-2xl" />
             <Skeleton className="h-48 rounded-2xl" />
           </div>
-        ) : !trips?.length ? (
+        ) : error ? null : !trips?.length ? (
           <div className="mt-8">
             <EmptyState
               title="No trips yet"

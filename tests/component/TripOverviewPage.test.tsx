@@ -96,6 +96,7 @@ const mockBalances = [
 ]
 
 vi.mock("@/features/trips/hooks", () => ({
+  tripKeys: { detail: (id: string) => ["trips", "detail", id], all: ["trips"] },
   useTrip: vi.fn(() => ({ data: mockTripData, isLoading: false })),
 }))
 
@@ -155,7 +156,7 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
       screen.getByRole("link", { name: /Add new expense/i }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /Settle debts/i }),
+      screen.getAllByRole("button", { name: /Record payment/i })[0],
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Invite traveler/i }),
@@ -232,10 +233,10 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
   it("opens settlement dialog when Settle up quick action is clicked", async () => {
     const user = userEvent.setup()
     renderTripOverview()
-    const settleBtn = screen.getByRole("button", { name: /Settle debts/i })
+    const settleBtn = screen.getAllByRole("button", { name: /Record payment/i })[0]
     await user.click(settleBtn)
     expect(
-      await screen.findByRole("dialog", { name: /Record settlement/i }),
+      await screen.findByRole("dialog", { name: /Record payment/i }),
     ).toBeInTheDocument()
   })
 

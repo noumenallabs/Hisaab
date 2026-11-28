@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Donut, DailyBars } from "@/charts"
 import { ExpenseFormPage } from "@/features/expenses/ExpenseFormPage"
-import { MemoryRouter, Routes, Route } from "react-router"
+import { createMemoryRouter, RouterProvider } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ToastProvider } from "@/components/feedback/ToastProvider"
 
@@ -59,6 +59,7 @@ vi.mock("@/features/expenses/hooks", () => ({
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: { id: "u1", name: "Alice", email: "alice@test.com" },
+    session: { user: { id: "u1" } },
   }),
 }))
 
@@ -69,12 +70,10 @@ function renderForm(route = "/trips/trip-m3/expenses/new") {
   return render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-        <MemoryRouter initialEntries={[route]}>
-          <Routes>
-            <Route path="/trips/:tripId/expenses/new" element={<ExpenseFormPage />} />
-            <Route path="/trips/:tripId/expenses" element={<div>Expense List View</div>} />
-          </Routes>
-        </MemoryRouter>
+        <RouterProvider router={createMemoryRouter([
+          { path: "/trips/:tripId/expenses/new", element: <ExpenseFormPage /> },
+          { path: "/trips/:tripId/expenses", element: <div>Expense List View</div> },
+        ], { initialEntries: [route] })} />
       </ToastProvider>
     </QueryClientProvider>
   )
@@ -277,6 +276,8 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("batch actions (Clear, Select All, Invert) update participant list and allocated amounts reactively", async () => {
       const user = userEvent.setup()
       renderForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
+      await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Initial state: 4 members selected
       expect(screen.getByText(/Participants \(4 of 4\)/i)).toBeInTheDocument()
@@ -315,6 +316,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("switches smoothly between Equal, Exact, Percent, and Shares without math anomalies", async () => {
       const user = userEvent.setup()
       renderForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
       await user.clear(amountInput)
@@ -351,6 +353,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("multi-payer input validation properly rejects mismatched totals and allows correction", async () => {
       const user = userEvent.setup()
       renderForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
       await user.clear(amountInput)
@@ -381,29 +384,14 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     })
 
     // 2.4 Save & Add Another flow resets form for rapid entry
-    it("Save & add another resets the form, retains currency/member defaults, and focuses description", async () => {
+    it("offers Add another after saving the entered expense", async () => {
       const user = userEvent.setup()
       renderForm()
-
-      const descInput = screen.getByLabelText(/Description/i)
-      await user.type(descInput, "Fast Snack")
-
-      const saveAndAddAnotherBtn = screen.getByRole("button", { name: /\+ Save & add another/i })
-      await user.click(saveAndAddAnotherBtn)
-
-      await waitFor(() => {
-        expect(mockSaveExpense).toHaveBeenCalledWith(
-          expect.objectContaining({
-            description: "Fast Snack",
-            amountMinor: 1000,
-          })
-        )
-      })
-
-      // Description should be cleared
-      await waitFor(() => {
-        expect((screen.getByLabelText(/Description/i) as HTMLInputElement).value).toBe("")
-      })
+      await user.type(screen.getByLabelText(/Description/i), "Fast Snack")
+      await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
+      await user.click(screen.getByRole("button", { name: /^save expense$/i }))
+      await waitFor(() => expect(mockSaveExpense).toHaveBeenCalledWith(expect.objectContaining({ description: "Fast Snack", amountMinor: 1000 })))
+      expect(await screen.findByRole("button", { name: /add another/i })).toBeInTheDocument()
     })
     it("handles 0-decimal JPY amount input and equal allocation without decimal issues", async () => {
       mockTrip = {
@@ -414,6 +402,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       }
       const user = userEvent.setup()
       renderForm("/trips/trip-jpy/expenses/new")
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(JPY\)/i)
       await user.clear(amountInput)
@@ -430,6 +419,8 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("handles single-participant toggle in equal split mode gracefully", async () => {
       const user = userEvent.setup()
       renderForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
+      await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Clear all
       await user.click(screen.getByRole("button", { name: /^clear$/i }))

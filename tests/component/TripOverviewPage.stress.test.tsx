@@ -34,6 +34,7 @@ let mockExpenses: any[] = []
 let mockBalances: any[] = []
 
 vi.mock("@/features/trips/hooks", () => ({
+  tripKeys: { detail: (id: string) => ["trips", "detail", id], all: ["trips"] },
   useTrip: vi.fn(() => ({ data: mockTripData, isLoading: false })),
 }))
 

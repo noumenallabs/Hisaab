@@ -38,11 +38,11 @@ begin
   -- profiles: need auth.users rows first (FK). Insert minimal auth.users if missing.
   -- auth.users schema exists on Supabase; on plain postgres this block no-ops for audit.
   begin
-    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, aud, role)
+    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, aud, role, email_confirmed_at)
     values
-      (v_a, 'owner_a@test.local', crypt('test', gen_salt('bf')), '{"name":"Owner A"}', 'authenticated', 'authenticated'),
-      (v_b, 'member_b@test.local', crypt('test', gen_salt('bf')), '{"name":"Member B"}', 'authenticated', 'authenticated'),
-      (v_c, 'nonmember_c@test.local', crypt('test', gen_salt('bf')), '{"name":"Nonmember C"}', 'authenticated', 'authenticated')
+      (v_a, 'owner_a@test.local', crypt('test', gen_salt('bf')), '{"name":"Owner A"}', 'authenticated', 'authenticated', now()),
+      (v_b, 'member_b@test.local', crypt('test', gen_salt('bf')), '{"name":"Member B"}', 'authenticated', 'authenticated', now()),
+      (v_c, 'nonmember_c@test.local', crypt('test', gen_salt('bf')), '{"name":"Nonmember C"}', 'authenticated', 'authenticated', now())
     on conflict (id) do nothing;
   exception when undefined_table then null; when invalid_schema_name then null; when undefined_column then null; when others then null;
   end;
@@ -178,6 +178,7 @@ begin
   -- We test via direct call impersonating B: set local auth.uid via jwt claim
   select public.join_trip_by_code(v_code) into trip;
   perform public.test_assert(trip = v_active, '4a: duplicate join returns same trip');
+  perform set_config('role', 'postgres', true);
   select use_count into cnt_after from public.trip_invites where code = v_code;
   perform public.test_assert(cnt_after = cnt_before, '4b: duplicate join does not increment use_count');
   -- new user D joining should increment once; tested via seed invite max_uses=5 path

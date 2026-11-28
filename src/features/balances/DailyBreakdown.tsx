@@ -9,12 +9,7 @@ interface DailyBreakdownProps {
   currency: string
   memberMap: Map<string, string>
   currentUserId?: string
-  onSettle: (transfer: {
-    fromId: string
-    toId: string
-    amount: number
-    dayLabel?: string
-  }) => void
+
 }
 
 export function DailyBreakdown({
@@ -22,7 +17,6 @@ export function DailyBreakdown({
   currency,
   memberMap,
   currentUserId,
-  onSettle,
 }: DailyBreakdownProps) {
   // Keep first 2 days expanded by default
   const [expandedDates, setExpandedDates] = useState<Record<string, boolean>>(() => {
@@ -55,10 +49,10 @@ export function DailyBreakdown({
         <div>
           <h2 className="text-base font-bold tracking-tight text-ink flex items-center gap-2">
             <Calendar size={18} className="text-brand" />
-            Day-Wise Settlement Timeline
+            Spending breakdown by day
           </h2>
           <p className="text-xs text-ink-soft">
-            Daily expenses and isolated debt settlements for each day of the journey
+            Expense-only shares for each day; these do not account for payments.
           </p>
         </div>
         <div className="flex gap-2 text-xs font-semibold">
@@ -118,7 +112,7 @@ export function DailyBreakdown({
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                          <Sparkles size={11} /> {day.transfers.length} {day.transfers.length === 1 ? "settlement" : "settlements"}
+                          <Sparkles size={11} /> {day.transfers.length} {day.transfers.length === 1 ? "share" : "shares"}
                         </span>
                       )}
                     </div>
@@ -184,7 +178,7 @@ export function DailyBreakdown({
                     {/* Day-Specific Minimal Settlements */}
                     <div>
                       <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-soft mb-2 flex items-center justify-between">
-                        <span>Daily Settlement Transfers</span>
+                        <span>Expense-only shares</span>
                         <span className="text-[10px] font-medium lowercase text-ink-faint">
                           (isolated to {day.label})
                         </span>
@@ -192,7 +186,7 @@ export function DailyBreakdown({
 
                       {day.transfers.length === 0 ? (
                         <p className="rounded-xl border border-hair/40 bg-surface p-3 text-xs text-ink-soft">
-                          ✨ All expenses for this day are equally balanced. No settlement needed.
+                          ✨ All expenses for this day are equally balanced. See trip balances for current payments.
                         </p>
                       ) : (
                         <ul className="space-y-2">
@@ -224,21 +218,7 @@ export function DailyBreakdown({
                                   <span className="font-mono text-xs font-bold text-ink tnum">
                                     {formatMinor(t.amount, currency)}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onSettle({
-                                        fromId: t.fromId,
-                                        toId: t.toId,
-                                        amount: t.amount,
-                                        dayLabel: `${day.label} settlement`,
-                                      })
-                                    }
-                                    className="min-h-8 rounded-lg bg-brand px-2.5 text-[11px] font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
-                                    title={`Settle ${formatMinor(t.amount, currency)} for ${day.label}`}
-                                  >
-                                    Settle Day
-                                  </button>
+
                                 </div>
                               </li>
                             )

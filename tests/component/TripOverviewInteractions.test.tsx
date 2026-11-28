@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -101,6 +101,7 @@ const mockBalances = [
 ]
 
 vi.mock("@/features/trips/hooks", () => ({
+  tripKeys: { detail: (id: string) => ["trips", "detail", id], all: ["trips"] },
   useTrip: vi.fn(() => ({ data: mockTripData, isLoading: false })),
 }))
 
@@ -523,11 +524,11 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         </Routes>,
       )
 
-      const settleBtn = screen.getByRole("button", { name: /Settle debts/i })
+      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
       await user.click(settleBtn)
 
       const dialog = await screen.findByRole("dialog", {
-        name: /Record settlement/i,
+        name: /Record payment/i,
       })
       expect(dialog).toBeInTheDocument()
       expect(screen.getByLabelText(/Amount \(INR\)/i)).toBeInTheDocument()
@@ -541,12 +542,12 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         </Routes>,
       )
 
-      const rowSettleBtns = screen.getAllByRole("button", { name: /^Settle$/i })
+      const rowSettleBtns = screen.getAllByRole("button", { name: /^Record payment$/i })
       expect(rowSettleBtns.length).toBeGreaterThan(0)
       await user.click(rowSettleBtns[0])
 
       const dialog = await screen.findByRole("dialog", {
-        name: /Record settlement/i,
+        name: /Record payment/i,
       })
       expect(dialog).toBeInTheDocument()
     })
@@ -572,13 +573,11 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       expect(
         screen.getByText(/Personal Balance · You owe/i),
       ).toBeInTheDocument()
-      const settleShareBtn = screen.getByRole("button", {
-        name: /Settle your share/i,
-      })
+      const settleShareBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
       await user.click(settleShareBtn)
 
       const dialog = await screen.findByRole("dialog", {
-        name: /Record settlement/i,
+        name: /Record payment/i,
       })
       expect(dialog).toBeInTheDocument()
     })
@@ -591,10 +590,10 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         </Routes>,
       )
 
-      const settleBtn = screen.getByRole("button", { name: /Settle debts/i })
+      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
       await user.click(settleBtn)
 
-      const confirmBtn = await screen.findByRole("button", { name: /Confirm/i })
+      const confirmBtn = within(await screen.findByRole("dialog", { name: /Record payment/i })).getByRole("button", { name: /Record payment/i })
       await user.click(confirmBtn)
 
       await waitFor(() => {
@@ -618,14 +617,14 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         </Routes>,
       )
 
-      const settleBtn = screen.getByRole("button", { name: /Settle debts/i })
+      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
       await user.click(settleBtn)
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
       await user.clear(amountInput)
       await user.type(amountInput, "999999")
 
-      const confirmBtn = screen.getByRole("button", { name: /Confirm/i })
+      const confirmBtn = within(screen.getByRole("dialog", { name: /Record payment/i })).getByRole("button", { name: /Record payment/i })
       await user.click(confirmBtn)
 
       expect(
@@ -657,7 +656,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       await user.click(screen.getByRole("button", { name: /Close dialog/i }))
 
       // Open and close Settlement Dialog
-      await user.click(screen.getByRole("button", { name: /Settle debts/i }))
+      await user.click(screen.getAllByRole("button", { name: /^Record payment$/i })[0])
       await user.click(screen.getByRole("button", { name: /Cancel/i }))
 
       expect(consoleErrorSpy).not.toHaveBeenCalled()

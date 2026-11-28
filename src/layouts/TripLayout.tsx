@@ -1,18 +1,23 @@
-import { Outlet, useParams, NavLink, Link } from "react-router"
+import { Outlet, useParams, NavLink, Link, useLocation } from "react-router"
 import { TripNavigation } from "@/components/navigation/TripNavigation"
-import { useTrip } from "@/features/trips/hooks"
-import { Home, Receipt, Scale, Activity as ActivityIcon, Settings2, ArrowLeft } from "lucide-react"
-import { useEffect } from "react"
+import { tripKeys, useTrip } from "@/features/trips/hooks"
+import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft } from "lucide-react"
+import { useEffect, useState } from "react"
 import { getSupabase } from "@/lib/supabase"
 import { queryClient } from "@/lib/queryClient"
 import { useOnline } from "@/lib/network"
 
 export function TripLayout() {
   const { tripId } = useParams()
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isError: tripError } = useTrip(tripId!)
+  const [syncStatus, setSyncStatus] = useState<"connecting" | "live" | "unavailable">("connecting")
+  const [moreOpen, setMoreOpen] = useState(false)
+  const location = useLocation()
   const online = useOnline()
+  useEffect(() => { setMoreOpen(false) }, [location.key])
   const base = `/trips/${tripId}`
   useEffect(() => {
+    setSyncStatus("connecting")
     const supabase = getSupabase()
     if (!supabase || !tripId) return
     const channel = supabase
@@ -41,8 +46,9 @@ export function TripLayout() {
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
+          queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
           queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["trip", tripId] })
+          queryClient.invalidateQueries({ queryKey: tripKeys.all })
         },
       )
       .on(
@@ -59,10 +65,15 @@ export function TripLayout() {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "trips", filter: `id=eq.${tripId}` },
+        () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "trip_members", filter: `trip_id=eq.${tripId}` },
         () => {
           queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["trip", tripId] })
+          queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) })
         },
       )
       .on(
@@ -70,7 +81,7 @@ export function TripLayout() {
         { event: "*", schema: "public", table: "trip_invites", filter: `trip_id=eq.${tripId}` },
         () => queryClient.invalidateQueries({ queryKey: ["invites", tripId] }),
       )
-      .subscribe()
+      .subscribe((status) => setSyncStatus(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "unavailable" : "connecting"))
     return () => {
       supabase.removeChannel(channel)
     }
@@ -79,8 +90,6 @@ export function TripLayout() {
     { to: base, end: true, label: "Overview", Icon: Home },
     { to: `${base}/expenses`, label: "Expenses", Icon: Receipt },
     { to: `${base}/balances`, label: "Balances", Icon: Scale },
-    { to: `${base}/activity`, label: "Activity", Icon: ActivityIcon },
-    { to: `${base}/settings`, label: "Settings", Icon: Settings2 },
   ] as const
 
   // Proper navigation: always render chrome. Skeleton keeps nav mounted so mobile/desktop never lose navigation.
@@ -102,19 +111,19 @@ export function TripLayout() {
           <div className="flex items-center gap-1.5 rounded-full border border-hair/60 bg-canvas/70 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-2xs backdrop-blur-xs">
             <span
               className={`h-2 w-2 rounded-full ${
-                online
+                online && syncStatus === "live"
                   ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
                   : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
               }`}
             />
-            <span className="text-[11px]">{online ? "Live sync" : "Offline"}</span>
+            <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
           </div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
-          {trip ? headerTitle : <span className="inline-block h-5 w-40 animate-pulse rounded bg-hair" />}
+          {trip ? headerTitle : tripError ? "Trip unavailable" : <span className="inline-block h-5 w-40 animate-pulse rounded bg-hair" />}
         </h1>
         <p className="text-sm text-ink-soft">
-          {trip ? headerDestination : <span className="inline-block h-4 w-32 animate-pulse rounded bg-hair/60" />}{" "}
+          {trip ? headerDestination : tripError ? "Could not load trip details." : <span className="inline-block h-4 w-32 animate-pulse rounded bg-hair/60" />}{" "}
           {trip && (
             <span className="ml-2 rounded-md border border-hair/60 bg-canvas px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
               {trip.status}
@@ -130,21 +139,21 @@ export function TripLayout() {
       <div className="hidden md:block sticky top-0 z-20 backdrop-blur-md bg-surface/85 border-b border-hair/60 transition-colors shadow-xs">
         <TripNavigation tripId={tripId!} base={base} />
       </div>
-      <div id="trip-content" className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-8 sm:p-8">
+      <div id="trip-content" className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:pt-8 md:pb-8">
         <Outlet />
       </div>
       <nav
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-hair/60 backdrop-blur-md bg-surface/85 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] md:hidden transition-colors"
         aria-label="Trip sections"
       >
-        <div className="mx-auto grid h-[calc(60px+env(safe-area-inset-bottom,0px))] w-full max-w-6xl grid-cols-5 items-center pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="mx-auto grid h-[calc(60px+env(safe-area-inset-bottom,0px))] w-full max-w-6xl grid-cols-4 items-center pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
           {bottomTabs.map((t) => (
             <NavLink
               key={t.label}
               to={t.to}
-              end={(t as any).end ?? false}
+              end={"end" in t && t.end}
               className={({ isActive }) =>
-                `flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
+                `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
                   isActive ? "text-brand font-semibold" : "text-ink-soft hover:text-ink"
                 }`
               }
@@ -157,6 +166,22 @@ export function TripLayout() {
               )}
             </NavLink>
           ))}
+          <div className="relative" onKeyDown={(event) => {
+            if (event.key === "Escape" && moreOpen) {
+              setMoreOpen(false)
+              document.getElementById("trip-more")?.focus()
+            }
+          }}>
+            <button id="trip-more" type="button" aria-expanded={moreOpen} aria-controls={moreOpen ? "trip-more-menu" : undefined} onClick={() => setMoreOpen(!moreOpen)} className={`flex min-h-11 w-full flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-2 focus-visible:outline-brand ${location.pathname.startsWith(`${base}/activity`) || location.pathname.startsWith(`${base}/settings`) ? "font-semibold text-brand" : "text-ink-soft"}`}>
+              <MoreHorizontal size={20} /><span>More</span>
+            </button>
+            {moreOpen && (
+              <div id="trip-more-menu" className="absolute bottom-full right-2 mb-2 min-w-44 rounded-xl border border-hair bg-surface p-1 shadow-lg">
+                <Link to={`${base}/activity`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Activity</Link>
+                <Link to={`${base}/settings`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Trip settings</Link>
+              </div>
+            )}
+          </div>
         </div>
       </nav>
     </div>

@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router"
-import { useTrip } from "@/features/trips/hooks"
+import { tripKeys, useTrip } from "@/features/trips/hooks"
 import { archiveTrip, deleteTrip, markSettled, reopenTrip, removeMember, changeMemberRole, addTripMember } from "./api"
 import { InviteManager } from "@/features/trips/InviteManager"
 import { getSupabase } from "@/lib/supabase"
@@ -18,7 +18,7 @@ export function TripSettingsPage() {
   const { tripId } = useParams()
   const navigate = useNavigate()
   const { data: trip } = useTrip(tripId!)
-  const { data: realMembers } = useTripMembers(tripId!)
+  const { data: realMembers, isLoading: membersLoading, isError: membersError, refetch: refetchMembers } = useTripMembers(tripId!)
   const { toast } = useToast()
   const [confirm, setConfirm] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -27,10 +27,9 @@ export function TripSettingsPage() {
   const isArchived = trip?.status === "archived"
   const supabase = getSupabase()
   const members = realMembers ?? []
-  const membersLoading = !realMembers
-  const currentRole = (realMembers as any)?.find((m: any) => m.user_id === user?.id)?.role
+  const currentRole = realMembers?.find((m) => m.user_id === user?.id)?.role
   const isOwner = currentRole === "owner"
-  const roleUnresolved = !realMembers
+  const roleUnresolved = membersLoading || membersError
   const qc = useQueryClient()
   const online = useOnline()
   const [pendingConfirm, setPendingConfirm] = useState(false)
@@ -44,7 +43,11 @@ export function TripSettingsPage() {
       await fn()
       toast(msg, "success")
       qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
-      qc.invalidateQueries({ queryKey: ["trip", tripId] })
+      qc.invalidateQueries({ queryKey: tripKeys.all })
+      qc.invalidateQueries({ queryKey: ["balances", tripId] })
+      qc.invalidateQueries({ queryKey: ["settlements", tripId] })
+      qc.invalidateQueries({ queryKey: ["expenses", tripId] })
+      qc.invalidateQueries({ queryKey: ["activity", tripId] })
     } catch (e: any) {
       const { toUserMessage } = await import("@/lib/errors")
       toast(toUserMessage(e.message ?? e), "error")
@@ -62,7 +65,7 @@ export function TripSettingsPage() {
       toast(`Added ${addEmail} to trip`, "success")
       setAddEmail("")
       qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
-      qc.invalidateQueries({ queryKey: ["trip", tripId] })
+      qc.invalidateQueries({ queryKey: tripKeys.all })
     } catch (err: any) {
       const msg = String(err?.message ?? err)
       if (msg.includes("ALREADY_MEMBER")) {
@@ -93,7 +96,7 @@ export function TripSettingsPage() {
           </p>
         )}
       </div>
-      {getSupabase() && !isArchived && isOwner ? <InviteManager tripId={tripId!} /> : getSupabase() && isArchived ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Archived — invite codes are read-only. Existing codes remain visible but no new codes can be generated.</p> : getSupabase() && !isArchived && !isOwner ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Only owners can generate or revoke invite codes.</p> : null}
+      {getSupabase() && trip?.status === "active" && isOwner ? <InviteManager tripId={tripId!} /> : getSupabase() && trip && trip.status !== "active" ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Invite codes can be managed when the trip is active.</p> : getSupabase() && trip?.status === "active" && !roleUnresolved && !isOwner ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Only owners can generate or revoke invite codes.</p> : null}
 
       <section className="rounded-2xl border border-hair bg-surface p-6 shadow-2xs">
         <div className="flex items-center justify-between">
@@ -141,7 +144,7 @@ export function TripSettingsPage() {
         )}
         {addError && <p role="alert" className="mt-2 text-xs font-semibold text-owe">{addError}</p>}
         {members.length === 0 && <p className="mt-3 text-sm text-ink-soft">Loading members…</p>}
-        {members.length === 1 && <p className="mt-3 text-xs text-ink-soft">Only admin (you) is a member. Add members directly by email or invite them via invite code.</p>}
+        {members.length === 1 && <p className="mt-3 text-xs text-ink-soft">One traveler is a member of this trip.</p>}
         <ul className="mt-4 space-y-2.5">
           {(members as any[]).map((m: any) => {
             const uid = m.user_id ?? m.id
@@ -159,6 +162,7 @@ export function TripSettingsPage() {
                     }`}>
                       {role}
                     </span>
+                    {m.is_pending === true && <span className="shrink-0 rounded-full border border-hair bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft">Invited</span>}
                   </div>
                   <span className="text-xs text-ink-faint truncate block mt-0.5">{m.email ?? uid.slice(0, 8)}</span>
                 </div>
@@ -177,7 +181,7 @@ export function TripSettingsPage() {
                         "Role updated",
                       )
                     }
-                    className="min-h-9 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={role === "owner" ? "Change to member" : "Promote to owner"}
                     disabled={roleUnresolved || !online}
                   >
@@ -185,7 +189,7 @@ export function TripSettingsPage() {
                   </button>
                   <button
                     onClick={() => setConfirm(uid)}
-                    className="min-h-9 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={`Remove ${m.name}`}
                     disabled={roleUnresolved || !online}
                   >
@@ -197,7 +201,7 @@ export function TripSettingsPage() {
             )
           })}
         </ul>
-        {roleUnresolved && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft" role="status" aria-live="polite">Loading your role…</p>}
+        {membersLoading && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft" role="status" aria-live="polite">Loading your role…</p>}
         {!roleUnresolved && !isOwner && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft">Only owners can change roles or remove members.</p>}
         {confirm && (
           <ConfirmDialog

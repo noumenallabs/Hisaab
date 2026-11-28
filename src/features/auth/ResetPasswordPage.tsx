@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router"
 import { LockKeyhole, ArrowRight } from "lucide-react"
 import { getSupabase } from "@/lib/supabase"
 import { useState } from "react"
+import { useAuth } from "@/lib/auth"
 import { AuthShell } from "@/components/navigation/AuthShell"
 
 const schema = z
@@ -17,6 +18,7 @@ type Form = z.infer<typeof schema>
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
+  const { loading, session, recoveryUserId, clearRecovery, signOut } = useAuth()
   const [err, setErr] = useState<string | null>(null)
   const {
     register,
@@ -33,11 +35,15 @@ export function ResetPasswordPage() {
       if (!supabase) throw new Error("Supabase not configured")
       const { error } = await supabase.auth.updateUser({ password: v.password })
       if (error) throw error
-      navigate("/sign-in")
+      clearRecovery()
+      await signOut()
+      navigate("/sign-in?passwordReset=success", { replace: true })
     } catch (e: any) {
       setErr(e.message)
     }
   }
+  if (loading) return <p>Checking recovery link…</p>
+  if (!session || recoveryUserId !== session.user.id) return <AuthShell title="Recovery link unavailable" subtitle={session ? "Your current session cannot reset a password without a recovery link." : "This recovery link is invalid or expired."} showTabs={false}><Link to="/forgot-password" className="text-brand underline">Request a new recovery link</Link></AuthShell>
   return (
     <AuthShell
       title="Set a new password"

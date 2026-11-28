@@ -24,7 +24,7 @@ enabled = true
 port = 54323
 api_url = "http://localhost"
 
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 smtp_port = 54325
@@ -35,10 +35,9 @@ file_size_limit = "50MiB"
 
 [auth]
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:8443", "https://localhost:3000"]
+additional_redirect_urls = ["http://localhost:8443/**", "http://127.0.0.1:8443/**", "https://localhost:3000/**"]
 jwt_expiry = 3600
 enable_signup = true
-enable_confirmations = false
 enable_manual_linking = true
 
 [auth.email]

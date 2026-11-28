@@ -33,14 +33,23 @@ export function parseCurrencyInput(
   code: string
 ): number | null {
   const decimals = decimalsFor(code)
-  const s = input.trim().replace(/,/g, "")
-  if (!s || s === "." || s === "-") return null
-  if (!/^-?\d*(\.\d*)?$/.test(s)) return null
-  const parts = s.split(".")
-  if (parts[1] && parts[1].length > decimals) return null
-  const n = Number(s)
-  if (!Number.isFinite(n)) return null
-  return toMinor(n, decimals)
+  const s = input.trim()
+  // Accept either ungrouped digits or correctly grouped western/Indian digits.
+  const match = /^(-?)([0-9,]*)(?:\.([0-9]*))?$/.exec(s)
+  if (!match) return null
+  const [, sign, integer, fraction = ""] = match
+  if (!integer && !fraction) return null
+  if (fraction.length > decimals || (decimals === 0 && s.includes("."))) return null
+  if (integer.includes(",")) {
+    const grouping = code.toUpperCase() === "INR"
+      ? /^\d{1,2}(?:,\d{2})*,\d{3}$/
+      : /^\d{1,3}(?:,\d{3})+$/
+    if (!grouping.test(integer)) return null
+  }
+  const digits = integer.replace(/,/g, "") + fraction.padEnd(decimals, "0")
+  const minor = Number(digits)
+  if (!Number.isSafeInteger(minor)) return null
+  return sign ? -minor : minor
 }
 
 export function formatMinor(

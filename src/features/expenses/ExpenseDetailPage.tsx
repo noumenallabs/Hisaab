@@ -1,5 +1,6 @@
-import { Link, useParams, useNavigate } from "react-router"
+import { Link, useParams, useNavigate, useLocation } from "react-router"
 import { getSupabase } from "@/lib/supabase"
+import { useAuth } from "@/lib/auth"
 import { formatMinor } from "@/lib/currency"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
@@ -7,6 +8,7 @@ import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpense } from "./hooks"
+import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
@@ -18,7 +20,11 @@ import { CATEGORY_META } from "@/features/balances/categoryMath"
 export function ExpenseDetailPage() {
   const { tripId, expenseId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const savedSearch = typeof location.state?.expensesSearch === "string" ? new URLSearchParams(location.state.expensesSearch).toString() : ""
+  const expensesUrl = `/trips/${tripId}/expenses${savedSearch ? `?${savedSearch}` : ""}`
   const { toast } = useToast()
+  const { session } = useAuth()
   const [confirm, setConfirm] = useState(false)
   const [pendingDel, setPendingDel] = useState(false)
   const [pendingRestore, setPendingRestore] = useState(false)
@@ -28,10 +34,11 @@ export function ExpenseDetailPage() {
   const supabase = getSupabase()
   const { data: trip } = useTrip(tripId ?? "")
   const { data: realMembers } = useTripMembers(tripId ?? "")
-  const { data: realExp, isLoading } = useExpense(tripId ?? "", expenseId ?? "")
+  const { data: realExp, isLoading, isError, refetch } = useExpense(tripId ?? "", expenseId ?? "")
+  const activity = useActivity(tripId ?? "")
   const isArchived = (trip as any)?.status === "archived"
 
-  const memberMap = new Map((realMembers ?? []).map((m: any) => [m.user_id ?? m.id, m.name ?? m.email ?? m.user_id?.slice(0, 8)]))
+  const memberMap = new Map<string, string>((realMembers ?? []).map((m: any): [string, string] => [String(m.user_id ?? m.id ?? ""), String(m.name ?? m.email ?? String(m.user_id ?? m.id ?? "").slice(0, 8))]))
   const isLoadingDetail = isLoading
   const receiptPath = (realExp as any)?.receipt_path
 
@@ -58,6 +65,7 @@ export function ExpenseDetailPage() {
   if (isLoadingDetail) {
     return <div className="h-40 animate-pulse rounded-xl bg-hair/40" aria-label="Loading expense" />
   }
+  if (isError && !realExp) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetch()}>Retry</button></div>
   let exp: any = realExp
 
   function nameOf(id: string) {
@@ -69,13 +77,15 @@ export function ExpenseDetailPage() {
       <div className="p-6 text-center text-sm text-ink-soft" role="status">
         Expense not found. It may have been deleted or you lack access.
         <div className="mt-3">
-          <Link to={`/trips/${tripId}/expenses`} className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+          <Link to={expensesUrl} className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
             <ArrowLeft size={16} /> Back to expenses
           </Link>
         </div>
       </div>
     )
 
+  const isOwner = !!session?.user.id && (realMembers ?? []).some((m: any) => m.user_id === session.user.id && m.role === "owner")
+  const canEdit = !!supabase && !isArchived && (trip as any)?.status === "active" && (isOwner || exp.created_by === session?.user.id)
   const payers = exp.expense_payers ?? exp.payers ?? []
   const splits = exp.expense_splits ?? exp.splits ?? []
   const amountMinor = exp.amount_minor ?? exp.amount ?? 0
@@ -110,7 +120,7 @@ export function ExpenseDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link to={`/trips/${tripId}/expenses`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink transition-colors">
+      <Link to={expensesUrl} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink transition-colors">
         <ArrowLeft size={16} /> Back to expenses
       </Link>
       <div className="rounded-xl border border-hair bg-surface p-6 shadow-sm">
@@ -194,11 +204,14 @@ export function ExpenseDetailPage() {
         {isArchived && <p role="alert" className="mt-4 rounded-xl border border-hair bg-canvas/80 px-4 py-2.5 text-sm font-semibold text-ink-soft">Archived — read-only.</p>}
         <div className="mt-4 rounded-lg border border-hair bg-canvas p-3">
           <p className="text-xs font-semibold">History</p>
+          {activity.isError && <p role="alert" className="text-xs text-owe">Could not load activity. <button type="button" onClick={() => activity.refetch()}>Retry</button></p>}
+          {activity.data?.pages.flat().filter((entry: any) => entry.entity_type === "expense" && String(entry.entity_id) === expenseId).map((entry: any) => <p key={entry.id} className="text-xs text-ink-soft">{entry.action} · {new Date(entry.created_at).toLocaleString()}</p>)}
+          {activity.hasNextPage && <button type="button" className="min-h-11 text-xs text-brand" onClick={() => activity.fetchNextPage()} disabled={activity.isFetchingNextPage}>Load more activity</button>}
           <p className="mt-1 text-xs text-ink-soft">Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} by {exp.created_by ? nameOf(exp.created_by) : "—"}</p>
           {exp.updated_at && exp.updated_at !== exp.created_at && <p className="text-xs text-ink-soft">Updated {new Date(exp.updated_at).toLocaleString()} {exp.updated_by ? `by ${nameOf(exp.updated_by)}` : ""}</p>}
           {exp.deleted_at && <p className="text-xs text-owe">Deleted {new Date(exp.deleted_at).toLocaleString()}</p>}
         </div>
-        <div className="mt-6 flex gap-2">
+        {canEdit && <div className="mt-6 flex gap-2">
           <Link
             to={`/trips/${tripId}/expenses/${expenseId}/edit`}
             className={`min-h-11 rounded-xl border border-hair px-5 py-2 text-sm font-bold hover:bg-canvas transition-colors ${isArchived ? "pointer-events-none opacity-50" : ""}`}
@@ -210,12 +223,12 @@ export function ExpenseDetailPage() {
             <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
               Delete
             </button>
-          ) : (
+          ) : isOwner ? (
             <button onClick={restore} disabled={pendingRestore || !!isArchived} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
               {pendingRestore ? "Restoring…" : "Restore"}
             </button>
-          )}
-        </div>
+          ) : null}
+        </div>}
         {delError && <p role="alert" className="mt-2 text-xs text-owe">{delError}</p>}
       </div>
 

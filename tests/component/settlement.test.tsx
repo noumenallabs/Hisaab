@@ -13,26 +13,26 @@ vi.mock("@/lib/supabase", () => ({
 describe("SettlementDialog", () => {
   it("renders outstanding and validates overpayment", async () => {
     const user=userEvent.setup()
-    render(<SettlementDialog open tripId="t1" fromId="u1" toId="u2" outstandingMinor={500} onClose={vi.fn()} />)
+    render(<SettlementDialog actorId="u1" open tripId="t1" fromId="u1" toId="u2" outstandingMinor={500} onClose={vi.fn()} />)
     expect(screen.getAllByText(/Outstanding/).length).toBeGreaterThan(0)
     // Try to enter overpayment
     const amount=screen.getByLabelText(/AMOUNT/i) as HTMLInputElement
     await user.clear(amount)
     await user.type(amount,"1000")
-    await user.click(screen.getByText(/Confirm/))
+    await user.click(screen.getByText(/Record payment/))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
   })
   it("closed when open false renders nothing", () => {
-    const { container } = render(<SettlementDialog open={false} tripId="t1" fromId="u1" toId="u2" outstandingMinor={100} onClose={vi.fn()} />)
+    const { container } = render(<SettlementDialog actorId="u1" open={false} tripId="t1" fromId="u1" toId="u2" outstandingMinor={100} onClose={vi.fn()} />)
     expect(container.innerHTML).toBe("")
   })
   it("clears error message reactively when user modifies amount input or clicks full amount", async () => {
     const user = userEvent.setup()
-    render(<SettlementDialog open tripId="t1" fromId="u1" toId="u2" outstandingMinor={500} onClose={vi.fn()} />)
+    render(<SettlementDialog actorId="u1" open tripId="t1" fromId="u1" toId="u2" outstandingMinor={500} onClose={vi.fn()} />)
     const amount = screen.getByLabelText(/AMOUNT/i) as HTMLInputElement
     await user.clear(amount)
     await user.type(amount, "1000")
-    await user.click(screen.getByText(/Confirm/))
+    await user.click(screen.getByText(/Record payment/))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
 
     // Type into amount input
@@ -40,7 +40,7 @@ describe("SettlementDialog", () => {
     expect(screen.queryByText(/exceeds outstanding/)).not.toBeInTheDocument()
 
     // Trigger error again
-    await user.click(screen.getByText(/Confirm/))
+    await user.click(screen.getByText(/Record payment/))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
 
     // Click full amount button

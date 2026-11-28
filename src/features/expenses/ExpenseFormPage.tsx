@@ -1,7 +1,9 @@
-import { useParams, useNavigate, Link } from "react-router"
+import { useParams, useNavigate, Link, useBlocker } from "react-router"
+import { useAuth } from "@/lib/auth"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { expenseSchema } from "./schemas"
+import { expenseSchema, type SaveExpenseInput } from "./schemas"
+import { isDefinitiveExpenseRejection, snapshotExpense } from "./recovery"
 import { z } from "zod"
 import { useSaveExpense, useExpense } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
@@ -10,9 +12,8 @@ import { useTrip } from "@/features/trips/hooks"
 import { useState, useRef, useEffect } from "react"
 import { allocateEqual, allocatePercent, allocateShares } from "./money"
 import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
-import { uploadReceipt, validateReceiptFile } from "@/lib/receipts"
+import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
-import { useToast } from "@/components/feedback/ToastProvider"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
@@ -30,23 +31,35 @@ const CATEGORIES: { id: "food" | "transport" | "accommodation" | "tickets" | "sh
 export function ExpenseFormPage() {
   const { tripId, expenseId } = useParams()
   const navigate = useNavigate()
-  const { toast } = useToast()
+  const { session } = useAuth()
   const save = useSaveExpense(tripId!)
   const { data: tripMembers } = useTripMembers(tripId!)
   const { data: trip } = useTrip(tripId!)
-  const { data: existing, isLoading: existingLoading } = useExpense(tripId!, expenseId ?? "")
+  const { data: existing, isLoading: existingLoading, isError: existingError, refetch: refetchExisting } = useExpense(tripId!, expenseId ?? "")
   const [err, setErr] = useState<string | null>(null)
-  const supabase = getSupabase()
+  const [savedDescription, setSavedDescription] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [reloadVersion, setReloadVersion] = useState(0)
   const members: any[] = (tripMembers ?? []).map((m) => ({ id: m.user_id, name: m.name, email: m.email }))
   const membersLoading = !tripMembers
-  const isArchived = trip?.status === "archived"
+  const isArchived = trip?.status === "archived" || trip?.status === "settled"
   const baseCurrency = (trip as any)?.base_currency ?? "INR"
   const dec = decimalsFor(baseCurrency)
-  const defaultAmountStr = dec === 0 ? "10" : "10.00"
-  const defaultAmountMinor = parseCurrencyInput(defaultAmountStr, baseCurrency) ?? (dec === 0 ? 10 : 1000)
+  const defaultAmountStr = ""
+  const defaultAmountMinor = 0
   const requestIdRef = useRef(crypto.randomUUID())
-  const shouldAddAnotherRef = useRef(false)
-  const draftKey = `tripsplit:draft:${tripId}`
+  const newExpenseIdRef = useRef(crypto.randomUUID())
+  const uploadedReceiptRef = useRef<string | null>(null)
+  const saveAttemptedRef = useRef(false)
+  const [receiptError, setReceiptError] = useState<string | null>(null)
+  const [storageUnavailable, setStorageUnavailable] = useState(false)
+  const [allocationOpen, setAllocationOpen] = useState(false)
+  const draftKey = `tripsplit:draft:${session?.user.id ?? "anonymous"}:${tripId}:${expenseId ?? "new"}`
+  const pendingKey = `tripsplit:pending-expense:${session?.user.id ?? "anonymous"}:${tripId}:${expenseId ?? "new"}`
+  const [pendingSave, setPendingSave] = useState<SaveExpenseInput | null>(null)
+  useEffect(() => {
+    try { const raw = localStorage.getItem(pendingKey); if (raw) { const parsed = expenseSchema.safeParse(JSON.parse(raw)); if (parsed.success) { setPendingSave(parsed.data); saveAttemptedRef.current = true } } } catch {}
+  }, [pendingKey])
   const [splitMode, setSplitMode] = useState<"equal" | "exact" | "percent" | "shares">("equal")
   const [amountStr, setAmountStr] = useState(defaultAmountStr)
   const [percentInputs, setPercentInputs] = useState<number[]>([])
@@ -67,7 +80,7 @@ export function ExpenseFormPage() {
     initializedRef.current = true
     const ids = members.map((m: any) => m.id)
     setSelectedIds(ids)
-    const firstId = members[0]?.id
+    const firstId = members.find((m) => m.id === session?.user.id)?.id ?? ""
 
     let restoredDraft: any = null
     try {
@@ -76,9 +89,9 @@ export function ExpenseFormPage() {
     } catch {}
 
     const curDec = decimalsFor(baseCurrency)
-    const fallbackAmount = curDec === 0 ? "10" : "10.00"
+    const fallbackAmount = ""
     const initAmount = restoredDraft?.amountStr || fallbackAmount
-    const initMinor = parseCurrencyInput(initAmount, baseCurrency) ?? (curDec === 0 ? 10 : 1000)
+    const initMinor = parseCurrencyInput(initAmount, baseCurrency) ?? 0
     setAmountStr(initAmount)
     setPayerInputs([{ userId: firstId, amountMinor: initMinor }])
     setPercentInputs(ids.map(() => 0))
@@ -93,6 +106,14 @@ export function ExpenseFormPage() {
       if (restoredDraft.category) setValue("category", restoredDraft.category)
       if (restoredDraft.notes) setValue("notes", restoredDraft.notes)
       if (restoredDraft.expenseDate) setValue("expenseDate", restoredDraft.expenseDate)
+      if (restoredDraft.selectedIds) setSelectedIds(restoredDraft.selectedIds)
+      if (restoredDraft.payerInputs) { setPayerInputs(restoredDraft.payerInputs); setValue("payers", restoredDraft.payerInputs.map((p: any) => ({ userId: p.userId, amountPaidMinor: p.amountMinor }))) }
+      if (restoredDraft.splits) setValue("splits", restoredDraft.splits)
+      if (restoredDraft.splitMode) setSplitMode(restoredDraft.splitMode)
+      if (restoredDraft.percentInputs) setPercentInputs(restoredDraft.percentInputs)
+      if (restoredDraft.shareInputs) setShareInputs(restoredDraft.shareInputs)
+      if (restoredDraft.receiptPath) setValue("receiptPath", restoredDraft.receiptPath)
+      if (restoredDraft.newExpenseId) newExpenseIdRef.current = restoredDraft.newExpenseId
     }
   }, [membersLoading, members.length, expenseId, draftKey, baseCurrency])
 
@@ -111,7 +132,7 @@ export function ExpenseFormPage() {
       tripId: tripId!,
       currency: baseCurrency,
       category: "food",
-      expenseDate: new Date().toISOString().slice(0, 10),
+      expenseDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
       amountMinor: defaultAmountMinor,
       payers: payerInputs.map((p) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })),
       splits: selectedIds.map((id) => ({ userId: id, amountOwedMinor: 500 })),
@@ -120,10 +141,13 @@ export function ExpenseFormPage() {
   })
 
   const currentCategory = watch("category")
+  useEffect(() => { if (errors.payers || errors.splits) setAllocationOpen(true) }, [errors.payers, errors.splits])
 
   // hydrate edit
   useEffect(() => {
-    if (!expenseId || !existing) return
+    if (!expenseId || !existing || initializedRef.current) return
+    initializedRef.current = true
+    setSplitMode("exact")
     const amt = (existing as any).amount_minor ?? 1000
     const curDec = baseCurrency === "JPY" ? 0 : 2
     setAmountStr((amt / Math.pow(10, curDec)).toFixed(curDec))
@@ -146,7 +170,26 @@ export function ExpenseFormPage() {
       expenseId,
       expectedUpdatedAt: (existing as any).updated_at ?? null,
     } as any)
-  }, [existing, expenseId])
+    try {
+      const raw = localStorage.getItem(draftKey)
+      if (raw) {
+        const draft = JSON.parse(raw)
+        if (draft.description != null) setValue("description", draft.description, { shouldDirty: true })
+        if (draft.notes != null) setValue("notes", draft.notes, { shouldDirty: true })
+        if (draft.category) setValue("category", draft.category, { shouldDirty: true })
+        if (draft.expenseDate) setValue("expenseDate", draft.expenseDate, { shouldDirty: true })
+        if (draft.amountStr != null) { setAmountStr(draft.amountStr); setValue("amountMinor", parseCurrencyInput(draft.amountStr, baseCurrency) ?? 0, { shouldDirty: true }) }
+        if (draft.selectedIds) setSelectedIds(draft.selectedIds)
+        if (draft.payerInputs) { setPayerInputs(draft.payerInputs); setValue("payers", draft.payerInputs.map((p: any) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })), { shouldDirty: true }) }
+        if (draft.splits) setValue("splits", draft.splits, { shouldDirty: true })
+        if (draft.splitMode) setSplitMode(draft.splitMode)
+        if (draft.percentInputs) setPercentInputs(draft.percentInputs)
+        if (draft.shareInputs) setShareInputs(draft.shareInputs)
+        if (draft.receiptPath !== undefined) setValue("receiptPath", draft.receiptPath, { shouldDirty: true })
+        if (draft.expectedUpdatedAt) setValue("expectedUpdatedAt", draft.expectedUpdatedAt)
+      }
+    } catch {}
+  }, [existing, expenseId, reloadVersion])
 
   // keep currency in sync with trip
   useEffect(() => {
@@ -164,8 +207,21 @@ export function ExpenseFormPage() {
     return () => window.removeEventListener("beforeunload", h)
   }, [isDirty])
 
+  const blocker = useBlocker(isDirty && !isSubmitting)
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("Discard unsaved changes?")) {
+        if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {})
+        try { localStorage.removeItem(draftKey) } catch {}
+        blocker.proceed()
+      }
+      else blocker.reset()
+    }
+  }, [blocker])
+
   const watchedSplits = watch("splits") as any[] | undefined
   const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
+  const invalidMembers = !!tripMembers && [...selectedIds, ...payerInputs.map((p) => p.userId)].some((id) => !!id && !members.some((m) => m.id === id))
   const totalPaid = payerInputs.reduce((s, p) => s + p.amountMinor, 0)
   const totalAllocatedMinor = (watchedSplits ?? []).reduce((s: number, v: any) => s + (Number(v.amountOwedMinor) || 0), 0)
 
@@ -316,7 +372,7 @@ export function ExpenseFormPage() {
 
   // init percent/shares when amount changes in equal mode
   useEffect(() => {
-    if (splitMode === "equal" && selectedIds.length) equalize()
+    if (splitMode === "equal" && selectedIds.length && !expenseId && amountMinor > 0) equalize()
   }, [amountMinor, selectedIds.length, splitMode])
 
   // sync single payer amount with total amount
@@ -346,10 +402,8 @@ export function ExpenseFormPage() {
   const currentNotes = watch("notes")
   const currentDate = watch("expenseDate")
   useEffect(() => {
-    if (expenseId) return
-    const curDec = decimalsFor(baseCurrency)
-    const defaultAmount = curDec === 0 ? "10" : "10.00"
-    if (!currentDesc && !currentNotes && amountStr === defaultAmount) return
+    if (!initializedRef.current) return
+    if (!currentDesc && !currentNotes && amountStr === "") return
     try {
       localStorage.setItem(
         draftKey,
@@ -358,67 +412,58 @@ export function ExpenseFormPage() {
           notes: currentNotes,
           category: currentCategory,
           expenseDate: currentDate,
-          amountStr,
+          amountStr, selectedIds, payerInputs, splits: watchedSplits, splitMode, percentInputs, shareInputs, receiptPath: watch("receiptPath"), expectedUpdatedAt: watch("expectedUpdatedAt"), newExpenseId: newExpenseIdRef.current,
         })
       )
     } catch {}
-  }, [currentDesc, currentNotes, currentCategory, currentDate, amountStr, expenseId, draftKey, baseCurrency])
+  }, [currentDesc, currentNotes, currentCategory, currentDate, amountStr, expenseId, draftKey, baseCurrency, selectedIds, payerInputs, watchedSplits, splitMode, percentInputs, shareInputs, watch("receiptPath")])
 
   async function onSubmit(v: Form) {
     try {
-      if (isArchived) throw new Error("Archived trips are read-only.")
-      if (!getSupabase()) {
-        navigate(`/trips/${tripId}/expenses`)
-        return
-      }
+      if (isArchived) throw new Error("This trip is read-only.")
+      if (invalidMembers) throw new Error("A saved participant or payer is no longer a trip member. Update the allocation before saving.")
+      if (!getSupabase()) throw new Error("Demo mode is read-only.")
+      if (isUploadingReceipt) throw new Error("Wait for the receipt upload to finish.")
+      if (parseCurrencyInput(amountStr, baseCurrency) === null) throw new Error("Enter a valid amount.")
       if (splitMode === "percent" && Math.abs(percentInputs.reduce((a, b) => a + b, 0) - 100) > 0.001) throw new Error("Percent total must equal 100%")
       if (splitMode === "shares" && shareInputs.reduce((a, b) => a + b, 0) <= 0) throw new Error("Shares must have at least one positive")
-      await save.mutateAsync({
+      const submitted = snapshotExpense({
         ...v,
         tripId: tripId!,
         expenseId,
+        newExpenseId: expenseId ? undefined : newExpenseIdRef.current,
         amountMinor,
         currency: v.currency.toUpperCase(),
         payers: payerInputs.map((p) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })),
         splits: (watch("splits") as any) ?? [],
         requestId: requestIdRef.current,
-      } as any)
+      } as SaveExpenseInput)
+      // If storage is unavailable, do not send a request that cannot be recovered after refresh.
+      try { localStorage.setItem(pendingKey, JSON.stringify(submitted)) } catch { setStorageUnavailable(true) }
+      saveAttemptedRef.current = true
+      try {
+        await save.mutateAsync(submitted)
+      } catch (failure) {
+        if (isDefinitiveExpenseRejection(failure)) { try { localStorage.removeItem(pendingKey) } catch {} saveAttemptedRef.current = false }
+        else setPendingSave(submitted)
+        throw failure
+      }
+      try { localStorage.removeItem(pendingKey) } catch {}
 
       try {
         localStorage.removeItem(draftKey)
       } catch {}
 
-      if (shouldAddAnotherRef.current) {
-        requestIdRef.current = crypto.randomUUID()
-        toast(`Saved "${v.description}"! Ready for next expense.`, "success")
-        setValue("description", "" as any, { shouldDirty: false })
-        setValue("notes", "" as any, { shouldDirty: false })
-        setValue("receiptPath", null as any, { shouldDirty: false })
-        setLocalReceiptPreview(null)
-        const curDec = decimalsFor(baseCurrency)
-        const resetAmountStr = curDec === 0 ? "10" : "10.00"
-        const resetAmountMinor = parseCurrencyInput(resetAmountStr, baseCurrency) ?? (curDec === 0 ? 10 : 1000)
-        setAmountStr(resetAmountStr)
-        setValue("amountMinor", resetAmountMinor as any)
-        if (payerInputs.length === 1) {
-          setPayerInputs([{ userId: payerInputs[0].userId, amountMinor: resetAmountMinor }])
-          setValue("payers", [{ userId: payerInputs[0].userId, amountPaidMinor: resetAmountMinor }] as any)
-        }
-        if (splitMode === "equal") {
-          equalize()
-        }
-        shouldAddAnotherRef.current = false
-        setJustReset(true)
-        setTimeout(() => setJustReset(false), 1400)
-        setTimeout(() => {
-          document.getElementById("exp-desc")?.focus()
-        }, 50)
+      if (!expenseId) {
+        reset(v)
+        setSavedDescription(v.description)
       } else {
         navigate(`/trips/${tripId}/expenses`)
       }
     } catch (e: any) {
       const msg = String(e.message ?? "")
       if (msg.includes("CONFLICT stale_expense") || msg.includes("CONFLICT")) {
+        setConflict(true)
         setErr("Someone else updated this expense while you were editing. Your changes were kept — please refresh the latest values and save again.")
         return
       }
@@ -426,7 +471,29 @@ export function ExpenseFormPage() {
     }
   }
 
+  if (pendingSave) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="alert">
+    <h1 className="text-xl font-bold">Confirm your expense was saved</h1>
+    {storageUnavailable && <p>Browser storage is unavailable. Keep this page open to retry; recovery will not survive a refresh.</p>}
+    <p>The save response was interrupted. The expense may already be saved. Retry the same request before changing it to avoid recording a different amount.</p>
+    <p className="font-semibold">{pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}</p>
+    {err && <p>{err}</p>}
+    <button type="button" disabled={save.isPending} onClick={async () => {
+      setErr(null)
+      try {
+        await save.mutateAsync(pendingSave)
+        try { localStorage.removeItem(pendingKey); localStorage.removeItem(draftKey) } catch {}
+        setPendingSave(null)
+        if (expenseId) navigate(`/trips/${tripId}/expenses/${expenseId}`)
+        else setSavedDescription(pendingSave.description)
+      } catch (failure) {
+        // A later rejection cannot prove the earlier uncertain request did not commit.
+        setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
+      }
+    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
+  </div>
+  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
+  if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
   const perPersonAmount = selectedIds.length > 0 ? Math.round(amountMinor / selectedIds.length) : 0
 
@@ -448,6 +515,17 @@ export function ExpenseFormPage() {
         </div>
 
       {isDirty && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">Unsaved changes — you will be warned on leave.</p>}
+      {invalidMembers && <div role="alert" className="text-sm text-owe">A saved participant or payer is no longer a trip member. Remove them and review the allocation before saving. <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
+        const validIds = new Set(members.map((m) => m.id))
+        setSelectedIds(selectedIds.filter((id) => validIds.has(id)))
+        const nextPayers = payerInputs.filter((p) => validIds.has(p.userId))
+        setPayerInputs(nextPayers.length ? nextPayers : [{ userId: "", amountMinor }])
+        setValue("payers", nextPayers.map((p) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })), { shouldDirty: true, shouldValidate: true })
+        setValue("splits", (watchedSplits ?? []).filter((split: any) => validIds.has(split.userId)), { shouldDirty: true, shouldValidate: true })
+        setSplitMode("exact")
+        setAllocationOpen(true)
+      }}>Remove unavailable members</button></div>}
+      {storageUnavailable && <p role="status">Browser storage is unavailable; recovery will not survive a refresh.</p>}
       {isArchived && <p role="alert" className="rounded-xl border border-hair bg-canvas/80 px-4 py-2.5 text-sm font-semibold text-ink-soft">Archived — read-only. No edits allowed.</p>}
 
       {/* Section 1: General Info */}
@@ -548,6 +626,11 @@ export function ExpenseFormPage() {
         <input type="hidden" {...register("category")} />
       </div>
 
+      <details open={allocationOpen} onToggle={(event) => setAllocationOpen(event.currentTarget.open)} className="rounded-xl border border-hair bg-canvas/30 p-3 space-y-4">
+        <summary className="min-h-11 cursor-pointer text-sm font-semibold" aria-label="Review payer and split details">
+          Paid by {payerInputs.map((p) => members.find((m) => m.id === p.userId)?.name ?? "Select payer").join(", ") || "Select payer"} · {selectedIds.length} participants · {amountStr ? formatMinor(amountMinor, baseCurrency) : "Enter an amount"}
+        </summary>
+
       {/* Section 3: Payers Section */}
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3 shadow-2xs">
         <div className="flex items-center justify-between">
@@ -576,6 +659,7 @@ export function ExpenseFormPage() {
                 }}
                 className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-all"
               >
+                <option value="">Select payer</option>
                 {members.map((m: any) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
@@ -818,6 +902,8 @@ export function ExpenseFormPage() {
         )}
       </div>
 
+      </details>
+
       {/* Section 5: Receipt Upload & Preview */}
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-2.5 shadow-2xs">
         <label htmlFor="exp-receipt-file" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
@@ -826,6 +912,7 @@ export function ExpenseFormPage() {
         <input
           id="exp-receipt-file"
           type="file"
+          disabled={isUploadingReceipt || isArchived}
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={async (e) => {
             const f = e.target.files?.[0]
@@ -837,12 +924,15 @@ export function ExpenseFormPage() {
                 setLocalReceiptPreview(URL.createObjectURL(f))
               }
               setIsUploadingReceipt(true)
-              const expId = expenseId ?? crypto.randomUUID()
+              const expId = expenseId ?? newExpenseIdRef.current
               const path = await uploadReceipt(tripId!, expId, f)
+              if (uploadedReceiptRef.current && !saveAttemptedRef.current) await removeReceipt(uploadedReceiptRef.current).catch(() => {})
+              uploadedReceiptRef.current = path
+              setReceiptError(null)
               setValue("receiptPath", path as any, { shouldDirty: true })
               setErr(null)
             } catch (err: any) {
-              setErr(err.message)
+              setReceiptError(err.message ?? "Receipt upload failed. Try again or remove the attachment.")
             } finally {
               setIsUploadingReceipt(false)
             }
@@ -858,9 +948,13 @@ export function ExpenseFormPage() {
               onClick={() => {
                 if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
                 setLocalReceiptPreview(null)
+                if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {})
+                uploadedReceiptRef.current = null
+                setReceiptError(null)
                 setValue("receiptPath", null as any, { shouldDirty: true })
               }}
-              className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-owe text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+              aria-label="Remove receipt"
+              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
             >
               ×
             </button>
@@ -869,12 +963,13 @@ export function ExpenseFormPage() {
         {watch("receiptPath") && !localReceiptPreview && (
           <p className="text-xs text-ink-soft">
             Attached: {String(watch("receiptPath")).slice(0, 40)}…{" "}
-            <button type="button" onClick={() => setValue("receiptPath", null as any)} className="font-semibold text-owe hover:underline">
+            <button type="button" onClick={() => { if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {}); uploadedReceiptRef.current = null; setReceiptError(null); setValue("receiptPath", null as any, { shouldDirty: true }) }} className="font-semibold text-owe hover:underline">
               Remove
             </button>
           </p>
         )}
-        {isUploadingReceipt && <p className="text-xs text-brand animate-pulse font-semibold">Uploading receipt…</p>}
+        {receiptError && <p role="alert" className="text-xs text-owe">{receiptError} <button type="button" onClick={() => setReceiptError(null)}>Dismiss</button></p>}
+        {isUploadingReceipt && <p role="status" className="text-xs text-brand animate-pulse font-semibold">Uploading receipt…</p>}
       </div>
 
       {/* Section 6: Notes */}
@@ -886,38 +981,22 @@ export function ExpenseFormPage() {
       </div>
 
       {err && <p className="text-sm font-semibold text-owe" role="alert">{err}</p>}
+      {conflict && <button type="button" onClick={async () => { if (!window.confirm("Discard your changes and reload the latest expense?")) return; const result = await refetchExisting(); if (result.data) { localStorage.removeItem(draftKey); initializedRef.current = false; setConflict(false); setErr(null); setReloadVersion((v) => v + 1); } }} className="min-h-11 text-brand font-semibold">Reload latest expense</button>}
       
       <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
         <button
           type="submit"
-          onClick={() => {
-            shouldAddAnotherRef.current = false
-          }}
-          disabled={isSubmitting || isArchived || existingLoading}
+          disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
           aria-disabled={isArchived}
           className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
         >
-          {isSubmitting && !shouldAddAnotherRef.current
+          {isSubmitting
             ? "Saving…"
             : expenseId
             ? "Save changes"
             : "Save expense"}
         </button>
-        {!expenseId && (
-          <button
-            type="submit"
-            onClick={() => {
-              shouldAddAnotherRef.current = true
-            }}
-            disabled={isSubmitting || isArchived || existingLoading}
-            aria-disabled={isArchived}
-            className="flex-1 flex min-h-12 items-center justify-center rounded-xl border border-hair bg-surface text-sm font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
-          >
-            {isSubmitting && shouldAddAnotherRef.current
-              ? "Saving…"
-              : "+ Save & add another"}
-          </button>
-        )}
+
       </div>
     </form>
     </div>

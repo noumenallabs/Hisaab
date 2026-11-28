@@ -8,7 +8,7 @@ import { useToast } from "@/components/feedback/ToastProvider"
 export function InviteManager({ tripId }: { tripId: string }) {
   const qc = useQueryClient()
   const { toast } = useToast()
-  const { data: invites, isLoading } = useQuery({ queryKey: ["invites", tripId], queryFn: () => listInvites(tripId) })
+  const { data: invites, isLoading, error: invitesError, refetch } = useQuery({ queryKey: ["invites", tripId], queryFn: () => listInvites(tripId) })
   const [copied, setCopied] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null)
   const [expiry, setExpiry] = useState("30")
@@ -63,10 +63,11 @@ export function InviteManager({ tripId }: { tripId: string }) {
       <div>
         <h3 id="invite-heading" className="font-bold text-sm uppercase tracking-wider text-ink">Invite codes</h3>
         <p className="mt-1 text-xs leading-5 text-ink-soft">
-          This is the <b className="text-ink">sign-in for everyone else</b>. Share an active code — they join at <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs border border-hair/40">/join/:code</code> without creating an account. Revoking disables old links instantly.
+          This is the <b className="text-ink">sign-in for everyone else</b>. Share an active code — they verify their email and join at <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs border border-hair/40">/join/:code</code>. Revoking disables old links instantly.
         </p>
       </div>
 
+      {invitesError && <p role="alert" className="text-sm text-owe">Could not load invites: {(invitesError as Error).message} <button type="button" className="underline" onClick={() => refetch()}>Retry</button></p>}
       <div className="flex flex-wrap items-end gap-2.5 rounded-xl bg-canvas/60 p-3.5 border border-hair/50">
         <label className="text-xs font-semibold text-ink-soft">
           Expires in
@@ -102,7 +103,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
 
       {isLoading ? (
         <p className="text-sm text-ink-soft" role="status">Loading invites…</p>
-      ) : !invites?.length ? (
+      ) : invitesError ? null : !invites?.length ? (
         <p className="text-sm text-ink-soft" role="status">No invites yet. Generate one.</p>
       ) : (
         <ul className="space-y-2.5" aria-label="Invite codes">
@@ -133,7 +134,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                     </span>
                   ) : (
                     <span className="rounded-full bg-hair px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft">
-                      Revoked/Expired
+                      {inv.revoked_at ? "Revoked" : new Date(inv.expires_at) <= new Date() ? "Expired" : inv.max_uses !== null && inv.use_count >= inv.max_uses ? "Used up" : "Unavailable"}
                     </span>
                   )}
                 </p>

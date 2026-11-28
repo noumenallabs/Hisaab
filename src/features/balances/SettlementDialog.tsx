@@ -2,7 +2,34 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
-import { ArrowRight, ExternalLink, Copy, Check } from "lucide-react"
+import { ArrowRight } from "lucide-react"
+
+type PendingPayment = { requestId: string; settledAt: string }
+const pendingPayments = new Map<string, PendingPayment>()
+const completedPayments = new Set<string>()
+
+function readPending(key: string): PendingPayment | undefined {
+  if (completedPayments.has(key)) return undefined
+  const memory = pendingPayments.get(key)
+  if (memory) return memory
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(key) ?? "null")
+    if (typeof parsed?.requestId === "string" && typeof parsed?.settledAt === "string") return parsed
+  } catch { /* Storage may be unavailable. */ }
+  return undefined
+}
+
+function savePending(key: string, pending: PendingPayment) {
+  completedPayments.delete(key)
+  pendingPayments.set(key, pending)
+  try { sessionStorage.setItem(key, JSON.stringify(pending)) } catch { /* Keep the in-memory request. */ }
+}
+
+function clearPending(key: string) {
+  pendingPayments.delete(key)
+  completedPayments.add(key)
+  try { sessionStorage.removeItem(key) } catch { /* A confirmed payment stays confirmed. */ }
+}
 
 export function SettlementDialog({
   open,
@@ -16,6 +43,8 @@ export function SettlementDialog({
   currency = "INR",
   defaultNote,
   onSuccess,
+  balanceAvailable = true,
+  actorId,
 }: {
   open: boolean
   onClose: () => void
@@ -28,6 +57,8 @@ export function SettlementDialog({
   currency?: string
   defaultNote?: string
   onSuccess?: () => void
+  balanceAvailable?: boolean
+  actorId?: string
 }) {
   const baseCurrency = currency
   const dec = decimalsFor(baseCurrency)
@@ -37,10 +68,12 @@ export function SettlementDialog({
   const [reference, setReference] = useState("")
   const [note, setNote] = useState(defaultNote ?? "")
   const [submitting, setSubmitting] = useState(false)
-  const [copiedUpi, setCopiedUpi] = useState(false)
-  const requestIdRef = useRef(crypto.randomUUID())
   const amountInputRef = useRef<HTMLInputElement>(null)
   const prevFocus = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  const submittingRef = useRef(submitting)
+  submittingRef.current = submitting
   const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
 
   useEffect(() => {
@@ -48,17 +81,15 @@ export function SettlementDialog({
       setAmountStr(String(fromMinor(outstandingMinor, dec)))
       setErr(null)
       setNote(defaultNote ?? "")
-      setCopiedUpi(false)
-      requestIdRef.current = crypto.randomUUID()
       prevFocus.current = document.activeElement as HTMLElement | null
       setTimeout(() => amountInputRef.current?.focus(), 0)
     }
-  }, [open, outstandingMinor, dec, defaultNote])
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submitting) onClose()
+      if (e.key === "Escape" && !submittingRef.current) onCloseRef.current()
       if (e.key === "Tab") {
         const dialog = document.getElementById("settle-dialog")
         if (!dialog) return
@@ -90,24 +121,11 @@ export function SettlementDialog({
       if (appRoot) appRoot.removeAttribute("aria-hidden")
       prevFocus.current?.focus()
     }
-  }, [open, onClose, submitting])
-
-  const upiUri = `upi://pay?pn=${encodeURIComponent(toName ?? "Member")}&am=${fromMinor(amountMinor, dec)}&cu=${baseCurrency}&tn=${encodeURIComponent(note || "Trip settlement")}`
-
-  async function handleCopyUpi() {
-    try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(upiUri)
-        setCopiedUpi(true)
-        setTimeout(() => setCopiedUpi(false), 2000)
-      }
-    } catch {
-      // Fallback
-    }
-  }
+  }, [open])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (!balanceAvailable || !actorId) return setErr("Current balance is unavailable. Refresh before recording a payment.")
     const minor = parseCurrencyInput(amountStr, baseCurrency)
     if (minor === null || minor <= 0) return setErr(`Enter a valid amount in ${baseCurrency} (e.g. ${dec === 0 ? "1250" : "1250.50"}).`)
     if (minor > outstandingMinor) return setErr(`Amount ${formatMinor(minor, baseCurrency)} exceeds outstanding ${formatMinor(outstandingMinor, baseCurrency)}. Balances may have updated — refresh.`)
@@ -115,16 +133,10 @@ export function SettlementDialog({
       setSubmitting(true)
       setErr(null)
       const supabase = getSupabase()
-      if (!supabase) {
-        onSuccess?.()
-        onClose()
-        return
-      }
-      let customUserId: string | null = null
-      try {
-        const stored = localStorage.getItem("tripsplit:custom-user")
-        if (stored) customUserId = JSON.parse(stored)?.id ?? null
-      } catch {}
+      if (!supabase) throw new Error("Connect to record a payment.")
+      const requestKey = `hissaab:payment:${JSON.stringify([actorId, tripId, fromId, toId, minor, method, reference.trim(), note.trim()])}`
+      const pending = readPending(requestKey) ?? { requestId: crypto.randomUUID(), settledAt: new Date().toISOString() }
+      savePending(requestKey, pending)
 
       const { error } = await supabase.rpc("record_settlement", {
         p_payload: {
@@ -135,12 +147,12 @@ export function SettlementDialog({
           paymentMethod: method.trim() || "UPI",
           reference: reference.trim() || null,
           note: note.trim() || null,
-          settledAt: new Date().toISOString(),
-          requestId: requestIdRef.current,
-          userId: customUserId,
+          settledAt: pending.settledAt,
+          requestId: pending.requestId,
         }
-      } as never)
+      })
       if (error) throw error
+      clearPending(requestKey)
       onSuccess?.()
       onClose()
     } catch (e: any) {
@@ -176,7 +188,7 @@ export function SettlementDialog({
         </div>
 
         <h2 id="settle-title" className="text-lg font-bold text-ink">
-          Record settlement
+          Record payment
         </h2>
         <div className="mt-1.5 rounded-xl border border-hair bg-surface-inset/70 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5 font-medium text-ink-soft min-w-0 flex-1">
@@ -221,51 +233,7 @@ export function SettlementDialog({
           Outstanding {formatMinor(outstandingMinor, baseCurrency)} · Recording {formatMinor(amountMinor, baseCurrency)}
         </p>
 
-        {/* Quick 1-Tap UPI Action Box */}
-        {method === "UPI" && amountMinor > 0 && (
-          <div className="mt-3.5 rounded-2xl border border-brand/20 bg-brand-soft/40 p-3.5 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-brand flex items-center gap-1.5">
-                <span className="rounded bg-brand/10 px-1 py-0.5 text-[10px] font-extrabold uppercase text-brand">
-                  UPI
-                </span>
-                Pay directly:
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyUpi}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
-                  title="Copy UPI Deep Link to clipboard"
-                  aria-label="Copy UPI link"
-                >
-                  {copiedUpi ? (
-                    <>
-                      <Check size={13} className="text-emerald-600 dark:text-emerald-400" />
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={13} className="text-ink-soft" />
-                      <span>Copy link</span>
-                    </>
-                  )}
-                </button>
-                <a
-                  href={upiUri}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open UPI App <ExternalLink size={12} />
-                </a>
-              </div>
-            </div>
-            <p className="text-[11px] text-ink-soft">
-              Opens GPay, PhonePe, or Paytm with {formatMinor(amountMinor, baseCurrency)} pre-filled.
-            </p>
-          </div>
-        )}
+        <p className="mt-3 text-xs text-ink-soft">Send the payment outside the app, then record it here. Partial payments are supported.</p>
 
         <label htmlFor="settle-method" className="mt-3.5 block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Payment Method
@@ -303,6 +271,7 @@ export function SettlementDialog({
           placeholder="Optional note..."
           className="mt-1 w-full rounded-xl border border-hair bg-surface px-3 py-3 text-sm text-ink outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         />
+        {!balanceAvailable && <p role="status" className="mt-2 text-sm text-ink-soft">Refreshing the balance. Your payment details are preserved; recording is unavailable until it is current.</p>}
         {err && (
           <p role="alert" className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-sm font-medium text-owe">
             {err}
@@ -317,10 +286,10 @@ export function SettlementDialog({
             Cancel
           </button>
           <button
-            disabled={submitting}
+            disabled={submitting || !balanceAvailable}
             className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
-            Confirm {formatMinor(amountMinor, baseCurrency)}
+            Record payment
           </button>
         </div>
       </form>

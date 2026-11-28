@@ -24,17 +24,17 @@ import {
 import { useToast } from "@/components/feedback/ToastProvider"
 import { useState, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
-import { useTrip } from "@/features/trips/hooks"
+import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
 import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
 
 export function BalancesPage() {
   const { tripId } = useParams()
   const { toast } = useToast()
-  const { data, isLoading } = useBalances(tripId!)
-  const { data: membersData } = useTripMembers(tripId!)
-  const { data: expensesData } = useExpenses(tripId!)
-  const { data: settlementsData } = useSettlements(tripId!)
+  const { data, isLoading, isError, isFetching, refetch } = useBalances(tripId!)
+  const { data: membersData, isLoading: membersLoading, isError: membersError } = useTripMembers(tripId!)
+  const { data: expensesData, isError: expensesError, isLoading: expensesLoading, refetch: refetchExpenses } = useExpenses(tripId!)
+  const { data: settlementsData, isError: historyError, isLoading: historyLoading, refetch: refetchHistory } = useSettlements(tripId!)
   const { user } = useAuth()
   const { data: trip } = useTrip(tripId!)
   const supabase = getSupabase()
@@ -47,8 +47,6 @@ export function BalancesPage() {
     fromId: string
     toId: string
     amount: number
-    categoryLabel?: string
-    dayLabel?: string
   } | null>(null)
   const [settleViewMode, setSettleViewMode] = useState<"total" | "day" | "category">("total")
   const [debtFilter, setDebtFilter] = useState<"all" | "mine">("all")
@@ -71,7 +69,6 @@ export function BalancesPage() {
     [members]
   )
 
-  const membersLoading = !membersData
   let rows: Record<string, { paid: number; owed: number; sent: number; received: number; net: number }> = {}
   let net: Record<string, number> = {}
   let transfers: { fromId: string; toId: string; amount: number }[] = []
@@ -193,8 +190,9 @@ export function BalancesPage() {
     return Array.from(cats)
   }, [activeExpenses])
 
-  if (supabase && (isLoading || membersLoading)) return <BalancesSkeleton />
-  if (supabase && !membersLoading && members.length === 0)
+  if (isLoading || membersLoading) return <BalancesSkeleton />
+  if (!data || (members.length > 0 && members.some(m => !data.some(r => r.user_id === m.id)))) return <div role="alert">Unable to load current balances. <button className="underline" onClick={() => refetch()}>Retry</button></div>
+  if (membersError || (supabase && !membersLoading && members.length === 0))
     return (
       <div className="rounded-md bg-owe-soft p-4 text-sm text-owe" role="alert">
         Failed to load members — please retry.{" "}
@@ -209,6 +207,7 @@ export function BalancesPage() {
 
   return (
     <div className="space-y-6">
+      {isError && <p role="alert">Balances could not be refreshed. Payment recording is disabled. <button className="underline" onClick={() => refetch()}>Retry</button></p>}
       {/* Top Header with Share Button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -372,18 +371,18 @@ export function BalancesPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
               <div>
                 <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
-                  Simplified Settlements
+                  {settleViewMode === "total" ? "Suggested payments" : "Spending breakdown"}
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-faint">
                   {settleViewMode === "total"
-                    ? "Optimized payment paths to clear all debts"
+                    ? "Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer."
                     : settleViewMode === "day"
                     ? settleDate === "all"
-                      ? "Combined debt settlement across all days"
-                      : `Isolated debts for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}`
+                      ? "Expense-only shares across all days; payments are excluded."
+                      : `Expense-only shares for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}; payments are excluded.`
                     : settleCategory === "all"
-                    ? "Combined category debt settlement"
-                    : `Debts calculated for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}`}
+                    ? "Expense-only shares across categories; payments are excluded."
+                    : `Expense-only shares for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}; payments are excluded.`}
                 </p>
               </div>
 
@@ -552,30 +551,30 @@ export function BalancesPage() {
               </div>
             )}
 
-            {currentTransfers.length === 0 ? (
+            {settleViewMode !== "total" && (expensesError || expensesLoading) ? (
+              <p role="status" className="mt-4 text-sm text-ink-soft">{expensesError ? "Spending breakdown unavailable." : "Loading spending breakdown…"}</p>
+            ) : currentTransfers.length === 0 ? (
               <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-800/60 dark:bg-emerald-950/40">
                 <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
                   🎉 All settled up!
                 </p>
                 <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
-                  {settleCategory === "all"
-                    ? "No outstanding transfers required in this trip."
-                    : `No outstanding debts for ${CATEGORY_META[settleCategory]?.label}.`}
+                  {settleViewMode === "total" ? "No outstanding transfers required in this trip." : "This breakdown excludes payments. See Total for current balances."}
                 </p>
               </div>
             ) : visibleTransfers.length === 0 ? (
               <div className="mt-6 rounded-xl border border-dashed border-hair bg-canvas/30 p-4 text-center text-xs text-ink-soft">
-                You have no outstanding debts in this category.
+                No shares match this filter.
               </div>
             ) : (
               <ul className="mt-4 space-y-3">
                 {visibleTransfers.map((t, i) => {
                   const canSettle =
+                    !!supabase && (trip as any)?.status === "active" && settleViewMode === "total" && !isFetching && !isError &&
                     !isArchived &&
                     !isSettled &&
                     (user?.id === t.fromId ||
-                      (membersData as any)?.find((m: any) => m.user_id === user?.id)?.role === "owner" ||
-                      !supabase)
+                      (membersData as any)?.find((m: any) => m.user_id === user?.id)?.role === "owner")
                   const fromMemberName = memberMap.get(t.fromId) ?? "Member"
                   const toMemberName = memberMap.get(t.toId) ?? "Member"
                   const isMyDebt = user?.id === t.fromId
@@ -631,26 +630,13 @@ export function BalancesPage() {
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           <button
                             onClick={() => {
-                              const dayObj = settleDate !== "all" ? dayTimeline.find((d) => d.date === settleDate) : null
-                              setSettle({
-                                fromId: t.fromId,
-                                toId: t.toId,
-                                amount: t.amount,
-                                dayLabel:
-                                  settleViewMode === "day" && dayObj
-                                    ? `${dayObj.label} settlement`
-                                    : undefined,
-                                categoryLabel:
-                                  settleViewMode === "category" && settleCategory !== "all"
-                                    ? `${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}`
-                                    : undefined,
-                              })
+                              setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
                             className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
-                            title="Record settlement to clear this debt"
-                            aria-label={`Settle ${formatMinor(t.amount, baseCurrency)}`}
+                            title="Record payment"
+                            aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >
-                            Settle
+                            Record payment
                           </button>
                         </div>
                       )}
@@ -664,19 +650,12 @@ export function BalancesPage() {
       </div>
 
       {/* Day-Wise Settlement Timeline Section */}
-      <DailyBreakdown
+      {expensesError && <p role="alert">Spending breakdown could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
+      {!expensesError && !expensesLoading && <><DailyBreakdown
         timeline={dayTimeline}
         currency={baseCurrency}
         memberMap={memberMap}
         currentUserId={user?.id}
-        onSettle={(t) =>
-          setSettle({
-            fromId: t.fromId,
-            toId: t.toId,
-            amount: t.amount,
-            dayLabel: t.dayLabel,
-          })
-        }
       />
 
       {/* Category-Level Breakdown Section */}
@@ -687,39 +666,37 @@ export function BalancesPage() {
         baseCurrency={baseCurrency}
       />
 
+      </>}
+
       {/* Settlement History Ledger */}
-      <SettlementHistory
+      {historyError && <p role="alert">Payment history could not be loaded. <button className="underline" onClick={() => refetchHistory()}>Retry</button></p>}
+      {!historyError && !historyLoading && <SettlementHistory
         settlements={settlementsData ?? []}
         memberMap={memberMap}
         baseCurrency={baseCurrency}
-      />
+      />}
 
       {/* Settlement Dialog */}
-      {settle && (
+      {settle && !!supabase && (
         <SettlementDialog
           open
           onClose={() => setSettle(null)}
           tripId={tripId!}
+          actorId={user?.id}
+          balanceAvailable={!!user?.id && (user.id === settle.fromId || (membersData as any)?.find((m: any) => m.user_id === user.id)?.role === "owner") && (trip as any)?.status === "active" && !isFetching && !isError && transfers.some(t => t.fromId === settle.fromId && t.toId === settle.toId && t.amount === settle.amount)}
           fromId={settle.fromId}
           toId={settle.toId}
           fromName={memberMap.get(settle.fromId)}
           toName={memberMap.get(settle.toId)}
           outstandingMinor={settle.amount}
           currency={baseCurrency}
-          defaultNote={
-            settle.dayLabel
-              ? settle.dayLabel
-              : settle.categoryLabel
-              ? `Settlement for ${settle.categoryLabel}`
-              : undefined
-          }
           onSuccess={() => {
             toast("🎉 Settlement recorded successfully!", "success")
             queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
             queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
             queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
             queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["trip", tripId] })
+            queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
           }}
         />
       )}

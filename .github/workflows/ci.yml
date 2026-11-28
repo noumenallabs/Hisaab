@@ -46,8 +46,18 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: db static checks
-        run: pnpm test --run tests/integration/db.test.ts
+      - name: Start local Supabase and apply migrations
+        run: |
+          pnpm exec supabase start
+          pnpm exec supabase db reset
+      - name: Run database security tests
+        run: |
+          for test_file in supabase/tests/*.sql; do
+            psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -f "$test_file"
+          done
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup
   e2e:
     runs-on: ubuntu-latest
     steps:
@@ -58,8 +68,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: e2e
-        env:
-          PLAYWRIGHT_BASE_URL: ${{ secrets.PLAYWRIGHT_BASE_URL }}
         run: pnpm test:e2e
   axe:
     runs-on: ubuntu-latest
@@ -69,8 +77,32 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm build
       - name: axe accessibility tests
         run: pnpm exec playwright test e2e/a11y.spec.ts
+  local-supabase-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Start and reset disposable local stack
+        run: |
+          pnpm exec supabase start
+          pnpm exec supabase db reset
+      - name: Run authenticated browser fixture
+        run: |
+          eval "$(pnpm exec supabase status -o env)"
+          export VITE_SUPABASE_URL="$API_URL"
+          export VITE_SUPABASE_ANON_KEY="$ANON_KEY"
+          export LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export LOCAL_SUPABASE_E2E=1
+          pnpm exec playwright test e2e/local-supabase.spec.ts
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup
 

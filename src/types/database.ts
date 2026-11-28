@@ -138,119 +138,68 @@ export interface Database {
         Returns: string
       }
       join_trip_by_code: {
-        Args: { p_code: string; p_user_id?: string | null }
+        Args: { p_code: string }
         Returns: string
-      }
-      join_trip_with_email_and_code: {
-        Args: { p_email: string; p_code: string; p_name?: string | null }
-        Returns: {
-          trip_id: string
-          user_id: string
-          email: string
-          name: string
-          trip_name: string
-          destination: string
-          base_currency: string
-        }
       }
       save_expense: { Args: { p_payload: Json }; Returns: Json }
       soft_delete_expense: {
-        Args: { p_expense_id: string; p_request_id: string; p_user_id?: string | null }
+        Args: { p_expense_id: string; p_request_id: string }
         Returns: void
       }
       restore_expense: {
-        Args: { p_expense_id: string; p_request_id: string; p_user_id?: string | null }
+        Args: { p_expense_id: string; p_request_id: string }
         Returns: void
       }
       record_settlement: { Args: { p_payload: Json }; Returns: Json }
-      get_trip_details: {
-        Args: { p_trip_id: string; p_user_id?: string | null }
-        Returns: {
-          id: string
-          name: string
-          destination: string
-          start_date: string
-          end_date: string
-          base_currency: string
-          status: string
-          created_by: string
-          created_at: string
-          updated_at: string
-          role: string
-        }
-      }
-      get_trip_members_list: {
-        Args: { p_trip_id: string; p_user_id?: string | null }
-        Returns: {
-          user_id: string
-          role: string
-          joined_at: string
-          name: string
-          email: string
-          avatar_path: string | null
-        }[]
-      }
+      get_trip_details: { Args: { p_trip_id: string }; Returns: Json }
+      get_trip_members_list: { Args: { p_trip_id: string }; Returns: Json }
       get_trip_expenses_list: {
-        Args: { p_trip_id: string; p_user_id?: string | null; p_include_deleted?: boolean }
+        Args: { p_trip_id: string; p_include_deleted?: boolean }
         Returns: Json
       }
       get_trip_balances: {
-        Args: { p_trip_id: string; p_user_id?: string | null }
+        Args: { p_trip_id: string }
         Returns: {
           user_id: string; paid_minor: number; owed_minor: number; sent_minor: number; received_minor: number; net_minor: number
         }[]
       }
       list_trip_invites: {
-        Args: { p_trip_id: string; p_user_id?: string | null }
+        Args: { p_trip_id: string }
         Returns: { id: string; code: string; created_at: string; expires_at: string; max_uses: number | null; use_count: number; revoked_at: string | null; is_active: boolean }[]
       }
       create_trip_invite: {
-        Args: { p_trip_id: string; p_expires_in_days?: number; p_max_uses?: number | null; p_user_id?: string | null }
+        Args: { p_trip_id: string; p_expires_in_days?: number; p_max_uses?: number | null }
         Returns: { id: string; code: string; expires_at: string }[]
       }
-      revoke_trip_invite: { Args: { p_invite_id: string; p_user_id?: string | null }; Returns: void }
+      revoke_trip_invite: { Args: { p_invite_id: string }; Returns: void }
       resolve_invite_code: {
         Args: { p_code: string }
-        Returns: { trip_id: string; trip_name: string; destination: string }[]
+        Returns: { trip_name: string; destination: string }[]
       }
-      update_trip: { Args: { p_trip_id: string; p_patch: Json; p_request_id: string; p_user_id?: string | null }; Returns: void }
+      update_trip: { Args: { p_trip_id: string; p_patch: Json; p_request_id: string }; Returns: void }
       change_member_role: {
-        Args: { p_trip_id: string; p_user_id: string; p_role: TripRole; p_request_id: string; p_actor_id?: string | null }
+        Args: { p_trip_id: string; p_user_id: string; p_role: TripRole; p_request_id: string }
         Returns: void
       }
       remove_trip_member: {
-        Args: { p_trip_id: string; p_user_id: string; p_request_id: string; p_actor_id?: string | null }
+        Args: { p_trip_id: string; p_user_id: string; p_request_id: string }
         Returns: void
       }
-      mark_trip_settled: { Args: { p_trip_id: string; p_request_id: string; p_user_id?: string | null }; Returns: void }
-      reopen_trip: { Args: { p_trip_id: string; p_request_id: string; p_user_id?: string | null }; Returns: void }
-      archive_trip: { Args: { p_trip_id: string; p_request_id: string; p_user_id?: string | null }; Returns: void }
-      delete_trip: { Args: { p_trip_id: string; p_request_id: string; p_user_id?: string | null }; Returns: void }
-      update_profile: { Args: { p_name: string; p_user_id?: string | null }; Returns: void }
+      mark_trip_settled: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
+      reopen_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
+      archive_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
+      delete_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
+      update_profile: { Args: { p_name: string }; Returns: void }
       add_trip_member: {
         Args: {
           p_trip_id: string
           p_email: string
           p_role?: TripRole
           p_request_id?: string
-          p_user_id?: string | null
         }
         Returns: { userId: string; name: string; email: string }
       }
-      get_user_trips: {
-        Args: { p_user_id?: string | null }
-        Returns: Json
-      }
-      get_trip_audit_logs: {
-        Args: {
-          p_trip_id: string
-          p_user_id?: string | null
-          p_limit?: number
-          p_cursor_created_at?: string | null
-          p_cursor_id?: number | null
-        }
-        Returns: Json
-      }
+
     }
     Enums: {
       trip_role: TripRole

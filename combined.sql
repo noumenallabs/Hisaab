@@ -1,3 +1,5 @@
+-- LEGACY REFERENCE ONLY: do not provision from this file. The authoritative
+-- schema and forward upgrade path are in supabase/migrations/.
 -- ===========================================================================
 -- Hissaab — Consolidated Production Schema & RPCs
 -- Single Source of Truth for Postgres / Supabase

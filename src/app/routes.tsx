@@ -75,6 +75,8 @@ import { RouteErrorBoundary } from "./errors/ErrorBoundary"
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/trips" replace />, errorElement: <RouteErrorBoundary /> },
+  { path: "/reset-password", element: <SuspenseOutlet><ResetPasswordPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
+  { path: "/auth/callback", element: <SuspenseOutlet><AuthCallbackPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
   { path: "/join", element: <SuspenseOutlet><InviteJoinPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
   { path: "/join/:code", element: <SuspenseOutlet><InviteJoinPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
   {
@@ -85,8 +87,6 @@ export const router = createBrowserRouter([
       { path: "/sign-up", element: <SuspenseOutlet><SignUpPage /></SuspenseOutlet> },
       { path: "/forgot-password", element: <SuspenseOutlet><ForgotPasswordPage /></SuspenseOutlet> },
       { path: "/verify-email", element: <SuspenseOutlet><VerifyEmailPage /></SuspenseOutlet> },
-      { path: "/reset-password", element: <SuspenseOutlet><ResetPasswordPage /></SuspenseOutlet> },
-      { path: "/auth/callback", element: <SuspenseOutlet><AuthCallbackPage /></SuspenseOutlet> },
     ],
   },
   {

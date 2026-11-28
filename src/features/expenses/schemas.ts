@@ -3,7 +3,7 @@ import { z } from "zod"
 export const expenseSchema = z
   .object({
     description: z.string().trim().min(1).max(160),
-    amountMinor: z.number().int().positive(),
+    amountMinor: z.number().int().safe().positive(),
     currency: z.string().length(3),
     category: z.enum([
       "food",
@@ -20,7 +20,7 @@ export const expenseSchema = z
       .array(
         z.object({
           userId: z.string().min(1),
-          amountPaidMinor: z.number().int().positive(),
+          amountPaidMinor: z.number().int().safe().positive(),
         }),
       )
       .min(1),
@@ -28,13 +28,14 @@ export const expenseSchema = z
       .array(
         z.object({
           userId: z.string().min(1),
-          amountOwedMinor: z.number().int().min(0),
+          amountOwedMinor: z.number().int().safe().min(0),
         }),
       )
       .min(1),
     requestId: z.string().uuid(),
     tripId: z.string().uuid().or(z.string().min(1)),
     expenseId: z.string().uuid().optional(),
+    newExpenseId: z.string().uuid().optional(),
     expectedUpdatedAt: z.string().nullable().optional(),
   })
   .refine(

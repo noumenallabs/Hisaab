@@ -16,6 +16,16 @@ describe("currency", () => {
     expect(parseCurrencyInput("10.5", "JPY")).toBeNull() // JPY 0 decimals rejects fraction
     expect(parseCurrencyInput("1,250.50", "INR")).toBe(125050)
   })
+  it("validates grouping and keeps minor units safe", () => {
+    expect(parseCurrencyInput("12,34,567.89", "INR")).toBe(123456789)
+    expect(parseCurrencyInput("1,23,45.67", "INR")).toBeNull()
+    expect(parseCurrencyInput("1,234,567.89", "USD")).toBe(123456789)
+    expect(parseCurrencyInput("1,23,456.78", "USD")).toBeNull()
+    expect(parseCurrencyInput("90071992547409.92", "USD")).toBeNull()
+    expect(parseCurrencyInput("0.29", "USD")).toBe(29)
+    expect(parseCurrencyInput(".5", "USD")).toBe(50)
+    expect(parseCurrencyInput(".", "USD")).toBeNull()
+  })
   it("formatMinor major display", () => {
     // 1000 minor INR = 10.00 major
     const s = formatMinor(1000, "INR", "en-IN")

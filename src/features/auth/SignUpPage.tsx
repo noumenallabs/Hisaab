@@ -32,7 +32,7 @@ export function SignUpPage() {
     try {
       setErr(null)
       await signUp(v.name, v.email, v.password, ret ?? undefined)
-      navigate(ret ? `/verify-email?returnTo=${encodeURIComponent(ret)}` : "/verify-email")
+      navigate(`/verify-email?email=${encodeURIComponent(v.email)}${ret ? `&returnTo=${encodeURIComponent(ret)}` : ""}`)
     } catch (e: any) {
       setErr(e.message)
     }

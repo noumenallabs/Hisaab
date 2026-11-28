@@ -37,6 +37,7 @@ export function SignInPage() {
   }
   return (
     <AuthShell title="Sign in" subtitle="Welcome back. Access your trips, balances, and shared expenses.">
+      {search.get("passwordReset") === "success" && <p role="status" className="mb-4 text-sm text-brand">Password updated. Sign in with your new password.</p>}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Email Address

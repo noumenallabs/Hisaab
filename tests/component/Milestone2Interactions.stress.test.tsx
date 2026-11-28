@@ -238,6 +238,7 @@ const mockActivities = [
 
 // Hooks mocks
 vi.mock("@/features/trips/hooks", () => ({
+  tripKeys: { detail: (id: string) => ["trips", "detail", id], all: ["trips"] },
   useTrip: vi.fn(() => ({ data: mockTripData, isLoading: false })),
 }))
 
@@ -657,19 +658,19 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       const dayTab = screen.getByRole("button", { name: /By Day/i })
       await user.click(dayTab)
 
-      expect(screen.getByText(/Combined debt settlement across all days/i)).toBeInTheDocument()
+      expect(screen.getByText(/Expense-only shares across all days/i)).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /All Days/i })).toBeInTheDocument()
 
       // Click Day 1 pill (D1) in settlement ribbon
       const d1Btn = screen.getAllByRole("button", { name: /^D1/i })[0]
       await user.click(d1Btn)
-      expect(screen.getByText(/Isolated debts for/i)).toBeInTheDocument()
+      expect(screen.getByText(/Expense-only shares for/i)).toBeInTheDocument()
 
       // Switch to By Category mode
       const catTab = screen.getByRole("button", { name: /By Category/i })
       await user.click(catTab)
 
-      expect(screen.getByText(/Combined category debt settlement/i)).toBeInTheDocument()
+      expect(screen.getByText(/Expense-only shares across categories/i)).toBeInTheDocument()
       expect(screen.getAllByRole("button", { name: /Food/i }).length).toBeGreaterThan(0)
 
       // Click Food category pill
@@ -699,7 +700,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getAllByText("Arun Menon").length).toBeGreaterThan(0)
     })
 
-    it("opens SettlementDialog when Settle button is clicked and fills category/day context", async () => {
+    it("does not offer payment actions for day-only expense shares", async () => {
       const user = userEvent.setup()
       renderComponent(
         <Routes>
@@ -712,12 +713,8 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       await user.click(screen.getByRole("button", { name: /By Day/i }))
       await user.click(screen.getAllByRole("button", { name: /^D1/i })[0])
 
-      const settleBtns = screen.getAllByRole("button", { name: /^Settle ₹/i })
-      expect(settleBtns.length).toBeGreaterThan(0)
-      await user.click(settleBtns[0])
-
-      expect(screen.getByRole("dialog", { name: /Record settlement/i })).toBeInTheDocument()
-      expect(screen.getByDisplayValue(/Day 1/i)).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: /^Record payment/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole("dialog", { name: /Record payment/i })).not.toBeInTheDocument()
     })
 
     it("opens PairwiseBreakdownDialog when 'Why this amount?' is clicked", async () => {

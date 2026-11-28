@@ -1,211 +1,89 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
-import { ArrowLeft, ArrowRight, KeyRound, Mail, User, CheckCircle2 } from "lucide-react"
-import { getSupabase } from "@/lib/supabase"
-import { resolveInvite, joinWithEmailAndCode, joinByCode } from "@/features/trips/api"
 import { useAuth } from "@/lib/auth"
+import { getSupabase } from "@/lib/supabase"
+import { resolveInvite } from "@/features/trips/api"
+import { useJoinTrip } from "@/features/trips/hooks"
+import { demoTripId, demoInviteCode, demoMembers } from "@/lib/demo"
 import { AuthShell } from "@/components/navigation/AuthShell"
-
-type InviteInfo = { trip_name: string; destination: string } | null
 
 export function InviteJoinPage() {
   const { code: paramCode } = useParams()
   const [search] = useSearchParams()
   const navigate = useNavigate()
-  const { user, setCustomUser } = useAuth()
+  const { user, isDemo, signIn, signOut } = useAuth()
   const [code, setCode] = useState(paramCode ?? search.get("code") ?? "")
-  const [email, setEmail] = useState(user?.email ?? search.get("email") ?? "")
-  const [name, setName] = useState(user?.name ?? "")
-  const [info, setInfo] = useState<InviteInfo>(null)
-  const [status, setStatus] = useState<"idle" | "validating" | "preview" | "joining">("idle")
-  const [err, setErr] = useState("")
-
-  // Auto-sync logged-in user email and name
+  const [email, setEmail] = useState(search.get("email") ?? user?.email ?? "")
+  const [info, setInfo] = useState<{ trip_name: string; destination: string } | null>(null)
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [lookup, setLookup] = useState<"incomplete" | "checking" | "valid" | "invalid" | "unavailable">("incomplete")
+  const join = useJoinTrip()
+  const [checkedCode, setCheckedCode] = useState("")
+  const [lookupAttempt, setLookupAttempt] = useState(0)
+  const invitedEmail = search.get("email")?.trim().toLowerCase()
+  const mismatch = !!(user && invitedEmail && user.email.toLowerCase() !== invitedEmail)
   useEffect(() => {
-    if (user?.email && !email) setEmail(user.email)
-    if (user?.name && !name) setName(user.name)
-  }, [user?.email, user?.name])
-
-  // Debounced lookup
-  useEffect(() => {
-    if (!code || code.length < 4) {
-      setInfo(null)
-      setStatus("idle")
-      return
-    }
-    let cancelled = false
-    setStatus("validating")
-    const t = setTimeout(async () => {
-      const supabase = getSupabase()
-      if (!supabase) {
-        if (code.toUpperCase() === "LISBON24") {
-          if (!cancelled) {
-            setInfo({ trip_name: "Lisbon Long Weekend", destination: "Lisbon, Portugal" })
-            setStatus("preview")
-          }
-        } else {
-          if (!cancelled) {
-            setInfo({ trip_name: "Trip Preview", destination: "Shared Workspace" })
-            setStatus("preview")
-          }
-        }
-        return
-      }
-      const r = await resolveInvite(code.trim())
-      if (cancelled) return
-      if (r) {
-        setInfo({ trip_name: r.trip_name, destination: r.destination })
-        setStatus("preview")
-        setErr("")
-      } else {
-        setInfo(null)
-        setStatus("idle")
-      }
+    let active = true
+    setInfo(null)
+    setCheckedCode("")
+    setError("")
+    if (code.trim().length < 4) { setLookup("incomplete"); return }
+    setLookup("checking")
+    const timer = setTimeout(() => {
+      resolveInvite(code).then(result => {
+        if (!active) return
+        setInfo(result)
+        setCheckedCode(code.trim().toUpperCase())
+        setLookup(result ? "valid" : "invalid")
+      }).catch(() => { if (active) setLookup("unavailable") })
     }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(t)
-    }
-  }, [code])
-
-  async function handleJoin(e: React.FormEvent) {
+    return () => { active = false; clearTimeout(timer) }
+  }, [code, lookupAttempt])
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
-    setErr("")
-    const cleanCode = code.trim().toUpperCase()
-    const cleanEmail = email.trim().toLowerCase()
-
-    if (!cleanCode) return setErr("Please enter an invite code.")
-    if (!cleanEmail) return setErr("Please enter your email address.")
-
-    setStatus("joining")
+    setError("")
+    setPending(true)
     try {
-      // Direct Email + Invite Code Join (works seamlessly whether user is logged in or guest)
-      const res = await joinWithEmailAndCode(cleanEmail, cleanCode, name.trim() || user?.name)
-      setCustomUser({
-        id: res.user_id,
-        email: res.email,
-        name: res.name || user?.name || cleanEmail.split("@")[0] || "Traveler",
-      })
-      navigate(`/trips/${res.trip_id}`)
-    } catch (e: any) {
-      const msg = e.message ?? String(e)
-      if (msg.includes("INVITE_NOT_FOUND") || msg.includes("INVITE_INVALID")) {
-        setErr("Invalid or revoked invite code. Please check with your host.")
-      } else if (msg.includes("INVITE_EXPIRED")) {
-        setErr("This invite has expired. Please ask your host for a new code.")
-      } else if (msg.includes("INVITE_EXHAUSTED")) {
-        setErr("This invite has reached its maximum allowed uses.")
-      } else if (msg.includes("TRIP_NOT_ACTIVE") || msg.includes("TRIP_ARCHIVED")) {
-        setErr("This trip is archived and no longer accepting members.")
-      } else if (msg.includes("INVALID_EMAIL")) {
-        setErr("Please enter a valid email address.")
+      const cleanCode = code.trim().toUpperCase()
+      if (lookup !== "valid" || checkedCode !== cleanCode) throw new Error("Check the invite code before continuing.")
+      if (isDemo) {
+        if (cleanCode !== demoInviteCode) throw new Error("Invalid sample invite code.")
+        await signIn(demoMembers[0].email, "")
+        navigate(`/trips/${demoTripId}`)
+      } else if (mismatch) {
+        throw new Error(`This invitation is for ${invitedEmail}. Sign out and use that account.`)
+      } else if (user) {
+        navigate(`/trips/${await join.mutateAsync(cleanCode)}`)
       } else {
-        setErr(msg)
+        const target = `/join/${encodeURIComponent(cleanCode)}${invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ""}`
+        const { error: authError } = await getSupabase()!.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(target)}` } })
+        if (authError) throw authError
+        setSent(true)
       }
-      setStatus("preview")
+    } catch (e: any) {
+      const message = String(e.message ?? "")
+      if (/CLAIM_CONFLICT_(MULTIPLE_SHADOWS|EMAIL_UNVERIFIED|EXISTING_MEMBER|AUTH_IDENTITY|ROLE|LEDGER)/i.test(message)) setError("We could not match this invitation to your account. Please contact the trip organizer for help.")
+      else if (/INVITE_(NOT_FOUND|INVALID|EXPIRED|EXHAUSTED)|TRIP_(NOT_ACTIVE|ARCHIVED)/i.test(message)) setError("This invite is invalid, expired, revoked, or no longer available. Ask the host for a new link.")
+      else if (/AUTH_REQUIRED/i.test(message)) setError("Your session expired. Sign in again to join.")
+      else setError("Unable to join. Check your connection and try again, or contact the trip organizer.")
     }
+    finally { setPending(false) }
   }
-
-  const inviteParam = code.trim().toUpperCase()
-
-  return (
-    <AuthShell
-      title="Join with your email"
-      subtitle="Enter your email and the invite code shared by your host. No password needed."
-    >
-      <form onSubmit={handleJoin} className="space-y-4">
-        {/* Invite Code Input */}
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Invite Code
-          <div className="relative mt-1.5">
-            <KeyRound className="absolute left-3.5 top-3.5 text-ink-faint" size={17} />
-            <input
-              value={code}
-              onChange={(e) => {
-                const v = e.target.value.toUpperCase()
-                setCode(v)
-                setErr("")
-              }}
-              className="w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-2.5 pl-10 font-mono text-sm uppercase tracking-[.16em] outline-none focus:border-brand focus:ring-1 focus:ring-brand"
-              placeholder="e.g. TOKYO24"
-              autoCapitalize="characters"
-              required
-            />
-          </div>
-        </label>
-
-        {status === "validating" && (
-          <p className="text-xs text-brand animate-pulse" role="status">Validating invite code…</p>
-        )}
-
-        {info && status === "preview" && (
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-800/60 dark:bg-emerald-950/40">
-            <CheckCircle2 className="shrink-0 text-emerald-600 dark:text-emerald-400" size={20} />
-            <div>
-              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">{info.trip_name}</p>
-              <p className="text-xs text-emerald-700 dark:text-emerald-400">{info.destination}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Email Input */}
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Your Email Address
-          <div className="relative mt-1.5">
-            <Mail className="absolute left-3.5 top-3.5 text-ink-faint" size={17} />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setErr("")
-              }}
-              className="w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-2.5 pl-10 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
-        </label>
-
-        {/* Optional Display Name */}
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Your Name <span className="font-normal text-ink-faint lowercase">(optional)</span>
-          <div className="relative mt-1.5">
-            <User className="absolute left-3.5 top-3.5 text-ink-faint" size={17} />
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-2.5 pl-10 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
-              placeholder="e.g. Sarah"
-            />
-          </div>
-        </label>
-
-        {err && (
-          <p className="rounded-xl bg-owe-soft p-3 text-xs font-semibold text-owe border border-owe/20" role="alert">
-            {err}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={status === "joining" || !code.trim() || !email.trim()}
-          className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
-        >
-          {status === "joining" ? "Joining trip…" : <>Join & Open Trip <ArrowRight size={17} /></>}
-        </button>
-
-        {!getSupabase() ? (
-          <div className="rounded-xl border border-hair bg-canvas/60 p-3 text-center text-[11px] text-ink-faint">
-            Demo Code: <code className="font-mono text-brand font-bold">LISBON24</code>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-hair bg-canvas/60 p-3 text-center text-[11px] text-ink-faint">
-            Need a code? Ask your trip admin for their invite code.
-          </div>
-        )}
-      </form>
-    </AuthShell>
-  )
+  return <AuthShell title="Join a trip" subtitle={isDemo ? `Explore the read-only sample with code ${demoInviteCode}.` : "Verify your email to join with an invitation."}>
+    <form onSubmit={submit} className="space-y-4">
+      <label className="block text-sm font-bold">Invite code<input className="mt-2 w-full rounded-xl border border-hair bg-surface p-3" value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setError("") }} required /></label>
+      {lookup === "checking" && <p role="status" className="text-sm">Checking invite…</p>}
+      {lookup === "invalid" && <p role="alert" className="text-sm text-owe">This invite is invalid, expired, revoked, or no longer available. Ask your host for a new link.</p>}
+      {lookup === "unavailable" && <p role="alert" className="text-sm text-owe">Could not check this invite. Check your connection and <button type="button" className="underline" onClick={() => setLookupAttempt(n => n + 1)}>try again</button>.</p>}
+      {info && <p className="rounded-xl bg-canvas p-3 text-sm"><strong>{info.trip_name}</strong><br />{info.destination}</p>}
+      {!isDemo && !user && <label className="block text-sm font-bold">Email address<input type="email" readOnly={!!invitedEmail} className="mt-2 w-full rounded-xl border border-hair bg-surface p-3" value={email} onChange={e => setEmail(e.target.value)} required /></label>}
+      {user && !isDemo && <p className="text-sm">Signed in as {user.email}. {mismatch && <>This invitation is for {invitedEmail}. <button type="button" className="text-brand underline" onClick={() => signOut().catch(e => setError(e.message ?? "Could not sign out."))}>Sign out</button> to switch accounts.</>}</p>}
+      {sent && <p role="status" className="text-sm">Check your email for the sign-in link, then return here to join.</p>}
+      {error && <p role="alert" className="text-sm text-owe">{error}</p>}
+      <button disabled={pending || mismatch || lookup !== "valid" || checkedCode !== code.trim().toUpperCase()} className="w-full rounded-xl bg-brand p-3 font-bold text-white disabled:opacity-50">{pending ? "Please wait…" : isDemo ? "Open sample trip" : user ? "Join trip" : "Email me a sign-in link"}</button>
+      {!isDemo && !user && <Link to={`/sign-in?returnTo=${encodeURIComponent(`/join/${code}${invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ""}`)}`} className="block text-center text-sm text-brand">Sign in with password</Link>}
+    </form>
+  </AuthShell>
 }

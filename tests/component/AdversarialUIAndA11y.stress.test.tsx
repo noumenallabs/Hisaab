@@ -182,6 +182,7 @@ const mockActivityPages = {
 }
 
 vi.mock("@/features/trips/hooks", () => ({
+  tripKeys: { detail: (id: string) => ["trips", "detail", id], all: ["trips"] },
   useTrip: vi.fn((id: string) => ({
     data: id === "t_goa" ? mockTripData : null,
     isLoading: false,
@@ -316,7 +317,7 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       expect(onClose).toHaveBeenCalledTimes(1)
     })
 
-    it("SettlementDialog enforces ARIA attributes, pre-fills amount, supports UPI deep link", async () => {
+    it("SettlementDialog enforces ARIA attributes, pre-fills amount, and offers payment methods", async () => {
       const user = userEvent.setup()
       const onClose = vi.fn()
       const onSuccess = vi.fn()
@@ -345,10 +346,9 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       const amountInput = screen.getByRole("textbox", { name: /amount/i })
       expect(amountInput).toHaveValue("7000")
 
-      // Verify UPI direct payment action is present for quick settling
-      const upiLink = screen.getByRole("link", { name: /open upi app/i })
-      expect(upiLink).toHaveAttribute("href", expect.stringContaining("upi://pay"))
-      expect(upiLink).toHaveAttribute("href", expect.stringContaining("Arun%20Menon"))
+      expect(screen.getByLabelText(/payment method/i)).toHaveValue("UPI")
+      expect(screen.getByRole("option", { name: "Cash" })).toBeInTheDocument()
+      expect(screen.getByRole("option", { name: "Bank Transfer" })).toBeInTheDocument()
 
       // Escape dismisses
       await user.keyboard("{Escape}")
@@ -467,7 +467,7 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
 
       // Quick Actions Hub
       expect(screen.getByRole("link", { name: /add new expense/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /settle debts/i })).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /record payment/i }).length).toBeGreaterThan(0)
       expect(screen.getByRole("button", { name: /invite traveler/i })).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /share trip summary/i })).toBeInTheDocument()
 

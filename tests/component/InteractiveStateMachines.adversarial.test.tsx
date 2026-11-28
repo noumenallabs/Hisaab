@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, waitFor, fireEvent } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Routes, Route } from "react-router"
+import { MemoryRouter, createMemoryRouter, RouterProvider } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ExpenseFormPage } from "@/features/expenses/ExpenseFormPage"
 import { CreateTripPage } from "@/features/trips/CreateTripPage"
@@ -80,6 +80,7 @@ const mockSignUp = vi.fn().mockResolvedValue({})
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: mockAuthUser,
+    session: { user: { id: mockAuthUser.id } },
     setCustomUser: mockSetCustomUser,
     signUp: mockSignUp,
     signInWithGoogle: vi.fn(),
@@ -93,12 +94,10 @@ function renderExpenseForm() {
 
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/trips/trip-adv-1/expenses/new"]}>
-        <Routes>
-          <Route path="/trips/:tripId/expenses/new" element={<ExpenseFormPage />} />
-          <Route path="/trips/:tripId/expenses" element={<div>Expenses List</div>} />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={createMemoryRouter([
+        { path: "/trips/:tripId/expenses/new", element: <ExpenseFormPage /> },
+        { path: "/trips/:tripId/expenses", element: <div>Expenses List</div> },
+      ], { initialEntries: ["/trips/trip-adv-1/expenses/new"] })} />
     </QueryClientProvider>
   )
 }
@@ -119,6 +118,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("cycles 40 rapid split mode transitions without throwing, NaN, or breaking minor unit conservation", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
       await user.clear(amountInput)
@@ -146,6 +146,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("switching to percent mode automatically synthesizes integer percents summing to 100% across uneven member counts", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       // 5 members -> 20% each
       const percentBtn = screen.getByRole("button", { name: /^percent$/i })
@@ -202,6 +203,8 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("handles Clearing all participants (0 participants) without NaN or crash, then re-selecting", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
+      await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       const clearBtn = screen.getByRole("button", { name: /^clear$/i })
       await user.click(clearBtn)
@@ -227,6 +230,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("inverting participant selections preserves state in exact split mode", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       // Switch to exact mode
       await user.click(screen.getByRole("button", { name: /^exact$/i }))
@@ -250,6 +254,8 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("single participant toggle: 1 participant takes 100% of expense in equal mode", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
+      await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Clear all then select only Diana
       await user.click(screen.getByRole("button", { name: /^clear$/i }))
@@ -331,6 +337,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("ExpenseFormPage: typing invalid amount shows error, typing valid amount clears error immediately", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
+      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
       
