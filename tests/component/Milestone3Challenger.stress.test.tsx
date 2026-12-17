@@ -276,7 +276,6 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("batch actions (Clear, Select All, Invert) update participant list and allocated amounts reactively", async () => {
       const user = userEvent.setup()
       renderForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
       await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Initial state: 4 members selected
@@ -316,7 +315,6 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("switches smoothly between Equal, Exact, Percent, and Shares without math anomalies", async () => {
       const user = userEvent.setup()
       renderForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
       await user.clear(amountInput)
@@ -353,7 +351,6 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("multi-payer input validation properly rejects mismatched totals and allows correction", async () => {
       const user = userEvent.setup()
       renderForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
       await user.clear(amountInput)
@@ -402,7 +399,6 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       }
       const user = userEvent.setup()
       renderForm("/trips/trip-jpy/expenses/new")
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(JPY\)/i)
       await user.clear(amountInput)
@@ -419,7 +415,6 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
     it("handles single-participant toggle in equal split mode gracefully", async () => {
       const user = userEvent.setup()
       renderForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
       await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Clear all

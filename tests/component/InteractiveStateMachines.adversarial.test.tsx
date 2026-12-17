@@ -118,7 +118,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("cycles 40 rapid split mode transitions without throwing, NaN, or breaking minor unit conservation", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
       await user.clear(amountInput)
@@ -146,7 +145,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("switching to percent mode automatically synthesizes integer percents summing to 100% across uneven member counts", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       // 5 members -> 20% each
       const percentBtn = screen.getByRole("button", { name: /^percent$/i })
@@ -203,7 +201,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("handles Clearing all participants (0 participants) without NaN or crash, then re-selecting", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
       await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       const clearBtn = screen.getByRole("button", { name: /^clear$/i })
@@ -230,7 +227,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("inverting participant selections preserves state in exact split mode", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       // Switch to exact mode
       await user.click(screen.getByRole("button", { name: /^exact$/i }))
@@ -254,7 +250,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("single participant toggle: 1 participant takes 100% of expense in equal mode", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
       await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
       // Clear all then select only Diana
@@ -337,7 +332,6 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
     it("ExpenseFormPage: typing invalid amount shows error, typing valid amount clears error immediately", async () => {
       const user = userEvent.setup()
       renderExpenseForm()
-      await user.click(screen.getByLabelText("Review payer and split details"))
 
       const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
       
