@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { useToast } from "@/components/feedback/ToastProvider"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 
 export function InviteTravelerModal({
   open,
@@ -29,6 +30,7 @@ export function InviteTravelerModal({
   const { toast } = useToast()
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [copiedLink, setCopiedLink] = useState<string | null>(null)
+  const { mounted, state } = useOverlayPresence(open)
   const prevFocus = useRef<HTMLElement | null>(null)
 
   const { data: invites, isLoading } = useQuery({
@@ -99,7 +101,7 @@ export function InviteTravelerModal({
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
 
   const origin = typeof window !== "undefined" ? window.location.origin : ""
   const activeCode = activeInvites[0]?.code
@@ -149,16 +151,18 @@ export function InviteTravelerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="invite-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto ${state === "closed" ? "pointer-events-none" : ""}`}
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-md motion-backdrop"
+        data-state={state}
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         id="invite-dialog"
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        data-state={state}
+        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 motion-dialog"
       >
         {/* Mobile Grab Bar */}
         <div className="sm:hidden -mt-2 mb-2 flex justify-center" aria-hidden="true">
@@ -181,7 +185,7 @@ export function InviteTravelerModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close invite modal"
           >
             <X size={18} />
@@ -211,7 +215,7 @@ export function InviteTravelerModal({
                 <button
                   type="button"
                   onClick={() => copyToClipboard(activeCode, "code")}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
                   aria-label={`Copy invite code ${activeCode}`}
                 >
                   {copiedCode === activeCode ? (
@@ -230,7 +234,7 @@ export function InviteTravelerModal({
                   onClick={() =>
                     copyToClipboard(`${origin}/join/${activeCode}`, "link")
                   }
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
                   aria-label="Copy direct join link"
                 >
                   {copiedLink === `${origin}/join/${activeCode}` ? (
@@ -250,7 +254,7 @@ export function InviteTravelerModal({
             <button
               type="button"
               onClick={() => handleShareWhatsApp(activeCode)}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <MessageCircle size={16} /> Share via WhatsApp
             </button>
@@ -273,7 +277,7 @@ export function InviteTravelerModal({
               type="button"
               onClick={() => create.mutate()}
               disabled={create.isPending}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <Plus size={16} />{" "}
               {create.isPending ? "Generating…" : "Generate Invite Code"}
@@ -286,7 +290,7 @@ export function InviteTravelerModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-xl border border-hair px-5 text-xs font-semibold hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="min-h-11 rounded-xl border border-hair px-5 text-xs font-semibold hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Close
           </button>

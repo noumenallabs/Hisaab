@@ -310,7 +310,7 @@ export function DailyBars({
               {/* Bar track and fill */}
               <div className="w-full flex items-end justify-center h-[72px] pb-1">
                 <div
-                  className={`w-full max-w-[28px] rounded-[5px_5px_1px_1px] transition-all duration-200 ${
+                  className={`w-full max-w-[28px] rounded-[5px_5px_1px_1px] transition-[background-color,opacity,transform] duration-200 ${
                     isItemPeak
                       ? isActive
                         ? "bg-brand scale-y-105"

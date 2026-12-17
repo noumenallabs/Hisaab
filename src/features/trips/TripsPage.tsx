@@ -35,13 +35,13 @@ export function TripsPage() {
           <div className="flex gap-2">
             <Link
               to="/join"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
             >
               <Users size={17} /> Join trip
             </Link>
             <Link
               to="/trips/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer shadow-2xs"
             >
               <Plus size={17} /> New trip
             </Link>
@@ -61,7 +61,7 @@ export function TripsPage() {
               action={
                 <Link
                   to="/trips/new"
-                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform]"
                 >
                   Create trip
                 </Link>
@@ -74,7 +74,7 @@ export function TripsPage() {
               <Link
                 key={t.id}
                 to={`/trips/${t.id}`}
-                className="group relative overflow-hidden rounded-2xl border border-hair bg-surface p-6 shadow-2xs transition-all active:scale-[0.98] hover:border-hair/80"
+                className="group relative overflow-hidden rounded-2xl border border-hair bg-surface p-6 shadow-2xs transition-[background-color,border-color,color,transform] active:scale-[0.98] hover:border-hair/80"
               >
                 <div className="relative flex items-start justify-between">
                   <span

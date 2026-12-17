@@ -219,7 +219,7 @@ export function BalancesPage() {
         <button
           type="button"
           onClick={() => setIsShareModalOpen(true)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface border border-hair px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface border border-hair px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
           aria-label="Share trip settlement summary"
         >
           <Share2 size={15} className="text-brand" /> Share summary
@@ -269,7 +269,7 @@ export function BalancesPage() {
               return (
                 <div
                   key={m.id}
-                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs hover:bg-canvas/30 tactile-card"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -390,7 +390,7 @@ export function BalancesPage() {
               {user?.id && currentTransfers.length > 0 && (
                 <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
                   <div
-                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
+                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-transform duration-200 ease-spring"
                     style={{
                       width: "calc((100% - 4px) / 2)",
                       transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
@@ -400,7 +400,7 @@ export function BalancesPage() {
                   <button
                     type="button"
                     onClick={() => setDebtFilter("all")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                       debtFilter === "all"
                         ? "text-brand font-bold"
                         : "text-ink-soft hover:text-ink"
@@ -411,7 +411,7 @@ export function BalancesPage() {
                   <button
                     type="button"
                     onClick={() => setDebtFilter("mine")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                       debtFilter === "mine"
                         ? "text-brand font-bold"
                         : "text-ink-soft hover:text-ink"
@@ -427,7 +427,7 @@ export function BalancesPage() {
             <div className="pt-3 pb-2 border-b border-hair/40">
               <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold">
                 <div
-                  className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-surface shadow-2xs border border-hair/60 transition-all duration-300 ease-spring"
+                  className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-surface shadow-2xs border border-hair/60 transition-transform duration-300 ease-spring"
                   style={{
                     width: "calc((100% - 8px) / 3)",
                     transform: `translateX(${
@@ -443,7 +443,7 @@ export function BalancesPage() {
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("total")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "total"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
@@ -454,7 +454,7 @@ export function BalancesPage() {
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("day")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "day"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
@@ -465,7 +465,7 @@ export function BalancesPage() {
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("category")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "category"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
@@ -483,7 +483,7 @@ export function BalancesPage() {
                   <button
                     type="button"
                     onClick={() => setSettleDate("all")}
-                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                       settleDate === "all"
                         ? "bg-brand text-white shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
@@ -498,7 +498,7 @@ export function BalancesPage() {
                         key={day.date}
                         type="button"
                         onClick={() => setSettleDate(day.date)}
-                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                           isSelected
                             ? "bg-brand text-white shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
@@ -520,7 +520,7 @@ export function BalancesPage() {
                   <button
                     type="button"
                     onClick={() => setSettleCategory("all")}
-                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                       settleCategory === "all"
                         ? "bg-brand text-white shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
@@ -536,7 +536,7 @@ export function BalancesPage() {
                         key={cat}
                         type="button"
                         onClick={() => setSettleCategory(cat)}
-                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer ${
                           isSelected
                             ? "bg-brand text-white shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
@@ -583,7 +583,7 @@ export function BalancesPage() {
                   return (
                     <li
                       key={i}
-                      className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-hair bg-surface p-4 text-sm shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                      className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-hair bg-surface p-4 text-sm shadow-2xs hover:bg-canvas/30 tactile-card"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -632,7 +632,7 @@ export function BalancesPage() {
                             onClick={() => {
                               setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
                             title="Record payment"
                             aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >

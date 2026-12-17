@@ -129,7 +129,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setTheme("system")}
-                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                   theme === "system"
                     ? "border-brand bg-brand/10 text-brand shadow-xs ring-1 ring-brand/30"
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
@@ -141,7 +141,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setTheme("light")}
-                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                   theme === "light"
                     ? "border-brand bg-brand/10 text-brand shadow-xs ring-1 ring-brand/30"
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
@@ -153,7 +153,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setTheme("dark")}
-                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                className={`group flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer ${
                   theme === "dark"
                     ? "border-brand bg-brand/10 text-brand shadow-xs ring-1 ring-brand/30"
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
@@ -183,7 +183,7 @@ export function ProfilePage() {
 
           <button
             disabled={isSubmitting}
-            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
           >
             {isSubmitting ? "Saving changes…" : "Save changes"}
           </button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 
 export function ConfirmDialog({
   open,
@@ -24,6 +25,7 @@ export function ConfirmDialog({
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null)
   const prevFocus = useRef<HTMLElement | null>(null)
+  const { mounted, state } = useOverlayPresence(open)
 
   useEffect(() => {
     if (!open) return
@@ -64,18 +66,19 @@ export function ConfirmDialog({
     }
   }, [open, onClose, pending])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto ${state === "closed" ? "pointer-events-none" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
       aria-describedby="confirm-desc"
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-md motion-backdrop"
+        data-state={state}
         onClick={() => {
           if (!pending) onClose()
         }}
@@ -83,7 +86,8 @@ export function ConfirmDialog({
       />
       <div
         id="confirm-dialog"
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        data-state={state}
+        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 motion-dialog"
       >
         {/* Mobile Grab Bar */}
         <div className="sm:hidden -mt-2 mb-4 flex justify-center" aria-hidden="true">
@@ -106,7 +110,7 @@ export function ConfirmDialog({
             ref={cancelRef}
             onClick={onClose}
             disabled={!!pending}
-            className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Cancel
           </button>
@@ -116,7 +120,7 @@ export function ConfirmDialog({
               const r = onConfirm()
               if (!(r instanceof Promise)) onClose()
             }}
-            className={`min-h-11 rounded-xl px-5 text-sm font-bold text-white shadow-sm disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer ${
+            className={`min-h-11 rounded-xl px-5 text-sm font-bold text-white shadow-sm disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer ${
               danger ? "bg-owe hover:bg-red-700" : "bg-brand hover:bg-blue-700"
             }`}
           >

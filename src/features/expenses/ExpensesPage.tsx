@@ -108,7 +108,7 @@ export function ExpensesPage() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
               aria-label="Export expenses as CSV"
             >
               <Download size={15} className="text-brand" /> Export CSV
@@ -117,7 +117,7 @@ export function ExpensesPage() {
           {canAdd ? (
             <Link
               to={`/trips/${tripId}/expenses/new`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 ease-spring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
             >
               <Plus size={16} /> Add expense
             </Link>
@@ -139,7 +139,7 @@ export function ExpensesPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search description, notes, or items..."
               aria-label="Search expenses"
-              className="w-full min-h-11 rounded-xl border border-hair bg-canvas/40 py-2 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface transition-all"
+              className="w-full min-h-11 rounded-xl border border-hair bg-canvas/40 py-2 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface transition-colors"
             />
           </div>
 
@@ -147,7 +147,7 @@ export function ExpensesPage() {
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((p) => !p)}
-            className={`sm:hidden inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all duration-150 ease-spring active:scale-[0.98] ${
+            className={`sm:hidden inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 ease-spring active:scale-[0.98] ${
               mobileFiltersOpen || activeFiltersCount > 0
                 ? "border-brand bg-brand/10 text-brand"
                 : "border-hair bg-surface text-ink-soft hover:bg-canvas"
@@ -288,7 +288,7 @@ export function ExpensesPage() {
             <div className="pt-2">
               <Link
                 to={`/trips/${tripId}/expenses/new`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
               >
                 <Plus size={16} /> Add first expense
               </Link>
@@ -313,7 +313,7 @@ export function ExpensesPage() {
                 setDateFrom("")
                 setDateTo("")
               }}
-              className="min-h-10 rounded-xl border border-hair bg-canvas/60 px-4 text-xs font-bold text-ink hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring shadow-2xs"
+              className="min-h-10 rounded-xl border border-hair bg-canvas/60 px-4 text-xs font-bold text-ink hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring shadow-2xs"
             >
               Clear all filters
             </button>
@@ -354,7 +354,7 @@ export function ExpensesPage() {
                         key={e.id}
                         to={`/trips/${tripId}/expenses/${e.id}`}
                         state={{ expensesSearch: params.toString() }}
-                        className={`group flex items-center justify-between p-4 transition-all duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995] ${
+                        className={`group flex items-center justify-between p-4 transition-[background-color,border-color,color,transform] duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995] ${
                           isDel ? "opacity-60 bg-red-50/40 dark:bg-red-950/30" : ""
                         }`}
                       >
@@ -402,13 +402,13 @@ export function ExpensesPage() {
             <div className="pt-2 flex flex-wrap justify-center gap-2">
               <button
                 onClick={() => setVisible((v) => v + 50)}
-                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring shadow-2xs"
+                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring shadow-2xs"
               >
                 Load more ({sorted.length - visible} remaining)
               </button>
               <button
                 onClick={() => setVisible(sorted.length)}
-                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold text-brand hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring shadow-2xs"
+                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold text-brand hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring shadow-2xs"
               >
                 Show all ({sorted.length})
               </button>

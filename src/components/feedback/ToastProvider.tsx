@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
             aria-live={t.kind === "error" ? "assertive" : "polite"}
-            className={`animate-toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold backdrop-blur-xl transition-all shadow-lg bg-surface/95 text-ink ${
+            className={`animate-toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold backdrop-blur-xl transition-colors shadow-lg bg-surface/95 text-ink ${
               t.kind === "error"
                 ? "border-owe/40 shadow-glow-owe"
                 : t.kind === "success"
@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </div>
             <button
               onClick={() => setToasts((p) => p.filter((x) => x.id !== t.id))}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-all cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-[background-color,border-color,color,transform] cursor-pointer"
               aria-label="Dismiss toast"
             >
               <X className="h-4 w-4 opacity-70 hover:opacity-100" />

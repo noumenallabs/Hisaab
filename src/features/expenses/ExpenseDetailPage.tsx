@@ -13,6 +13,7 @@ import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { CATEGORY_META } from "@/features/balances/categoryMath"
@@ -31,6 +32,7 @@ export function ExpenseDetailPage() {
   const [delError, setDelError] = useState<string | null>(null)
   const [signedUrl, setSignedUrl] = useState<string | null>(null)
   const [showLightbox, setShowLightbox] = useState(false)
+  const lightbox = useOverlayPresence(showLightbox && !!signedUrl)
   const supabase = getSupabase()
   const { data: trip } = useTrip(tripId ?? "")
   const { data: realMembers } = useTripMembers(tripId ?? "")
@@ -233,16 +235,22 @@ export function ExpenseDetailPage() {
       </div>
 
       {/* Fullscreen Receipt Lightbox */}
-      {showLightbox && signedUrl && typeof document !== "undefined" && createPortal(
+      {lightbox.mounted && signedUrl && typeof document !== "undefined" && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Receipt preview lightbox"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-          onClick={() => setShowLightbox(false)}
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${lightbox.state === "closed" ? "pointer-events-none" : ""}`}
         >
           <div
-            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl bg-surface p-2 shadow-2xl"
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm motion-backdrop"
+            data-state={lightbox.state}
+            onClick={() => setShowLightbox(false)}
+            aria-hidden="true"
+          />
+          <div
+            data-state={lightbox.state}
+            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl bg-surface p-2 shadow-2xl motion-lightbox"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-hair px-3 py-2">
