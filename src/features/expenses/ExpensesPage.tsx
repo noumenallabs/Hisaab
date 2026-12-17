@@ -1,5 +1,6 @@
 import { useParams, Link, useSearchParams } from "react-router"
-import { useExpenses } from "./hooks"
+import { useInfiniteExpenses } from "./hooks"
+import { fetchAllFilteredExpenses, type ExpensePageFilters, type ExpenseSortBy } from "./api"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
@@ -29,30 +30,54 @@ export function ExpensesPage() {
   const isOwner = !!(user?.id && (members as any[])?.some((m) => (m.user_id === user.id || m.id === user.id) && m.role === "owner"))
   const [showDeleted, setShowDeleted] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [exportingCsv, setExportingCsv] = useState(false)
   const effectiveIncludeDeleted = isOwner && showDeleted
-  const q = useExpenses(tripId!, { includeDeleted: effectiveIncludeDeleted })
   const supabase = getSupabase()
   const [query, setQuery] = useState(params.get("q") ?? "")
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "amount" | "updated">((params.get("sort") as "newest" | "oldest" | "amount" | "updated") ?? "newest")
+  const [sortBy, setSortBy] = useState<ExpenseSortBy>((params.get("sort") as ExpenseSortBy) ?? "newest")
   const [category, setCategory] = useState<string>(params.get("category") ?? "all")
-  const [visible, setVisible] = useState(100)
   const [payer, setPayer] = useState<string>(params.get("payer") ?? "all")
   const [dateFrom, setDateFrom] = useState(params.get("from") ?? "")
   const [dateTo, setDateTo] = useState(params.get("to") ?? "")
+  const filters = useMemo<ExpensePageFilters>(
+    () => ({
+      includeDeleted: effectiveIncludeDeleted,
+      category,
+      payerId: payer,
+      dateFrom,
+      dateTo,
+      search: query,
+      sortBy,
+    }),
+    [effectiveIncludeDeleted, category, payer, dateFrom, dateTo, query, sortBy],
+  )
+  const q = useInfiniteExpenses(tripId!, filters, 50)
   useEffect(() => {
     const next = new URLSearchParams()
     for (const [key, value] of Object.entries({ q: query, sort: sortBy === "newest" ? "" : sortBy, category: category === "all" ? "" : category, payer: payer === "all" ? "" : payer, from: dateFrom, to: dateTo })) if (value) next.set(key, value)
     if (next.toString() !== params.toString()) setParams(next, { replace: true })
   }, [query, sortBy, category, payer, dateFrom, dateTo, params, setParams])
-  const list = (q.data as any[] ?? [])
+  const list = useMemo(() => {
+    const seen = new Set<string>()
+    const rows: any[] = []
+    for (const page of q.data?.pages ?? []) {
+      for (const item of page ?? []) {
+        if (item?.id && !seen.has(item.id)) {
+          seen.add(item.id)
+          rows.push(item)
+        }
+      }
+    }
+    return rows
+  }, [q.data])
   const filtered = useMemo(
     () =>
       list.filter((e: any) => {
         if (!showDeleted && e.deleted_at) return false
-        const q = query.toLowerCase()
+        const qStr = query.toLowerCase()
         const desc = String(e.description ?? "").toLowerCase()
         const notes = String(e.notes ?? "").toLowerCase()
-        const matchesQuery = desc.includes(q) || notes.includes(q)
+        const matchesQuery = desc.includes(qStr) || notes.includes(qStr)
         const matchesCategory = category === "all" || e.category === category
         const d = String(e.expense_date ?? e.date ?? "")
         const matchesFrom = !dateFrom || d >= dateFrom
@@ -75,19 +100,44 @@ export function ExpensesPage() {
     return arr
   }, [filtered, sortBy])
 
+  const payerOptions = useMemo(() => {
+    const ids = new Map<string, string>()
+    for (const m of (members as any[]) ?? []) {
+      const uid = String(m.user_id ?? m.id ?? "")
+      if (uid) ids.set(uid, String(m.name ?? m.email ?? uid.slice(0, 8)))
+    }
+    for (const e of list) {
+      for (const p of (e.expense_payers ?? e.payers ?? []) as any[]) {
+        const pid = String(p.user_id ?? p.userId ?? "")
+        if (pid && !ids.has(pid)) ids.set(pid, memberMap.get(pid) ?? pid.slice(0, 8))
+      }
+    }
+    return Array.from(ids.entries())
+  }, [members, list, memberMap])
+
   if (q.isLoading) return <Skeleton className="h-40" />
   if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
   const canAdd = !!supabase && !isArchived && !isSettled
 
-  function handleExportCsv() {
-    downloadExpensesCsv(
-      filtered,
-      memberMap,
-      (trip as any)?.name ?? "Trip",
-      (trip as any)?.base_currency ?? "INR"
-    )
+  async function handleExportCsv() {
+    if (exportingCsv) return
+    setExportingCsv(true)
+    try {
+      const exportItems =
+        q.hasNextPage && supabase && tripId
+          ? await fetchAllFilteredExpenses(tripId, filters, list)
+          : sorted
+      downloadExpensesCsv(
+        exportItems,
+        memberMap,
+        (trip as any)?.name ?? "Trip",
+        (trip as any)?.base_currency ?? "INR"
+      )
+    } finally {
+      setExportingCsv(false)
+    }
   }
 
   const hasActiveFilters = category !== "all" || payer !== "all" || dateFrom !== "" || dateTo !== "" || sortBy !== "newest" || query !== ""
@@ -100,7 +150,9 @@ export function ExpensesPage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Expenses</h1>
           <p className="text-xs text-ink-soft">
-            Showing {Math.min(visible, filtered.length)} of {filtered.length} {filtered.length !== list.length ? `filtered (${list.length} total)` : ""} transactions
+            {q.hasNextPage
+              ? `Showing ${sorted.length} loaded transactions`
+              : `Showing ${sorted.length} of ${sorted.length} transactions`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -108,10 +160,11 @@ export function ExpensesPage() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring"
+              disabled={exportingCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
               aria-label="Export expenses as CSV"
             >
-              <Download size={15} className="text-brand" /> Export CSV
+              <Download size={15} className="text-brand" /> {exportingCsv ? "Exporting…" : "Export CSV"}
             </button>
           )}
           {canAdd ? (
@@ -211,14 +264,11 @@ export function ExpensesPage() {
               className="rounded-lg border border-hair bg-surface px-2.5 py-1.5 font-medium outline-none focus:border-brand"
             >
               <option value="all">Anyone</option>
-              {Array.from(new Map(list.flatMap((e: any) => (e.expense_payers ?? e.payers ?? [])).map((p: any) => [p.user_id ?? p.userId, p])).values()).map((p: any) => {
-                const pid = p.user_id ?? p.userId
-                return (
-                  <option key={pid} value={pid}>
-                    {memberMap.get(pid) ?? String(pid).slice(0, 8)}
-                  </option>
-                )
-              })}
+              {payerOptions.map(([pid, name]) => (
+                <option key={pid} value={pid}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -275,7 +325,7 @@ export function ExpensesPage() {
         </div>
       </div>
 
-      {sorted.length === 0 && list.length === 0 ? (
+      {sorted.length === 0 && !hasActiveFilters && !showDeleted ? (
         <div className="rounded-2xl border border-dashed border-hair bg-surface p-12 text-center shadow-2xs space-y-3" role="status">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft/60 text-2xl border border-brand/20">
             💸
@@ -323,7 +373,7 @@ export function ExpensesPage() {
         <div className="space-y-4">
           {(() => {
             const groups = new Map<string, any[]>()
-            for (const e of sorted.slice(0, visible)) {
+            for (const e of sorted) {
               const d = String(e.expense_date ?? e.date ?? "").slice(0, 10)
               const key = d || "No date"
               if (!groups.has(key)) groups.set(key, [])
@@ -398,19 +448,15 @@ export function ExpensesPage() {
             ))
           })()}
 
-          {sorted.length > visible && (
+          {q.hasNextPage && (
             <div className="pt-2 flex flex-wrap justify-center gap-2">
               <button
-                onClick={() => setVisible((v) => v + 50)}
-                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring shadow-2xs"
+                type="button"
+                onClick={() => q.fetchNextPage()}
+                disabled={q.isFetchingNextPage}
+                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold hover:bg-canvas active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring shadow-2xs"
               >
-                Load more ({sorted.length - visible} remaining)
-              </button>
-              <button
-                onClick={() => setVisible(sorted.length)}
-                className="min-h-11 rounded-xl border border-hair bg-surface px-5 text-xs font-bold text-brand hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring shadow-2xs"
-              >
-                Show all ({sorted.length})
+                {q.isFetchingNextPage ? "Loading more…" : "Load more"}
               </button>
             </div>
           )}

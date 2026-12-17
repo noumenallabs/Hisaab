@@ -45,8 +45,19 @@ vi.mock("@/features/trips/useMembers", () => ({
 // Mock Expenses
 let mockExpensesData: any[] = []
 let mockExpensesLoading = false
+let mockExpensesHasNextPage = false
+const mockExpensesFetchNextPage = vi.fn()
 vi.mock("@/features/expenses/hooks", () => ({
   useExpenses: vi.fn(() => ({ data: mockExpensesData, isLoading: mockExpensesLoading })),
+  useInfiniteExpenses: vi.fn(() => ({
+    data: mockExpensesLoading ? undefined : { pages: [mockExpensesData] },
+    isLoading: mockExpensesLoading,
+    hasNextPage: mockExpensesHasNextPage,
+    isFetchingNextPage: false,
+    fetchNextPage: mockExpensesFetchNextPage,
+    isError: false,
+    refetch: vi.fn(),
+  })),
   useExpense: vi.fn(() => ({ data: null, isLoading: false })),
 }))
 
@@ -93,6 +104,8 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
     ]
     mockExpensesData = []
     mockExpensesLoading = false
+    mockExpensesHasNextPage = false
+    mockExpensesFetchNextPage.mockReset()
     mockActivityData = { pages: [[]] }
     mockActivityLoading = false
     mockHasNextPage = false
@@ -241,10 +254,10 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
       expect(screen.queryByLabelText(/Show deleted/i)).not.toBeInTheDocument()
     })
 
-    it("paginates properly when expense count exceeds visible threshold (100 items)", async () => {
+    it("paginates properly when more pages are available via cursor pagination", async () => {
       const user = userEvent.setup()
-      const totalCount = 130
-      mockExpensesData = Array.from({ length: totalCount }, (_, i) => ({
+      const pageCount = 50
+      mockExpensesData = Array.from({ length: pageCount }, (_, i) => ({
         id: `exp_${i}`,
         description: `Expense Item ${i}`,
         amount_minor: (i + 1) * 100,
@@ -253,16 +266,16 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
         expense_payers: [{ user_id: "u_owner", amount_paid_minor: (i + 1) * 100 }],
         expense_splits: [{ user_id: "u_owner", amount_owed_minor: (i + 1) * 100 }],
       }))
+      mockExpensesHasNextPage = true
 
       renderWithProviders(<ExpensesPage />)
 
-      expect(screen.getByText("Showing 100 of 130 transactions")).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /Load more \(30 remaining\)/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /Show all \(130\)/i })).toBeInTheDocument()
+      expect(screen.getByText("Showing 50 loaded transactions")).toBeInTheDocument()
+      const loadMoreBtn = screen.getByRole("button", { name: /^Load more$/i })
+      expect(loadMoreBtn).toBeInTheDocument()
 
-      // Click load more
-      await user.click(screen.getByRole("button", { name: /Load more \(30 remaining\)/i }))
-      expect(screen.getByText("Showing 130 of 130 transactions")).toBeInTheDocument()
+      await user.click(loadMoreBtn)
+      expect(mockExpensesFetchNextPage).toHaveBeenCalledTimes(1)
     })
 
     it("handles malformed expense items safely (null description, missing payers/splits, 0 amount)", () => {

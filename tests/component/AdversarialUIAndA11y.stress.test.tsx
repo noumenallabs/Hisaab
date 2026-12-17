@@ -204,6 +204,15 @@ vi.mock("@/features/expenses/hooks", () => ({
     data: mockExpenses,
     isLoading: false,
   })),
+  useInfiniteExpenses: vi.fn(() => ({
+    data: { pages: [mockExpenses] },
+    isLoading: false,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+    isError: false,
+    refetch: vi.fn(),
+  })),
   useExpense: vi.fn((_tripId: string, id: string) => ({
     data: mockExpenses.find((e) => e.id === id) ?? null,
     isLoading: false,

@@ -39,6 +39,15 @@ vi.mock("@/features/expenses/hooks", () => ({
     data: isQueryLoading ? undefined : queryData,
     isLoading: isQueryLoading,
   }),
+  useInfiniteExpenses: () => ({
+    data: isQueryLoading ? undefined : { pages: [queryData] },
+    isLoading: isQueryLoading,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+    isError: false,
+    refetch: vi.fn(),
+  }),
 }))
 
 vi.mock("@/lib/auth", () => ({
