@@ -48,3 +48,97 @@ test("sample overview reflows at 200% zoom with reduced motion", async ({ page, 
   expect(overflow).toBe(false)
   await assertAccessible(page)
 })
+
+test("ShareSummaryModal traps keyboard focus inside native dialog and restores focus on Escape", async ({ page }) => {
+  await openSample(page)
+  await page.getByRole("navigation", { name: "Trip sections" }).getByRole("link", { name: "Balances" }).click()
+  await expect(page).toHaveURL(/\/trips\/demo-trip\/balances$/)
+
+  const trigger = page.getByRole("button", { name: /share trip settlement summary/i })
+  await trigger.focus()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+
+  const dialog = page.getByRole("dialog", { name: "Share Trip Summary" })
+  await expect(dialog).toBeVisible()
+  expect(await dialog.evaluate((el) => el.tagName)).toBe("DIALOG")
+  expect(await page.locator("#root").evaluate((el) => el.hasAttribute("inert"))).toBe(true)
+
+  // Initial focus is inside the dialog
+  const activeInsideOnOpen = await dialog.evaluate((el) => el.contains(document.activeElement))
+  expect(activeInsideOnOpen).toBe(true)
+
+  // Tab forward multiple times — focus must never escape the dialog
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press("Tab")
+    const inside = await dialog.evaluate((el) => el.contains(document.activeElement))
+    expect(inside).toBe(true)
+  }
+
+  // Shift+Tab backward — focus must never escape the dialog
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press("Shift+Tab")
+    const inside = await dialog.evaluate((el) => el.contains(document.activeElement))
+    expect(inside).toBe(true)
+  }
+
+  // Zero serious/critical dialog ARIA/keyboard/structure axe violations
+  const axeResults = await new AxeBuilder({ page })
+    .include("dialog")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .disableRules(["color-contrast"])
+    .analyze()
+  const serious = axeResults.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+  expect(serious, serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join("\n")}`).join("\n\n")).toEqual([])
+
+  // Escape closes the dialog, clears inert, and restores focus to trigger
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  expect(await page.locator("#root").evaluate((el) => el.hasAttribute("inert"))).toBe(false)
+  await expect(trigger).toBeFocused()
+})
+
+test("PairwiseBreakdownDialog traps keyboard focus inside native dialog and restores focus on Escape", async ({ page }) => {
+  await openSample(page)
+  await page.getByRole("navigation", { name: "Trip sections" }).getByRole("link", { name: "Balances" }).click()
+  await expect(page).toHaveURL(/\/trips\/demo-trip\/balances$/)
+
+  const trigger = page.getByRole("button", { name: /why this amount\?/i }).first()
+  await trigger.focus()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+
+  const dialog = page.getByRole("dialog", { name: "Pairwise Expense Ledger" })
+  await expect(dialog).toBeVisible()
+  expect(await dialog.evaluate((el) => el.tagName)).toBe("DIALOG")
+  expect(await page.locator("#root").evaluate((el) => el.hasAttribute("inert"))).toBe(true)
+
+  // Initial focus is inside the dialog
+  const activeInsideOnOpen = await dialog.evaluate((el) => el.contains(document.activeElement))
+  expect(activeInsideOnOpen).toBe(true)
+
+  // Tab forward and backward strictly inside the dialog
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab")
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Shift+Tab")
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+
+  // Zero serious/critical dialog ARIA/keyboard/structure axe violations
+  const axeResults = await new AxeBuilder({ page })
+    .include("dialog")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .disableRules(["color-contrast"])
+    .analyze()
+  const serious = axeResults.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+  expect(serious, serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join("\n")}`).join("\n\n")).toEqual([])
+
+  // Escape closes the dialog and restores focus to trigger
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  expect(await page.locator("#root").evaluate((el) => el.hasAttribute("inert"))).toBe(false)
+  await expect(trigger).toBeFocused()
+})
