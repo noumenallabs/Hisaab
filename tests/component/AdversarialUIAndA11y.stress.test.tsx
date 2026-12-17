@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
 import { ExpensesPage } from "@/features/expenses/ExpensesPage"
 import { BalancesPage } from "@/features/balances/BalancesPage"
@@ -24,10 +25,17 @@ const mockRpc = vi.fn()
 const mockGetSession = vi.fn()
 const mockGetUser = vi.fn()
 
+const mockChannel: any = {
+  on: vi.fn(() => mockChannel),
+  subscribe: vi.fn(() => mockChannel),
+}
+
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
     rpc: mockRpc,
     auth: { getSession: mockGetSession, getUser: mockGetUser },
+    channel: vi.fn(() => mockChannel),
+    removeChannel: vi.fn(),
   }),
 }))
 
@@ -449,25 +457,30 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
   })
 
   describe("2. Multi-Screen UI & A11y Verification Across 6 Feature Views", () => {
-    it("TripOverviewPage: renders personal standing banner, asymmetric stat cards, daily bars, donut, member breakdown, and quick actions", async () => {
+    it("TripOverviewPage: renders personal standing banner, asymmetric stat cards, daily bars, donut, recent expenses, and consolidated header actions", async () => {
       renderWithProviders(
         <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
+          <Route path="/trips/:tripId" element={<TripLayout />}>
+            <Route index element={<TripOverviewPage />} />
+          </Route>
         </Routes>,
         "/trips/t_goa"
       )
 
-      // Header info
+      // Consolidated header info in TripLayout
       expect(screen.getByText("Goa Adventure 2026")).toBeInTheDocument()
       expect(screen.getByText(/Goa, India/)).toBeInTheDocument()
 
       // Personal Balance Banner for Arun (Net +8,000 INR -> "You are owed")
       expect(screen.getByText(/Personal Balance · You are owed/i)).toBeInTheDocument()
       expect(screen.getByText("₹8,000.00")).toBeInTheDocument()
+      expect(screen.getByRole("link", { name: /settle balances/i })).toHaveAttribute(
+        "href",
+        "/trips/t_goa/balances"
+      )
 
-      // Quick Actions Hub
+      // Consolidated Header Actions
       expect(screen.getByRole("link", { name: /add new expense/i })).toBeInTheDocument()
-      expect(screen.getAllByRole("button", { name: /record payment/i }).length).toBeGreaterThan(0)
       expect(screen.getByRole("button", { name: /invite traveler/i })).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /share trip summary/i })).toBeInTheDocument()
 
@@ -481,11 +494,11 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       expect(screen.getByText("Spending Trajectory")).toBeInTheDocument()
       expect(screen.getByText("Spending by Category")).toBeInTheDocument()
 
-      // Member Breakdown List
-      expect(screen.getByText(/Member Breakdown/i)).toBeInTheDocument()
-      expect(screen.getAllByText("Arun Menon").length).toBeGreaterThanOrEqual(1)
-      expect(screen.getAllByText("Sneha Rao").length).toBeGreaterThanOrEqual(1)
-      expect(screen.getAllByText("Dev Patel").length).toBeGreaterThanOrEqual(1)
+      // Recent Expenses (Member Breakdown & Quick Settlements moved exclusively to Balances)
+      expect(screen.getByText("Recent Expenses")).toBeInTheDocument()
+      expect(screen.getByText("Beach Villa Stay")).toBeInTheDocument()
+      expect(screen.getByText("Seafood Dinner at Curlies")).toBeInTheDocument()
+      expect(screen.queryByText(/Member Breakdown/i)).not.toBeInTheDocument()
     })
 
     it("ExpensesPage: renders search, filter toolbar, CSV export, and expense rows", async () => {
