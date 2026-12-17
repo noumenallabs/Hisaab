@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router"
 import { ArrowLeft, ArrowRight } from "lucide-react"
+import { useAuth } from "@/lib/auth"
 import { HissaabLogo } from "./HissaabLogo"
 import { ThemeToggle } from "./ThemeToggle"
 
@@ -20,8 +21,10 @@ export function AuthShell({
   showTabs = true,
   children,
 }: Props) {
+  const { user } = useAuth()
   const location = useLocation()
   const search = location.search
+  const homeTo = user ? "/trips" : "/sign-in"
 
   return (
     <main className="min-h-[100dvh] bg-canvas p-4 sm:grid sm:place-items-center py-8">
@@ -31,14 +34,14 @@ export function AuthShell({
           {backTo ? (
             <Link
               to={backTo}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
             >
               <ArrowLeft size={16} /> {backLabel}
             </Link>
           ) : (
             <Link
-              to="/trips"
-              className="inline-flex items-center"
+              to={homeTo}
+              className="inline-flex min-h-11 items-center"
               aria-label="Hissaab home"
             >
               <HissaabLogo size={32} textSize="text-base" />
@@ -47,12 +50,14 @@ export function AuthShell({
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              to="/trips"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
-            >
-              All trips <ArrowRight size={13} />
-            </Link>
+            {user && (
+              <Link
+                to="/trips"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline"
+              >
+                All trips <ArrowRight size={13} />
+              </Link>
+            )}
           </div>
         </div>
 
@@ -64,7 +69,7 @@ export function AuthShell({
               <NavLink
                 to={`/sign-in${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex min-h-11 items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"
@@ -76,7 +81,7 @@ export function AuthShell({
               <NavLink
                 to={`/sign-up${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex min-h-11 items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"
@@ -88,7 +93,7 @@ export function AuthShell({
               <NavLink
                 to={`/join${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex min-h-11 items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"

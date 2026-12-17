@@ -119,7 +119,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       expect(screen.getByText("No expenses recorded yet")).toBeInTheDocument()
       expect(screen.queryByRole("link", { name: /Add first expense/i })).not.toBeInTheDocument()
-      expect(screen.getByText("Archived — read-only")).toBeInTheDocument()
+      expect(screen.getByText("Archived - read-only")).toBeInTheDocument()
     })
 
     it("hides 'Add first expense' CTA when trip is settled and displays status message", () => {
@@ -129,7 +129,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       expect(screen.getByText("No expenses recorded yet")).toBeInTheDocument()
       expect(screen.queryByRole("link", { name: /Add first expense/i })).not.toBeInTheDocument()
-      expect(screen.getByText("Settled — no new expenses")).toBeInTheDocument()
+      expect(screen.getByText("Settled - no new expenses")).toBeInTheDocument()
     })
 
     it("renders filter empty state with search emoji and 'Clear all filters' button on zero search matches", async () => {
@@ -285,10 +285,10 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
       expect(container.textContent).not.toMatch(/\bNaN\b/)
     })
 
-    it("displays error alert when Supabase is not configured", () => {
+    it("displays read-only status when Supabase is not configured", () => {
       mockSupabase = null
       renderWithProviders(<ExpensesPage />)
-      expect(screen.getByRole("alert")).toHaveTextContent("Supabase not configured — check env.")
+      expect(screen.getByText("Sample trip - read-only")).toBeInTheDocument()
     })
   })
 
@@ -455,7 +455,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
     it("displays offline notice when Supabase is disconnected", () => {
       mockSupabase = null
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
-      expect(screen.getByText("Activity log is available when connected to Supabase backend.")).toBeInTheDocument()
+      expect(screen.getByText(/live activity log stream requires Supabase connection\./i)).toBeInTheDocument()
     })
   })
 })

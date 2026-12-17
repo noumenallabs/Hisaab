@@ -16,7 +16,6 @@ const AuthCallbackPage = lazy(() => import("@/features/auth/AuthCallbackPage").t
 const InviteJoinPage = lazy(() => import("@/features/auth/InviteJoinPage").then(m => ({ default: m.InviteJoinPage })))
 const TripsPage = lazy(() => import("@/features/trips/TripsPage").then(m => ({ default: m.TripsPage })))
 const CreateTripPage = lazy(() => import("@/features/trips/CreateTripPage").then(m => ({ default: m.CreateTripPage })))
-const JoinTripPage = lazy(() => import("@/features/trips/JoinTripPage").then(m => ({ default: m.JoinTripPage })))
 const ProfilePage = lazy(() => import("@/features/profile/ProfilePage").then(m => ({ default: m.ProfilePage })))
 const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage").then(m => ({ default: m.ExpensesPage })))
 const ExpenseFormPage = lazy(() => import("@/features/expenses/ExpenseFormPage").then(m => ({ default: m.ExpenseFormPage })))
@@ -106,7 +105,6 @@ export const router = createBrowserRouter([
               { path: "/admin", element: <AdminStub /> },
             ],
           },
-          { path: "/join-admin", element: <SuspenseOutlet><JoinTripPage /></SuspenseOutlet> },
           { path: "/profile", element: <SuspenseOutlet><ProfilePage /></SuspenseOutlet> },
         ],
       },

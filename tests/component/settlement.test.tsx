@@ -19,7 +19,7 @@ describe("SettlementDialog", () => {
     const amount=screen.getByLabelText(/AMOUNT/i) as HTMLInputElement
     await user.clear(amount)
     await user.type(amount,"1000")
-    await user.click(screen.getByText(/Record payment/))
+    await user.click(screen.getByRole("button", { name: /Record payment/i }))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
   })
   it("closed when open false renders nothing", () => {
@@ -32,7 +32,7 @@ describe("SettlementDialog", () => {
     const amount = screen.getByLabelText(/AMOUNT/i) as HTMLInputElement
     await user.clear(amount)
     await user.type(amount, "1000")
-    await user.click(screen.getByText(/Record payment/))
+    await user.click(screen.getByRole("button", { name: /Record payment/i }))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
 
     // Type into amount input
@@ -40,7 +40,7 @@ describe("SettlementDialog", () => {
     expect(screen.queryByText(/exceeds outstanding/)).not.toBeInTheDocument()
 
     // Trigger error again
-    await user.click(screen.getByText(/Record payment/))
+    await user.click(screen.getByRole("button", { name: /Record payment/i }))
     expect(await screen.findByText(/exceeds outstanding/)).toBeInTheDocument()
 
     // Click full amount button
