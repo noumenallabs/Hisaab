@@ -124,10 +124,10 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       await user.clear(amountInput)
       await user.type(amountInput, "99.97") // Odd total with 5 participants (9997 minor units)
 
-      const equalBtn = screen.getByRole("button", { name: /^equal$/i })
-      const exactBtn = screen.getByRole("button", { name: /^exact$/i })
-      const percentBtn = screen.getByRole("button", { name: /^percent$/i })
-      const sharesBtn = screen.getByRole("button", { name: /^shares$/i })
+      const equalBtn = screen.getByRole("tab", { name: /^equal$/i })
+      const exactBtn = screen.getByRole("tab", { name: /^exact$/i })
+      const percentBtn = screen.getByRole("tab", { name: /^percent$/i })
+      const sharesBtn = screen.getByRole("tab", { name: /^shares$/i })
 
       // Rapidly loop 10 cycles of all 4 modes (40 button clicks)
       for (let i = 0; i < 10; i++) {
@@ -149,7 +149,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       await user.click(screen.getByLabelText("Review payer and split details"))
 
       // 5 members -> 20% each
-      const percentBtn = screen.getByRole("button", { name: /^percent$/i })
+      const percentBtn = screen.getByRole("tab", { name: /^percent$/i })
       await user.click(percentBtn)
 
       const pInputs = screen.getAllByPlaceholderText("%") as HTMLInputElement[]
@@ -164,7 +164,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       await user.click(edwardChip)
 
       // Re-trigger percent mode logic
-      await user.click(screen.getByRole("button", { name: /^equal$/i }))
+      await user.click(screen.getByRole("tab", { name: /^equal$/i }))
       await user.click(percentBtn)
 
       // 3 members -> 34%, 33%, 33% = 100%
@@ -214,10 +214,10 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       expect(screen.queryByText(/NaN/i)).not.toBeInTheDocument()
 
       // Switch modes while 0 participants are selected (adversarial boundary check)
-      await user.click(screen.getByRole("button", { name: /^exact$/i }))
-      await user.click(screen.getByRole("button", { name: /^percent$/i }))
-      await user.click(screen.getByRole("button", { name: /^shares$/i }))
-      await user.click(screen.getByRole("button", { name: /^equal$/i }))
+      await user.click(screen.getByRole("tab", { name: /^exact$/i }))
+      await user.click(screen.getByRole("tab", { name: /^percent$/i }))
+      await user.click(screen.getByRole("tab", { name: /^shares$/i }))
+      await user.click(screen.getByRole("tab", { name: /^equal$/i }))
 
       // Select all
       const selectAllBtn = screen.getByRole("button", { name: /^select all$/i })
@@ -233,7 +233,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       await user.click(screen.getByLabelText("Review payer and split details"))
 
       // Switch to exact mode
-      await user.click(screen.getByRole("button", { name: /^exact$/i }))
+      await user.click(screen.getByRole("tab", { name: /^exact$/i }))
 
       // Turn off Alice and Bob -> Charlie, Diana, Edward active
       await user.click(screen.getByRole("button", { name: /Alice/i }))

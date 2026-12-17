@@ -148,25 +148,25 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
     // Switch to shares mode
-    const sharesBtn = screen.getByRole("button", { name: /^shares$/i })
+    const sharesBtn = screen.getByRole("tab", { name: /^shares$/i })
     await user.click(sharesBtn)
 
     expect(screen.queryByText(/Split sum must equal total/i)).not.toBeInTheDocument()
 
     // Switch to percent mode
-    const percentBtn = screen.getByRole("button", { name: /^percent$/i })
+    const percentBtn = screen.getByRole("tab", { name: /^percent$/i })
     await user.click(percentBtn)
 
     expect(screen.queryByText(/Split sum must equal total/i)).not.toBeInTheDocument()
 
     // Switch to exact mode
-    const exactBtn = screen.getByRole("button", { name: /^exact$/i })
+    const exactBtn = screen.getByRole("tab", { name: /^exact$/i })
     await user.click(exactBtn)
 
     expect(screen.queryByText(/Split sum must equal total/i)).not.toBeInTheDocument()
 
     // Switch back to equal mode
-    const equalBtn = screen.getByRole("button", { name: /^equal$/i })
+    const equalBtn = screen.getByRole("tab", { name: /^equal$/i })
     await user.click(equalBtn)
 
     expect(screen.getByText(/₹3\.33 \/ person/i)).toBeInTheDocument()
@@ -183,7 +183,7 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     await user.type(amountInput, "30.00")
 
     // Switch to exact mode
-    await user.click(screen.getByRole("button", { name: /^exact$/i }))
+    await user.click(screen.getByRole("tab", { name: /^exact$/i }))
 
     // Change Alice exact to 15, Bob to 10, Charlie to 5 (sum = 30.00)
     const split0 = screen.getByRole("textbox", { name: "Alice" })
@@ -215,7 +215,7 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     await user.type(amountInput, "100.00")
 
     // Switch to percent mode
-    await user.click(screen.getByRole("button", { name: /^percent$/i }))
+    await user.click(screen.getByRole("tab", { name: /^percent$/i }))
 
     const percentInputs = screen.getAllByPlaceholderText("%") as HTMLInputElement[]
     expect(percentInputs.length).toBe(3)
@@ -246,7 +246,7 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     await user.type(amountInput, "50.00")
 
     // Switch to shares mode
-    await user.click(screen.getByRole("button", { name: /^shares$/i }))
+    await user.click(screen.getByRole("tab", { name: /^shares$/i }))
 
     const shareInputs = screen.getAllByPlaceholderText("shares") as HTMLInputElement[]
     expect(shareInputs.length).toBe(3)
@@ -272,7 +272,7 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     // Switch to shares mode
-    await user.click(screen.getByRole("button", { name: /^shares$/i }))
+    await user.click(screen.getByRole("tab", { name: /^shares$/i }))
 
     // Change Alice's share to 3
     const shareInputs = screen.getAllByPlaceholderText("shares") as HTMLInputElement[]

@@ -327,7 +327,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       expect(screen.getByText(/Allocated ₹100\.00 \/ ₹100\.00/i)).toBeInTheDocument()
 
       // Percent mode
-      await user.click(screen.getByRole("button", { name: /^percent$/i }))
+      await user.click(screen.getByRole("tab", { name: /^percent$/i }))
       expect(screen.getByText(/Allocated ₹100\.00 \/ ₹100\.00/i)).toBeInTheDocument()
 
       // Custom percent: Alice=40, Bob=30, Charlie=20, Diana=10 (Total 100%)
@@ -341,11 +341,11 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       })
 
       // Shares mode
-      await user.click(screen.getByRole("button", { name: /^shares$/i }))
+      await user.click(screen.getByRole("tab", { name: /^shares$/i }))
       expect(screen.getByText(/Allocated ₹100\.00 \/ ₹100\.00/i)).toBeInTheDocument()
 
       // Exact mode
-      await user.click(screen.getByRole("button", { name: /^exact$/i }))
+      await user.click(screen.getByRole("tab", { name: /^exact$/i }))
       expect(screen.getByText(/Allocated ₹100\.00 \/ ₹100\.00/i)).toBeInTheDocument()
     })
 

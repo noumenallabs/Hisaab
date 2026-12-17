@@ -9,29 +9,39 @@ import { formatActivitySummary } from "./activitySummary"
 import { useState, useMemo } from "react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { History } from "lucide-react"
+import { Badge, Button, Card, SegmentedControl, type BadgeTone } from "@/components/ui"
 
-function actionColor(action: string) {
+function actionTone(action: string): BadgeTone {
   switch (action) {
     case "create":
     case "join":
-      return "border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300"
+      return "brand"
     case "settle":
     case "restore":
-      return "border border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300"
+      return "owed"
     case "soft_delete":
     case "remove":
-      return "border border-red-200 bg-red-100 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300"
+      return "owe"
     case "update":
     case "role_change":
     case "archive":
     default:
-      return "border border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300"
+      return "warning"
   }
 }
 
+const ACTIVITY_FILTER_OPTIONS = [
+  { value: "all", label: <span className="capitalize">all</span> },
+  { value: "expenses", label: <span className="capitalize">expenses</span> },
+  { value: "settlements", label: <span className="capitalize">settlements</span> },
+  { value: "members", label: <span className="capitalize">members</span> },
+] as const
+
+type ActivityFilter = (typeof ACTIVITY_FILTER_OPTIONS)[number]["value"]
+
 export function ActivityPage() {
   const { tripId } = useParams()
-  const [filter, setFilter] = useState<string>("all")
+  const [filter, setFilter] = useState<ActivityFilter>("all")
   const q = useActivity(tripId!)
   const { data: trip } = useTrip(tripId!)
   const { data: members } = useTripMembers(tripId!)
@@ -88,36 +98,15 @@ export function ActivityPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-bold">Activity log</h2>
-        <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
-          <div
-            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
-            style={{
-              width: "calc((100% - 8px) / 4)",
-              transform: `translateX(${
-                filter === "all"
-                  ? "0%"
-                  : filter === "expenses"
-                  ? "100%"
-                  : filter === "settlements"
-                  ? "200%"
-                  : "300%"
-              })`,
-            }}
-            aria-hidden="true"
-          />
-          {["all", "expenses", "settlements", "members"].map((f) => (
-            <button
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={ACTIVITY_FILTER_OPTIONS}
+          value={filter}
+          onChange={setFilter}
+          ariaLabel="Filter activity"
+          variant="brand"
+          size="md"
+          className="max-w-full overflow-x-auto"
+        />
       </div>
 
       {!getSupabase() && (
@@ -128,7 +117,7 @@ export function ActivityPage() {
 
       {q.isError && q.data && <p role="alert">Some activity could not be refreshed. <button className="underline" onClick={() => q.refetch()}>Retry</button></p>}
       {filteredPages.length === 0 ? (
-        <div className="rounded-2xl border border-hair bg-surface p-12 text-center shadow-2xs space-y-3">
+        <Card padding="lg" className="p-12 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-canvas text-ink-soft border border-hair">
             <History size={20} />
           </div>
@@ -136,9 +125,9 @@ export function ActivityPage() {
             <p className="text-sm font-bold text-ink">No {filter === "all" ? "" : filter} activity recorded yet</p>
             <p className="mt-1 text-xs text-ink-soft">All trip expenses, settlements, and member edits will appear here in chronological order.</p>
           </div>
-        </div>
+        </Card>
       ) : (
-        <div className="rounded-2xl border border-hair bg-surface divide-y divide-hair overflow-hidden shadow-2xs">
+        <Card padding="none" className="divide-y divide-hair overflow-hidden">
           {filteredPages.map((a: any) => {
             const actorId = a.actor_user_id as string
             const name = (memberMap.get(actorId) as string | undefined) ?? "Member"
@@ -154,9 +143,9 @@ export function ActivityPage() {
                       </p>
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${actionColor(a.action)}`}>
+                  <Badge tone={actionTone(a.action)} size="sm" className="shrink-0 uppercase tracking-wider">
                     {a.action.replace("_", " ")}
-                  </span>
+                  </Badge>
                 </div>
                 {a.entity_type === "expense" && expensesMap.has(a.entity_id) && !expensesMap.get(a.entity_id)?.deleted_at && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/expenses/${a.entity_id}`}>View expense</Link>}
                 {(a.entity_type === "settlement" || a.action === "settle") && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/balances#payment-history`}>View payment history</Link>}
@@ -168,18 +157,20 @@ export function ActivityPage() {
               </div>
             )
           })}
-        </div>
+        </Card>
       )}
 
       {q.hasNextPage && (
         <div className="text-center pt-2">
-          <button
+          <Button
+            variant="secondary"
+            size="md"
             onClick={() => q.fetchNextPage()}
             disabled={q.isFetchingNextPage}
-            className="min-h-11 rounded-xl border border-hair bg-surface px-6 text-xs font-bold hover:bg-canvas shadow-2xs disabled:opacity-50"
+            className="px-6 text-xs font-bold"
           >
             {q.isFetchingNextPage ? "Loading…" : "Load more activity"}
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -327,15 +327,15 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
       expect(screen.getByText(/^create$/i)).toBeInTheDocument()
 
       // Switch to "settlements" tab
-      await user.click(screen.getByRole("button", { name: /settlements/i }))
+      await user.click(screen.getByRole("tab", { name: /settlements/i }))
       expect(screen.getByText("No settlements activity recorded yet")).toBeInTheDocument()
 
       // Switch to "members" tab
-      await user.click(screen.getByRole("button", { name: /members/i }))
+      await user.click(screen.getByRole("tab", { name: /members/i }))
       expect(screen.getByText("No members activity recorded yet")).toBeInTheDocument()
 
       // Switch back to "expenses" tab
-      await user.click(screen.getByRole("button", { name: /expenses/i }))
+      await user.click(screen.getByRole("tab", { name: /expenses/i }))
       expect(screen.getByText(/^create$/i)).toBeInTheDocument()
     })
 
