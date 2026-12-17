@@ -88,30 +88,21 @@ export function ActivityPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-bold">Activity log</h2>
-        <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
-          <div
-            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
-            style={{
-              width: "calc((100% - 8px) / 4)",
-              transform: `translateX(${
-                filter === "all"
-                  ? "0%"
-                  : filter === "expenses"
-                  ? "100%"
-                  : filter === "settlements"
-                  ? "200%"
-                  : "300%"
-              })`,
-            }}
-            aria-hidden="true"
-          />
+        <div
+          role="group"
+          aria-label="Filter activity log"
+          className="inline-flex items-center gap-1 rounded-xl border border-hair bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full"
+        >
           {["all", "expenses", "settlements", "members"].map((f) => (
             <button
               key={f}
+              type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
+              className={`shrink-0 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
+                filter === f
+                  ? "bg-brand text-white font-bold shadow-xs"
+                  : "text-ink-soft hover:text-ink"
               }`}
             >
               {f}

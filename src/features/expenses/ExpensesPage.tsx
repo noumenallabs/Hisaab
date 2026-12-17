@@ -132,12 +132,12 @@ export function ExpensesPage() {
       {/* Filter Toolbar */}
       <div className="rounded-2xl border border-hair bg-surface p-4 shadow-2xs space-y-3">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search size={16} className="absolute left-3.5 top-3.5 text-ink-faint" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search description, notes, or items..."
+              placeholder="Search expenses..."
               aria-label="Search expenses"
               className="w-full min-h-11 rounded-xl border border-hair bg-canvas/40 py-2 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface transition-all"
             />
@@ -376,9 +376,15 @@ export function ExpensesPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-ink-soft mt-0.5 truncate">
-                              Paid by <span className="font-medium text-ink">{payerNames || "—"}</span> · Split among {splitCount} people
-                            </p>
+                            <div className="mt-0.5 flex flex-col sm:flex-row sm:items-center sm:gap-1.5 text-xs text-ink-soft min-w-0">
+                              <span className="truncate">
+                                Paid by <span className="font-medium text-ink">{payerNames || "—"}</span>
+                              </span>
+                              <span className="hidden sm:inline shrink-0" aria-hidden="true">·</span>
+                              <span className="shrink-0 whitespace-nowrap">
+                                Split among {splitCount} people
+                              </span>
+                            </div>
                           </div>
                         </div>
 
