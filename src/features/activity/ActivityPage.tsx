@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router"
 import { useActivity } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
-import { Skeleton } from "@/components/feedback/Skeleton"
+import { ActivityListSkeleton } from "@/components/feedback/Skeleton"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useTrip } from "@/features/trips/hooks"
@@ -81,7 +81,7 @@ export function ActivityPage() {
   if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
 
   if (q.isLoading) {
-    return <Skeleton className="h-48 rounded-xl" />
+    return <ActivityListSkeleton />
   }
 
   return (

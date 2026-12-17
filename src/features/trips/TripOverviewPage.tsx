@@ -5,7 +5,11 @@ import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
-import { Skeleton } from "@/components/feedback/Skeleton"
+import {
+  OverviewSkeleton,
+  OverviewStatGridSkeleton,
+  OverviewLowerSectionSkeleton,
+} from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
@@ -48,7 +52,7 @@ export function TripOverviewPage() {
   } | null>(null)
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
 
-  if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
+  if (isLoading) return <OverviewSkeleton />
   if (!trip)
     return (
       <div className="p-6 text-center text-sm text-ink-soft" role="alert">
@@ -291,7 +295,9 @@ export function TripOverviewPage() {
         </div>
       )}
 
-      {!expensesError && !expensesLoading && <>
+      {!expensesError && (expensesLoading ? (
+        <OverviewStatGridSkeleton />
+      ) : <>
       {/* Top Stat Cards Hierarchy */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
         {/* Total Spending */}
@@ -348,9 +354,11 @@ export function TripOverviewPage() {
         </div>
       </div>
 
-      </>}
+      </>)}
       {/* Zero-Expense State or Main Content */}
-      {!expensesError && !expensesLoading && (expenseCount === 0 ? (
+      {!expensesError && (expensesLoading ? (
+        <OverviewLowerSectionSkeleton />
+      ) : (expenseCount === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-6 sm:p-8 shadow-2xs text-center space-y-6">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-2xl border border-brand/20">
             ✈️
@@ -742,7 +750,7 @@ export function TripOverviewPage() {
             </div>
           </div>
         </>
-      ))}
+      )))}
 
       {/* Settlement Dialog */}
       {settleTransfer && !!supabase && (
