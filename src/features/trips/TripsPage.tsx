@@ -4,20 +4,17 @@ import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
+import { ErrorState } from "@/components/feedback/ErrorState"
+import { toUserMessage } from "@/lib/errors"
 
 export function TripsPage() {
-  const { data: trips, isLoading, error } = useTripsQuery() as any
+  const { data: trips, isLoading, error, refetch } = useTripsQuery() as any
   const supabaseOn = !!import.meta.env.VITE_SUPABASE_URL
   return (
     <>
         {!supabaseOn && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             Read-only sample: explore the example trip. Creating trips and recording expenses require a connected backend.
-          </div>
-        )}
-        {supabaseOn && error && (
-          <div className="mt-4 rounded-lg border border-owe/20 bg-owe-soft px-3 py-2 text-xs text-owe">
-            Supabase error: {(error as Error).message} — check RLS / migration applied.
           </div>
         )}
         <div className="mt-10 flex flex-wrap items-end justify-between gap-5">
@@ -53,7 +50,15 @@ export function TripsPage() {
             <Skeleton className="h-48 rounded-2xl" />
             <Skeleton className="h-48 rounded-2xl" />
           </div>
-        ) : error ? null : !trips?.length ? (
+        ) : error ? (
+          <div className="mt-8">
+            <ErrorState
+              title="Could not load trips"
+              message={toUserMessage(error)}
+              onRetry={() => refetch()}
+            />
+          </div>
+        ) : !trips?.length ? (
           <div className="mt-8">
             <EmptyState
               title="No trips yet"

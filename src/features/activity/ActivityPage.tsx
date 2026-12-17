@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router"
 import { useActivity } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
 import { Skeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
+import { toUserMessage } from "@/lib/errors"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useTrip } from "@/features/trips/hooks"
@@ -78,7 +80,15 @@ export function ActivityPage() {
     })
   }, [pages, filter])
 
-  if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
+  if (q.isError && !q.data) {
+    return (
+      <ErrorState
+        title="Unable to load activity"
+        message={toUserMessage(q.error, "Unable to load activity. Please try again.")}
+        onRetry={() => q.refetch()}
+      />
+    )
+  }
 
   if (q.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />
@@ -126,7 +136,13 @@ export function ActivityPage() {
         </div>
       )}
 
-      {q.isError && q.data && <p role="alert">Some activity could not be refreshed. <button className="underline" onClick={() => q.refetch()}>Retry</button></p>}
+      {q.isError && q.data && (
+        <ErrorState
+          variant="compact"
+          message="Some activity could not be refreshed."
+          onRetry={() => q.refetch()}
+        />
+      )}
       {filteredPages.length === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-12 text-center shadow-2xs space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-canvas text-ink-soft border border-hair">
