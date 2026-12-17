@@ -1,4 +1,4 @@
-import { fromMinor, decimalsFor } from "@/lib/currency"
+import { fromMinor, decimalsFor, formatFxRate } from "@/lib/currency"
 
 function escapeCsv(val: any): string {
   if (val === null || val === undefined) return '""'
@@ -22,6 +22,10 @@ export function generateExpensesCsv(
     "Split Between",
     "Receipt Attached",
     "Notes",
+    "Original Amount",
+    "Original Currency",
+    "FX Rate",
+    "FX Source",
   ]
 
   const rows: string[] = [headers.join(",")]
@@ -30,10 +34,19 @@ export function generateExpensesCsv(
     const date = exp.expense_date ?? exp.date ?? ""
     const desc = exp.description ?? "Expense"
     const cat = (exp.category ?? "other").replace(/^./, (s: string) => s.toUpperCase())
-    const cur = exp.currency ?? baseCurrency
+    const cur = (exp.currency ?? baseCurrency).toUpperCase()
     const dec = decimalsFor(cur)
     const amountMinor = Number(exp.amount_minor ?? exp.amount ?? 0)
     const formattedAmount = (fromMinor(amountMinor, dec)).toFixed(dec)
+
+    // Original currency & FX metadata
+    const origCur = String(exp.original_currency ?? cur).toUpperCase()
+    const origDec = decimalsFor(origCur)
+    const origAmountMinor = Number(exp.original_amount_minor ?? amountMinor)
+    const formattedOrigAmount = (fromMinor(origAmountMinor, origDec)).toFixed(origDec)
+    const rawRate = Number(exp.fx_rate ?? 1)
+    const fxRateStr = origCur === cur ? "1" : formatFxRate(rawRate) || "1"
+    const fxSource = String(exp.fx_rate_source ?? "auto")
 
     // Payers
     const payers = (exp.expense_payers ?? exp.payers ?? []) as any[]
@@ -60,6 +73,10 @@ export function generateExpensesCsv(
       escapeCsv(splitNames),
       escapeCsv(hasReceipt),
       escapeCsv(notes),
+      escapeCsv(formattedOrigAmount),
+      escapeCsv(origCur),
+      escapeCsv(fxRateStr),
+      escapeCsv(fxSource),
     ]
 
     rows.push(row.join(","))

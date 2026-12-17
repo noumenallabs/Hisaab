@@ -18,6 +18,7 @@ export interface Database {
           id: string; name: string; email: string; avatar_path?: string | null; is_platform_admin?: boolean
         }
         Update: { name?: string; avatar_path?: string | null }
+        Relationships: []
       }
       trips: {
         Row: {
@@ -31,6 +32,7 @@ export interface Database {
           name?: string; destination?: string; start_date?: string; end_date?: string; status?: TripStatus
           updated_by?: string
         }
+        Relationships: []
       }
       trip_members: {
         Row: {
@@ -42,6 +44,7 @@ export interface Database {
           invited_by?: string | null
         }
         Update: { role?: TripRole }
+        Relationships: []
       }
       trip_invites: {
         Row: {
@@ -51,20 +54,22 @@ export interface Database {
           trip_id: string; code: string; created_by: string; expires_at: string; max_uses?: number | null
         }
         Update: { use_count?: number; revoked_at?: string | null }
+        Relationships: []
       }
       expenses: {
         Row: {
-          id: string; trip_id: string; description: string; amount_minor: number; currency: string; category: ExpenseCategory
+          id: string; trip_id: string; description: string; amount_minor: number; currency: string; original_currency: string; original_amount_minor: number; fx_rate: number; fx_rate_source: "auto" | "manual"; category: ExpenseCategory
           expense_date: string; notes: string | null; receipt_path: string | null; created_by: string; created_at: string; updated_by: string; updated_at: string; deleted_by: string | null; deleted_at: string | null
         }
         Insert: {
-          trip_id: string; description: string; amount_minor: number; currency: string; category: ExpenseCategory
+          trip_id: string; description: string; amount_minor: number; currency: string; original_currency?: string; original_amount_minor?: number; fx_rate?: number; fx_rate_source?: "auto" | "manual"; category: ExpenseCategory
           expense_date: string; notes?: string | null; receipt_path?: string | null; created_by: string; updated_by: string
         }
         Update: {
-          description?: string; amount_minor?: number; category?: ExpenseCategory
+          description?: string; amount_minor?: number; original_currency?: string; original_amount_minor?: number; fx_rate?: number; fx_rate_source?: "auto" | "manual"; category?: ExpenseCategory
           expense_date?: string; notes?: string | null; receipt_path?: string | null; updated_by?: string
         }
+        Relationships: []
       }
       expense_payers: {
         Row: {
@@ -72,6 +77,7 @@ export interface Database {
         }
         Insert: { expense_id: string; user_id: string; amount_paid_minor: number }
         Update: { amount_paid_minor?: number }
+        Relationships: []
       }
       expense_splits: {
         Row: {
@@ -79,6 +85,7 @@ export interface Database {
         }
         Insert: { expense_id: string; user_id: string; amount_owed_minor: number }
         Update: { amount_owed_minor?: number }
+        Relationships: []
       }
       settlements: {
         Row: {
@@ -90,6 +97,7 @@ export interface Database {
         Update: {
           payment_method?: string; reference?: string | null; note?: string | null
         }
+        Relationships: []
       }
       audit_logs: {
         Row: {
@@ -107,16 +115,25 @@ export interface Database {
           request_id: string
         }
         Update: never
+        Relationships: []
       }
       mutation_requests: {
         Row: { actor_user_id: string; request_id: string; operation: string; trip_id: string; result: Json | null; created_at: string }
         Insert: { actor_user_id: string; request_id: string; operation: string; trip_id: string; result?: Json | null }
         Update: { result?: Json | null }
+        Relationships: []
       }
       currency_metadata: {
         Row: { code: string; decimals: number; symbol: string }
         Insert: { code: string; decimals: number; symbol: string }
         Update: { decimals?: number; symbol?: string }
+        Relationships: []
+      }
+      fx_rates: {
+        Row: { base_currency: string; quote_currency: string; rate_date: string; rate: number; source: string; fetched_at: string }
+        Insert: { base_currency: string; quote_currency: string; rate_date: string; rate: number; source?: string; fetched_at?: string }
+        Update: { rate?: number; source?: string; fetched_at?: string }
+        Relationships: []
       }
     }
     Views: { [_ in never]: never }
@@ -198,6 +215,18 @@ export interface Database {
           p_request_id?: string
         }
         Returns: { userId: string; name: string; email: string }
+      }
+      get_fx_rate: {
+        Args: {
+          p_from_currency: string
+          p_to_currency: string
+          p_rate_date?: string
+        }
+        Returns: { rate: number; rate_date: string; source: string; is_exact_date: boolean }[]
+      }
+      upsert_fx_rates: {
+        Args: { p_rates: Json }
+        Returns: number
       }
 
     }

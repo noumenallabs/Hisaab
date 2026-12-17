@@ -1,10 +1,20 @@
 import { z } from "zod"
+import { convertMinorAmount, isSupportedCurrency } from "@/lib/currency"
 
 export const expenseSchema = z
   .object({
     description: z.string().trim().min(1).max(160),
     amountMinor: z.number().int().safe().positive(),
     currency: z.string().length(3),
+    originalCurrency: z
+      .string()
+      .length(3)
+      .transform((s) => s.toUpperCase())
+      .refine((s) => isSupportedCurrency(s), { message: "Unsupported currency" })
+      .optional(),
+    originalAmountMinor: z.number().int().safe().positive().optional(),
+    fxRate: z.number().finite().positive().optional(),
+    fxRateSource: z.enum(["auto", "manual"]).optional(),
     category: z.enum([
       "food",
       "transport",
@@ -47,6 +57,21 @@ export const expenseSchema = z
     (d) =>
       d.splits.reduce((s, p) => s + p.amountOwedMinor, 0) === d.amountMinor,
     { path: ["splits"], message: "Split sum must equal total" },
+  )
+  .refine(
+    (d) => {
+      const baseCur = d.currency.toUpperCase()
+      const origCur = (d.originalCurrency ?? baseCur).toUpperCase()
+      const origAmt = d.originalAmountMinor ?? d.amountMinor
+      const rate = d.fxRate ?? 1
+      if (origCur === baseCur) {
+        return rate === 1 && origAmt === d.amountMinor
+      }
+      if (!d.originalAmountMinor || !d.fxRate) return false
+      const expected = convertMinorAmount(origAmt, origCur, baseCur, rate)
+      return Math.abs(d.amountMinor - expected) <= 1
+    },
+    { path: ["fxRate"], message: "Converted amount does not match exchange rate" },
   )
 
 export type SaveExpenseInput = z.infer<typeof expenseSchema>

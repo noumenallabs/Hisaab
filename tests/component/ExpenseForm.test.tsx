@@ -18,10 +18,10 @@ describe("ExpenseForm", () => {
     const desc = screen.getByPlaceholderText("e.g. Beach dinner")
     expect(desc).toBeInTheDocument()
   })
-  it("shows read-only currency (base currency)", () => {
+  it("shows searchable currency selector defaulting to base currency", () => {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={createMemoryRouter([{ path: "/trips/:tripId/expenses/new", element: <ExpenseFormPage /> }], { initialEntries: ["/trips/t1/expenses/new"] })} /></QueryClientProvider>)
-    // Currency input is readOnly and equals trip base currency (INR per spec)
-    const cur = document.querySelector('input[readonly]') as HTMLInputElement
-    expect(cur).not.toBeNull()
+    const curBtn = screen.getByRole("button", { name: /Expense currency/i })
+    expect(curBtn).toBeInTheDocument()
+    expect(curBtn).toHaveTextContent("INR")
   })
 })

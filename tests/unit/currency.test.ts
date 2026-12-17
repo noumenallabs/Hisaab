@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { decimalsFor, parseCurrencyInput, formatMinor, toMinor, fromMinor } from "@/lib/currency"
+import { decimalsFor, parseCurrencyInput, formatMinor, toMinor, fromMinor, CURRENCY_CATALOG, convertMinorAmount } from "@/lib/currency"
 
 describe("currency", () => {
   it("decimalsFor JPY 0 others 2", () => {
@@ -38,5 +38,30 @@ describe("currency", () => {
   it("toMinor/fromMinor round-trip", () => {
     expect(toMinor(10.005, 2)).toBe(1001)
     expect(fromMinor(1001, 2)).toBeCloseTo(10.01)
+  })
+  it("supports at least 30 international currencies across 0, 2, and 3 decimals", () => {
+    expect(CURRENCY_CATALOG.length).toBeGreaterThanOrEqual(30)
+    expect(decimalsFor("JPY")).toBe(0)
+    expect(decimalsFor("KRW")).toBe(0)
+    expect(decimalsFor("VND")).toBe(0)
+    expect(decimalsFor("KWD")).toBe(3)
+    expect(decimalsFor("BHD")).toBe(3)
+    expect(decimalsFor("OMR")).toBe(3)
+    expect(decimalsFor("JOD")).toBe(3)
+    expect(parseCurrencyInput("10.500", "KWD")).toBe(10500)
+    expect(parseCurrencyInput("10.5005", "KWD")).toBeNull()
+    expect(formatMinor(10500, "KWD", "en-US")).toMatch(/10\.500/)
+  })
+  it("converts minor units accurately across differing decimal scales", () => {
+    // 45.00 EUR -> INR at 90.50 = 4072.50 INR (407250 minor)
+    expect(convertMinorAmount(4500, "EUR", "INR", 90.5)).toBe(407250)
+    // 1000 JPY (0 dec) -> USD (2 dec) at 0.0067 = 6.70 USD (670 minor)
+    expect(convertMinorAmount(1000, "JPY", "USD", 0.0067)).toBe(670)
+    // 10.500 KWD (3 dec) -> INR (2 dec) at 272.50 = 2861.25 INR (286125 minor)
+    expect(convertMinorAmount(10500, "KWD", "INR", 272.5)).toBe(286125)
+    // 50.00 USD (2 dec) -> JPY (0 dec) at 150 = 7500 JPY (7500 minor)
+    expect(convertMinorAmount(5000, "USD", "JPY", 150)).toBe(7500)
+    // Same currency returns exact original minor
+    expect(convertMinorAmount(1234, "INR", "INR", 1)).toBe(1234)
   })
 })
