@@ -4,6 +4,7 @@ import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
+import { prefetchTripOverview } from "@/app/tripPrefetch"
 
 export function TripsPage() {
   const { data: trips, isLoading, error } = useTripsQuery() as any
@@ -74,6 +75,8 @@ export function TripsPage() {
               <Link
                 key={t.id}
                 to={`/trips/${t.id}`}
+                onPointerEnter={() => prefetchTripOverview(t.id)}
+                onFocus={() => prefetchTripOverview(t.id)}
                 className="group relative overflow-hidden rounded-2xl border border-hair bg-surface p-6 shadow-2xs transition-all active:scale-[0.98] hover:border-hair/80"
               >
                 <div className="relative flex items-start justify-between">
