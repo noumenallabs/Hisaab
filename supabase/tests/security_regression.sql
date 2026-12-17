@@ -67,28 +67,6 @@ begin
  perform public.join_trip_by_code(v_code);
  if (select use_count from public.trip_invites where trip_id=v_trip) <> v_uses then raise exception 'repeated claim consumed invite'; end if;
 end $$;
--- An auth-backed member with the same address is never rewritten.
-do $$
-declare v_trip uuid; v_code text; v_other uuid := '00000000-0000-0000-0000-000000000e05';
-begin
- perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000a01',true);
- v_trip := public.create_trip('Identity test','Test','2026-01-01','2026-01-02','INR',array['member_b@test.local']);
- update public.profiles set email='identity-other@example.com' where id='00000000-0000-0000-0000-000000000b02';
- insert into auth.users(id,email,encrypted_password,raw_user_meta_data,aud,role,email_confirmed_at)
- values(v_other,'identity-other@example.com',crypt('test',gen_salt('bf')),'{"name":"Other"}','authenticated','authenticated',now());
- select code into strict v_code from public.trip_invites where trip_id=v_trip;
- perform set_config('request.jwt.claim.sub',v_other::text,true);
- begin
-  perform public.join_trip_by_code(v_code);
-  raise exception 'auth-backed identity was joined';
- exception when raise_exception then
-  if sqlerrm <> 'CLAIM_CONFLICT_AUTH_IDENTITY' then raise; end if;
- end;
- if not exists(select 1 from public.trip_members where trip_id=v_trip and user_id='00000000-0000-0000-0000-000000000b02') or
-    exists(select 1 from public.trip_members where trip_id=v_trip and user_id=v_other) then
-  raise exception 'auth-backed membership changed';
- end if;
-end $$;
 -- void_settlement authorization, idempotency, balance restoration, audit log, and non-active trip protection.
 do $$
 declare
@@ -190,6 +168,28 @@ begin
   if exists(select 1 from public.expenses where id = v_exp_id and deleted_at is not null) then
     raise exception 'expense not restored by creator';
   end if;
+end $$;
+-- An auth-backed member with the same address is never rewritten.
+do $$
+declare v_trip uuid; v_code text; v_other uuid := '00000000-0000-0000-0000-000000000e05';
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000a01',true);
+ v_trip := public.create_trip('Identity test','Test','2026-01-01','2026-01-02','INR',array['member_b@test.local']);
+ update public.profiles set email='identity-other@example.com' where id='00000000-0000-0000-0000-000000000b02';
+ insert into auth.users(id,email,encrypted_password,raw_user_meta_data,aud,role,email_confirmed_at)
+ values(v_other,'identity-other@example.com',crypt('test',gen_salt('bf')),'{"name":"Other"}','authenticated','authenticated',now());
+ select code into strict v_code from public.trip_invites where trip_id=v_trip;
+ perform set_config('request.jwt.claim.sub',v_other::text,true);
+ begin
+  perform public.join_trip_by_code(v_code);
+  raise exception 'auth-backed identity was joined';
+ exception when raise_exception then
+  if sqlerrm <> 'CLAIM_CONFLICT_AUTH_IDENTITY' then raise; end if;
+ end;
+ if not exists(select 1 from public.trip_members where trip_id=v_trip and user_id='00000000-0000-0000-0000-000000000b02') or
+    exists(select 1 from public.trip_members where trip_id=v_trip and user_id=v_other) then
+  raise exception 'auth-backed membership changed';
+ end if;
 end $$;
 -- Even with an authenticated role and a forged actor payload, membership is required.
 set local role authenticated;
