@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react"
 
 type Toast = { id: number; message: string; kind: "info" | "success" | "error" }
@@ -11,15 +11,16 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
-  function toast(message: string, kind: Toast["kind"] = "info") {
+  const toast = useCallback((message: string, kind: Toast["kind"] = "info") => {
     const id = Date.now() + Math.random()
     setToasts((p) => [...p, { id, message, kind }])
     // error persists until dismissed per spec §6.2
     const ttl = kind === "error" ? 6000 : 2800
     setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), ttl)
-  }
+  }, [])
+  const value = useMemo(() => ({ toast }), [toast])
   return (
-    <Ctx.Provider value={{ toast }}>
+    <Ctx.Provider value={value}>
       {children}
       <div
         className="pointer-events-none fixed bottom-20 left-1/2 z-50 flex w-full max-w-[min(92vw,440px)] -translate-x-1/2 flex-col gap-2.5 sm:bottom-6"

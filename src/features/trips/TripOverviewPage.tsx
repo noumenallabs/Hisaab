@@ -6,8 +6,8 @@ import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
-import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
-import { computeDayTimeline } from "@/features/balances/dayMath"
+import { computeGroupCategorySummary, type GroupCategorySummaryItem } from "@/features/balances/categoryMath"
+import { computeDayTimeline, type DayTimelineItem } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
 import { Donut, DailyBars } from "@/charts"
 import {
@@ -23,11 +23,21 @@ import {
 } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { useAuth } from "@/lib/auth"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { SettlementDialog } from "@/features/balances/SettlementDialog"
 import { ShareSummaryModal } from "@/features/balances/ShareSummaryModal"
 import { InviteTravelerModal } from "./InviteTravelerModal"
 import { useQueryClient } from "@tanstack/react-query"
+
+const EMPTY_GROUP_CATEGORY_SUMMARY: {
+  totalTripMinor: number
+  categories: GroupCategorySummaryItem[]
+} = {
+  totalTripMinor: 0,
+  categories: [],
+}
+const EMPTY_DAY_TIMELINE: DayTimelineItem[] = []
+const EMPTY_DONUT_SEGMENTS: { label: string; value: number; color: string }[] = []
 
 export function TripOverviewPage() {
   const { tripId } = useParams()
@@ -47,6 +57,165 @@ export function TripOverviewPage() {
     amount: number
   } | null>(null)
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false)
+
+  const tripData = trip as any
+  const baseCurrency = tripData?.base_currency ?? "INR"
+  const tripName = tripData?.name
+  const tripDestination = tripData?.destination
+  const tripStartDate = tripData?.start_date
+  const tripEndDate = tripData?.end_date
+
+  const memberList = useMemo(() => (membersData as any[]) ?? [], [membersData])
+  const memberCount = memberList.length
+  const memberMap = useMemo(
+    () =>
+      new Map<string, string>(
+        memberList.map((m: any) => [
+          String(m.user_id ?? m.id),
+          String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
+        ])
+      ),
+    [memberList]
+  )
+
+  const activeExpenses = useMemo(
+    () => ((expensesData as any[]) ?? []).filter((e: any) => !e.deleted_at && !e.deleted),
+    [expensesData]
+  )
+  const expenseCount = activeExpenses.length
+  const totalMinor = useMemo(
+    () => activeExpenses.reduce((s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0), 0),
+    [activeExpenses]
+  )
+  const avgMinor = memberCount > 0 ? Math.round(totalMinor / memberCount) : 0
+  const recentExpenses = useMemo(() => activeExpenses.slice(0, 5), [activeExpenses])
+
+  const { balanceRows, netBalances } = useMemo(() => {
+    const nextBalanceRows: Record<
+      string,
+      { paid: number; owed: number; sent: number; received: number; net: number }
+    > = {}
+    const nextNetBalances: Record<string, number> = {}
+
+    if (balancesData && (balancesData as any[]).length > 0) {
+      const list = balancesData as any[]
+      for (const r of list) {
+        nextBalanceRows[r.user_id] = {
+          paid: r.paid_minor ?? 0,
+          owed: r.owed_minor ?? 0,
+          sent: r.sent_minor ?? 0,
+          received: r.received_minor ?? 0,
+          net: r.net_minor ?? 0,
+        }
+        nextNetBalances[r.user_id] = r.net_minor ?? 0
+      }
+    }
+
+    return { balanceRows: nextBalanceRows, netBalances: nextNetBalances }
+  }, [balancesData])
+
+  const balancesComplete = useMemo(
+    () =>
+      !!balancesData &&
+      !!membersData &&
+      !membersError &&
+      !balancesError &&
+      memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id]),
+    [balancesData, membersData, membersError, balancesError, memberList, balanceRows]
+  )
+  const simplifiedTransfers = useMemo(
+    () => (balancesComplete ? simplifyDebts(netBalances) : []),
+    [balancesComplete, netBalances]
+  )
+
+  // Category and day timelines (deferred until Spending breakdown or Share modal opens)
+  const groupCategorySummary = useMemo(
+    () =>
+      isBreakdownOpen || isShareModalOpen
+        ? computeGroupCategorySummary(activeExpenses)
+        : EMPTY_GROUP_CATEGORY_SUMMARY,
+    [activeExpenses, isBreakdownOpen, isShareModalOpen]
+  )
+  const activeCategories = useMemo(
+    () => groupCategorySummary.categories.filter((c) => c.totalMinor > 0),
+    [groupCategorySummary]
+  )
+  const dayTimeline = useMemo(
+    () => (isBreakdownOpen ? computeDayTimeline(activeExpenses, tripStartDate) : EMPTY_DAY_TIMELINE),
+    [activeExpenses, tripStartDate, isBreakdownOpen]
+  )
+
+  const avgDailySpend = useMemo(
+    () => (isBreakdownOpen && dayTimeline.length > 0 ? Math.round(totalMinor / dayTimeline.length) : 0),
+    [isBreakdownOpen, dayTimeline.length, totalMinor]
+  )
+  const peakDay = useMemo(
+    () =>
+      isBreakdownOpen && dayTimeline.length > 0
+        ? dayTimeline.reduce((prev, cur) => (cur.totalMinor > prev.totalMinor ? cur : prev), dayTimeline[0])
+        : null,
+    [isBreakdownOpen, dayTimeline]
+  )
+
+  const donutSegments = useMemo(
+    () =>
+      isBreakdownOpen
+        ? activeCategories.map((c) => ({
+            label: c.label,
+            value: c.totalMinor,
+            color:
+              c.category === "food"
+                ? "#007aff"
+                : c.category === "transport"
+                ? "#f59e0b"
+                : c.category === "accommodation"
+                ? "#8b5cf6"
+                : c.category === "tickets"
+                ? "#ec4899"
+                : c.category === "shopping"
+                ? "#34c759"
+                : "#8e8e93",
+          }))
+        : EMPTY_DONUT_SEGMENTS,
+    [isBreakdownOpen, activeCategories]
+  )
+
+  const summaryCardOptions = useMemo(
+    () => ({
+      tripName: tripName ?? "Trip",
+      currency: baseCurrency,
+      totalMinor,
+      expenseCount,
+      memberCount,
+      destination: tripDestination,
+      dates: tripStartDate && tripEndDate ? `${tripStartDate} → ${tripEndDate}` : undefined,
+      transfers: simplifiedTransfers.map((tr) => ({
+        fromName: memberMap.get(tr.fromId) ?? "Member",
+        toName: memberMap.get(tr.toId) ?? "Member",
+        amountMinor: tr.amount,
+      })),
+      categories: groupCategorySummary.categories.map((c) => ({
+        label: c.label,
+        emoji: c.emoji,
+        totalMinor: c.totalMinor,
+        percentage: c.percentage,
+      })),
+    }),
+    [
+      tripName,
+      baseCurrency,
+      totalMinor,
+      expenseCount,
+      memberCount,
+      tripDestination,
+      tripStartDate,
+      tripEndDate,
+      simplifiedTransfers,
+      memberMap,
+      groupCategorySummary,
+    ]
+  )
 
   if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
   if (!trip)
@@ -56,52 +225,9 @@ export function TripOverviewPage() {
       </div>
     )
 
-  const t = trip as any
+  const t = tripData
   const isArchived = t.status === "archived"
   const isSettled = t.status === "settled"
-  const baseCurrency = t.base_currency ?? "INR"
-
-  const memberList = (membersData as any[]) ?? []
-  const memberCount = memberList.length
-  const memberMap = new Map<string, string>(
-    memberList.map((m: any) => [
-      String(m.user_id ?? m.id),
-      String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
-    ])
-  )
-
-  const expenseList = (expensesData as any[]) ?? []
-  const activeExpenses = expenseList.filter((e: any) => !e.deleted_at && !e.deleted)
-  const expenseCount = activeExpenses.length
-  const totalMinor = activeExpenses.reduce(
-    (s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0),
-    0
-  )
-  const avgMinor = memberCount > 0 ? Math.round(totalMinor / memberCount) : 0
-  const recentExpenses = activeExpenses.slice(0, 5)
-
-  const balanceRows: Record<
-    string,
-    { paid: number; owed: number; sent: number; received: number; net: number }
-  > = {}
-  let netBalances: Record<string, number> = {}
-
-  if (balancesData && (balancesData as any[]).length > 0) {
-    const list = balancesData as any[]
-    for (const r of list) {
-      balanceRows[r.user_id] = {
-        paid: r.paid_minor ?? 0,
-        owed: r.owed_minor ?? 0,
-        sent: r.sent_minor ?? 0,
-        received: r.received_minor ?? 0,
-        net: r.net_minor ?? 0,
-      }
-      netBalances[r.user_id] = r.net_minor ?? 0
-    }
-  }
-
-  const balancesComplete = !!balancesData && !!membersData && !membersError && !balancesError && memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id])
-  const simplifiedTransfers = balancesComplete ? simplifyDebts(netBalances) : []
 
   // Personal standing of current user
   const currentUserId = user?.id
@@ -109,56 +235,6 @@ export function TripOverviewPage() {
   const currentUserNetMinor = currentUserRow?.net ?? 0
   const isUserOwed = currentUserNetMinor > 0
   const isUserOwing = currentUserNetMinor < 0
-
-  // Category and day timelines
-  const groupCategorySummary = computeGroupCategorySummary(activeExpenses)
-  const activeCategories = groupCategorySummary.categories.filter((c) => c.totalMinor > 0)
-  const dayTimeline = computeDayTimeline(activeExpenses, t.start_date)
-
-  const avgDailySpend =
-    dayTimeline.length > 0 ? Math.round(totalMinor / dayTimeline.length) : 0
-  const peakDay =
-    dayTimeline.length > 0
-      ? dayTimeline.reduce((prev, cur) => (cur.totalMinor > prev.totalMinor ? cur : prev), dayTimeline[0])
-      : null
-
-  const donutSegments = activeCategories.map((c) => ({
-    label: c.label,
-    value: c.totalMinor,
-    color:
-      c.category === "food"
-        ? "#007aff"
-        : c.category === "transport"
-        ? "#f59e0b"
-        : c.category === "accommodation"
-        ? "#8b5cf6"
-        : c.category === "tickets"
-        ? "#ec4899"
-        : c.category === "shopping"
-        ? "#34c759"
-        : "#8e8e93",
-  }))
-
-  const summaryCardOptions = {
-    tripName: t.name ?? "Trip",
-    currency: baseCurrency,
-    totalMinor,
-    expenseCount,
-    memberCount,
-    destination: t.destination,
-    dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : undefined,
-    transfers: simplifiedTransfers.map((tr) => ({
-      fromName: memberMap.get(tr.fromId) ?? "Member",
-      toName: memberMap.get(tr.toId) ?? "Member",
-      amountMinor: tr.amount,
-    })),
-    categories: groupCategorySummary.categories.map((c) => ({
-      label: c.label,
-      emoji: c.emoji,
-      totalMinor: c.totalMinor,
-      percentage: c.percentage,
-    })),
-  }
 
   return (
     <div className="space-y-6">
@@ -425,7 +501,7 @@ export function TripOverviewPage() {
         </div>
       ) : (
         <>
-          <details><summary className="cursor-pointer font-semibold text-ink">Spending breakdown</summary>
+          <details onToggle={(e) => setIsBreakdownOpen(e.currentTarget.open)}><summary className="cursor-pointer font-semibold text-ink">Spending breakdown</summary>
           {/* Spending Trajectory & Category Donut Row */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Daily Trajectory Widget (7 cols on lg) */}

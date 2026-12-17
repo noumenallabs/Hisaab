@@ -163,44 +163,64 @@ export function computeMemberDayBreakdown(
   userId: string,
   tripStartDate?: string
 ): MemberDayBreakdownItem[] {
-  const timeline = computeDayTimeline(expenses, tripStartDate)
   const activeExpenses = (expenses ?? []).filter((e) => !e.deleted_at && !e.deleted)
+  if (activeExpenses.length === 0) return []
 
-  return timeline.map((item) => {
-    const dayExpenses = activeExpenses.filter((e) => {
-      const d = e.expense_date ?? e.date ?? e.created_at?.slice(0, 10)
-      return d === item.date
-    })
+  const dayMap = new Map<
+    string,
+    { totalDayMinor: number; paidMinor: number; owedMinor: number }
+  >()
 
-    let paidMinor = 0
-    let owedMinor = 0
+  for (const exp of activeExpenses) {
+    const d = exp.expense_date ?? exp.date ?? exp.created_at?.slice(0, 10) ?? "Unknown Date"
+    let entry = dayMap.get(d)
+    if (!entry) {
+      entry = { totalDayMinor: 0, paidMinor: 0, owedMinor: 0 }
+      dayMap.set(d, entry)
+    }
 
-    for (const exp of dayExpenses) {
-      const payers = (exp.expense_payers ?? exp.payers ?? []) as any[]
-      for (const p of payers) {
-        const uid = String(p.user_id ?? p.userId)
-        if (uid === userId) {
-          paidMinor += Number(p.amount_paid_minor ?? p.amountPaidMinor ?? p.amount ?? 0)
-        }
-      }
+    entry.totalDayMinor += Number(exp.amount_minor ?? exp.amount ?? 0)
 
-      const splits = (exp.expense_splits ?? exp.splits ?? []) as any[]
-      for (const s of splits) {
-        const uid = String(s.user_id ?? s.userId)
-        if (uid === userId) {
-          owedMinor += Number(s.amount_owed_minor ?? s.amountOwedMinor ?? s.amount ?? 0)
-        }
+    const payers = (exp.expense_payers ?? exp.payers ?? []) as any[]
+    for (const p of payers) {
+      const uid = String(p.user_id ?? p.userId)
+      if (uid === userId) {
+        entry.paidMinor += Number(p.amount_paid_minor ?? p.amountPaidMinor ?? p.amount ?? 0)
       }
     }
 
+    const splits = (exp.expense_splits ?? exp.splits ?? []) as any[]
+    for (const s of splits) {
+      const uid = String(s.user_id ?? s.userId)
+      if (uid === userId) {
+        entry.owedMinor += Number(s.amount_owed_minor ?? s.amountOwedMinor ?? s.amount ?? 0)
+      }
+    }
+  }
+
+  const sortedDates = Array.from(dayMap.keys()).sort((a, b) => a.localeCompare(b))
+  const hasValidTripStart = !!tripStartDate && /^\d{4}-\d{2}-\d{2}$/.test(tripStartDate)
+  const tStart = hasValidTripStart ? new Date(tripStartDate + "T00:00:00").getTime() : 0
+
+  return sortedDates.map((dateStr, index) => {
+    let dayNumber = index + 1
+    if (hasValidTripStart && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      const tCur = new Date(dateStr + "T00:00:00").getTime()
+      const diffDays = Math.round((tCur - tStart) / (1000 * 60 * 60 * 24))
+      if (diffDays >= 0) {
+        dayNumber = diffDays + 1
+      }
+    }
+
+    const entry = dayMap.get(dateStr)!
     return {
-      date: item.date,
-      dayNumber: item.dayNumber,
-      label: item.label,
-      paidMinor,
-      owedMinor,
-      netMinor: paidMinor - owedMinor,
-      totalDayMinor: item.totalMinor,
+      date: dateStr,
+      dayNumber,
+      label: formatDateLabel(dateStr, dayNumber),
+      paidMinor: entry.paidMinor,
+      owedMinor: entry.owedMinor,
+      netMinor: entry.paidMinor - entry.owedMinor,
+      totalDayMinor: entry.totalDayMinor,
     }
   })
 }

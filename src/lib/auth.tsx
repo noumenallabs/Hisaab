@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -82,47 +84,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { id: u.id, email: u.email ?? "", name }
   }
 
-  async function signIn(email: string, password: string) {
-    if (isDemo) {
-      const next = {
-        id: "demo-user",
-        email,
-        name: email.split("@")[0] || "Traveler",
+  const clearRecovery = useCallback(() => setRecoveryUserId(null), [])
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (isDemo) {
+        const next = {
+          id: "demo-user",
+          email,
+          name: email.split("@")[0] || "Traveler",
+        }
+        localStorage.setItem(demoKey, JSON.stringify(next))
+        setUser(next)
+        return
       }
-      localStorage.setItem(demoKey, JSON.stringify(next))
-      setUser(next)
-      return
-    }
-    const supabase = getSupabase()!
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (error) throw error
-  }
-  async function signUp(name: string, email: string, password: string, returnTo?: string) {
-    if (isDemo) {
-      const next = { id: "demo-user", email, name: name || "Traveler" }
-      localStorage.setItem(demoKey, JSON.stringify(next))
-      setUser(next)
-      return
-    }
-    const supabase = getSupabase()!
-    const redirectUrl =
-      window.location.origin +
-      "/auth/callback" +
-      (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "")
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name },
-        emailRedirectTo: redirectUrl,
-      },
-    })
-    if (error) throw error
-  }
-  async function signOut() {
+      const supabase = getSupabase()!
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (error) throw error
+    },
+    [isDemo]
+  )
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string, returnTo?: string) => {
+      if (isDemo) {
+        const next = { id: "demo-user", email, name: name || "Traveler" }
+        localStorage.setItem(demoKey, JSON.stringify(next))
+        setUser(next)
+        return
+      }
+      const supabase = getSupabase()!
+      const redirectUrl =
+        window.location.origin +
+        "/auth/callback" +
+        (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "")
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name },
+          emailRedirectTo: redirectUrl,
+        },
+      })
+      if (error) throw error
+    },
+    [isDemo]
+  )
+
+  const signOut = useCallback(async () => {
     if (isDemo) {
       localStorage.removeItem(demoKey)
       setUser(null)
@@ -133,54 +145,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
     setRecoveryUserId(null)
-  }
-  async function sendReset(email: string) {
-    if (isDemo) return
-    const supabase = getSupabase()!
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + "/reset-password",
-    })
-    if (error) throw error
-  }
-  async function signInWithGoogle(returnTo?: string) {
-    if (isDemo) {
-      const next = {
-        id: "demo-user",
-        email: "demo@google.local",
-        name: "Google Demo",
+  }, [isDemo])
+
+  const sendReset = useCallback(
+    async (email: string) => {
+      if (isDemo) return
+      const supabase = getSupabase()!
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/reset-password",
+      })
+      if (error) throw error
+    },
+    [isDemo]
+  )
+
+  const signInWithGoogle = useCallback(
+    async (returnTo?: string) => {
+      if (isDemo) {
+        const next = {
+          id: "demo-user",
+          email: "demo@google.local",
+          name: "Google Demo",
+        }
+        localStorage.setItem(demoKey, JSON.stringify(next))
+        setUser(next)
+        return
       }
-      localStorage.setItem(demoKey, JSON.stringify(next))
-      setUser(next)
-      return
-    }
-    const supabase = getSupabase()!
-    const redirectUrl =
-      window.location.origin +
-      "/auth/callback" +
-      (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "")
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: redirectUrl },
-    })
-    if (error) throw error
-  }
+      const supabase = getSupabase()!
+      const redirectUrl =
+        window.location.origin +
+        "/auth/callback" +
+        (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "")
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: redirectUrl },
+      })
+      if (error) throw error
+    },
+    [isDemo]
+  )
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      session,
+      loading,
+      isDemo,
+      recoveryUserId,
+      clearRecovery,
+      signIn,
+      signUp,
+      signOut,
+      sendReset,
+      signInWithGoogle,
+    }),
+    [
+      user,
+      session,
+      loading,
+      isDemo,
+      recoveryUserId,
+      clearRecovery,
+      signIn,
+      signUp,
+      signOut,
+      sendReset,
+      signInWithGoogle,
+    ]
+  )
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        loading,
-        isDemo,
-        recoveryUserId,
-        clearRecovery: () => setRecoveryUserId(null),
-        signIn,
-        signUp,
-        signOut,
-        sendReset,
-        signInWithGoogle,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   )

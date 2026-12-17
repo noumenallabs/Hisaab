@@ -69,27 +69,41 @@ export function BalancesPage() {
     [members]
   )
 
-  let rows: Record<string, { paid: number; owed: number; sent: number; received: number; net: number }> = {}
-  let net: Record<string, number> = {}
-  let transfers: { fromId: string; toId: string; amount: number }[] = []
-
-  if (data) {
+  const { rows, net, transfers } = useMemo(() => {
+    const nextRows: Record<
+      string,
+      { paid: number; owed: number; sent: number; received: number; net: number }
+    > = {}
+    const nextNet: Record<string, number> = {}
+    if (!data) {
+      return {
+        rows: nextRows,
+        net: nextNet,
+        transfers: [] as { fromId: string; toId: string; amount: number }[],
+      }
+    }
     const list = data as any[]
-    rows = Object.fromEntries(
-      list.map((r) => [
-        r.user_id,
-        {
-          paid: r.paid_minor ?? 0,
-          owed: r.owed_minor ?? 0,
-          sent: r.sent_minor ?? 0,
-          received: r.received_minor ?? 0,
-          net: r.net_minor ?? 0,
-        },
-      ])
-    ) as any
-    net = Object.fromEntries(list.map((r) => [r.user_id, r.net_minor ?? 0])) as any
-    transfers = simplifyDebts(net)
-  }
+    for (const r of list) {
+      nextRows[r.user_id] = {
+        paid: r.paid_minor ?? 0,
+        owed: r.owed_minor ?? 0,
+        sent: r.sent_minor ?? 0,
+        received: r.received_minor ?? 0,
+        net: r.net_minor ?? 0,
+      }
+      nextNet[r.user_id] = r.net_minor ?? 0
+    }
+    return {
+      rows: nextRows,
+      net: nextNet,
+      transfers: simplifyDebts(nextNet),
+    }
+  }, [data])
+
+  const activeExpenses = useMemo(
+    () => ((expensesData as any[]) ?? []).filter((e: any) => !e.deleted_at),
+    [expensesData]
+  )
 
   const categorySettlements = useMemo(() => {
     if (settleCategory === "all") {
@@ -98,9 +112,10 @@ export function BalancesPage() {
     return computeCategoryDebts(expensesData ?? [], settleCategory)
   }, [settleCategory, transfers, net, expensesData])
 
+  const tripStartDate = (trip as any)?.start_date
   const dayTimeline = useMemo(
-    () => computeDayTimeline(expensesData ?? [], (trip as any)?.start_date),
-    [expensesData, trip]
+    () => computeDayTimeline(activeExpenses, tripStartDate),
+    [activeExpenses, tripStartDate]
   )
 
   const daySettlements = useMemo(() => {
@@ -129,10 +144,6 @@ export function BalancesPage() {
 
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
 
-  const activeExpenses = useMemo(
-    () => ((expensesData as any[]) ?? []).filter((e: any) => !e.deleted_at),
-    [expensesData]
-  )
   const totalTripMinor = useMemo(
     () => activeExpenses.reduce((s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0), 0),
     [activeExpenses]
