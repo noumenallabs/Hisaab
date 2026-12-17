@@ -52,6 +52,37 @@ export function parseCurrencyInput(
   return sign ? -minor : minor
 }
 
+const MAX_FORMATTER_CACHE_SIZE = 64
+const currencyFormatterCache = new Map<string, Intl.NumberFormat>()
+
+function getCurrencyFormatter(
+  currency: string,
+  minimumFractionDigits: number,
+  maximumFractionDigits: number,
+  locale?: string
+): Intl.NumberFormat {
+  const key = `${locale ?? ""}|${currency}|${minimumFractionDigits}|${maximumFractionDigits}`
+  const cached = currencyFormatterCache.get(key)
+  if (cached) return cached
+
+  const formatter = new Intl.NumberFormat(locale ?? undefined, {
+    style: "currency",
+    currency,
+    currencyDisplay: "symbol",
+    minimumFractionDigits,
+    maximumFractionDigits,
+  })
+
+  if (currencyFormatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
+    const oldestKey = currencyFormatterCache.keys().next().value
+    if (oldestKey !== undefined) {
+      currencyFormatterCache.delete(oldestKey)
+    }
+  }
+  currencyFormatterCache.set(key, formatter)
+  return formatter
+}
+
 export function formatMinor(
   minor: number,
   code: string,
@@ -62,13 +93,7 @@ export function formatMinor(
   const decimals = decimalsFor(currency)
   const major = fromMinor(safeMinor, decimals)
   try {
-    return new Intl.NumberFormat(locale ?? undefined, {
-      style: "currency",
-      currency,
-      currencyDisplay: "symbol",
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(major)
+    return getCurrencyFormatter(currency, decimals, decimals, locale).format(major)
   } catch {
     // Fallback for unknown currency codes or Intl not supporting currency
     const sign = major < 0 ? "-" : ""
