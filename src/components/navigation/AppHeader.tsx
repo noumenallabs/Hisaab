@@ -41,7 +41,7 @@ export function AppHeader() {
               await signOut()
               navigate("/sign-in")
             }}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe transition-all shadow-2xs active:scale-[0.98]"
+            className="grid h-11 w-11 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe transition-all shadow-2xs active:scale-[0.98]"
             aria-label="Sign out"
           >
             <LogOut size={16} />

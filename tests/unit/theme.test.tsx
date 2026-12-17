@@ -84,4 +84,33 @@ describe("Theme System", () => {
     expect(screen.getByTestId("resolved").textContent).toBe("dark")
     expect(document.documentElement.classList.contains("dark")).toBe(true)
   })
+
+  it("syncs meta[name='theme-color'] with the active canvas color", async () => {
+    const meta = document.createElement("meta")
+    meta.setAttribute("name", "theme-color")
+    meta.setAttribute("content", "#1c2430")
+    document.head.appendChild(meta)
+
+    try {
+      const user = userEvent.setup()
+      render(
+        <ThemeProvider>
+          <TestConsumer />
+        </ThemeProvider>
+      )
+
+      expect(meta.getAttribute("content")).toBe("#f2f2f7")
+
+      await user.click(screen.getByText("Set Dark"))
+      expect(meta.getAttribute("content")).toBe("#000000")
+
+      await user.click(screen.getByText("Set Light"))
+      expect(meta.getAttribute("content")).toBe("#f2f2f7")
+
+      await user.click(screen.getByText("Set System"))
+      expect(meta.getAttribute("content")).toBe("#f2f2f7")
+    } finally {
+      meta.remove()
+    }
+  })
 })

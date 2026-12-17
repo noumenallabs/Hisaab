@@ -632,7 +632,7 @@ export function BalancesPage() {
                             onClick={() => {
                               setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer"
                             title="Record payment"
                             aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >

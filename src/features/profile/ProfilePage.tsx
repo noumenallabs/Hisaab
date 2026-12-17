@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from "@/lib/env"
 import { toUserMessage } from "@/lib/errors"
 
 import { Link } from "react-router"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Monitor, Sun, Moon } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
 const profileSchema = z.object({
@@ -135,7 +135,7 @@ export function ProfilePage() {
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
                 }`}
               >
-                <span className="text-base transition-transform duration-200 group-hover:scale-110">💻</span>
+                <Monitor size={18} className="transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
                 <span>System</span>
               </button>
               <button
@@ -147,7 +147,7 @@ export function ProfilePage() {
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
                 }`}
               >
-                <span className="text-base transition-transform duration-200 group-hover:scale-110">☀️</span>
+                <Sun size={18} className="transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
                 <span>Light</span>
               </button>
               <button
@@ -159,7 +159,7 @@ export function ProfilePage() {
                     : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:text-ink"
                 }`}
               >
-                <span className="text-base transition-transform duration-200 group-hover:scale-110">🌙</span>
+                <Moon size={18} className="transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
                 <span>Dark</span>
               </button>
             </div>
@@ -183,7 +183,7 @@ export function ProfilePage() {
 
           <button
             disabled={isSubmitting}
-            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
           >
             {isSubmitting ? "Saving changes…" : "Save changes"}
           </button>
