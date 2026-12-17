@@ -1,8 +1,16 @@
 import { getSupabase } from "@/lib/supabase"
 
+export type UpdateTripPatch = Partial<{
+  name: string
+  destination: string
+  start_date: string
+  end_date: string
+  base_currency: string
+}>
+
 export async function updateTrip(
   tripId: string,
-  patch: Record<string, string>,
+  patch: UpdateTripPatch,
 ) {
   const supabase = getSupabase()!
   const { error } = await supabase.rpc("update_trip", {
