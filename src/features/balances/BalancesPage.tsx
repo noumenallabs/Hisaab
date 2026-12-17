@@ -24,12 +24,14 @@ import {
 import { useToast } from "@/components/feedback/ToastProvider"
 import { useState, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
+import { useQueryClient } from "@tanstack/react-query"
 import { useTrip, tripKeys } from "@/features/trips/hooks"
-import { queryClient } from "@/lib/queryClient"
+import { tripInvalidation } from "@/lib/tripInvalidation"
 import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
 
 export function BalancesPage() {
   const { tripId } = useParams()
+  const qc = useQueryClient()
   const { toast } = useToast()
   const { data, isLoading, isError, isFetching, refetch } = useBalances(tripId!)
   const { data: membersData, isLoading: membersLoading, isError: membersError } = useTripMembers(tripId!)
@@ -197,7 +199,7 @@ export function BalancesPage() {
       <div className="rounded-md bg-owe-soft p-4 text-sm text-owe" role="alert">
         Failed to load members — please retry.{" "}
         <button
-          onClick={() => queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })}
+          onClick={() => qc.invalidateQueries({ queryKey: ["trip_members", tripId] })}
           className="ml-2 min-h-11 underline cursor-pointer"
         >
           Retry
@@ -692,11 +694,12 @@ export function BalancesPage() {
           currency={baseCurrency}
           onSuccess={() => {
             toast("🎉 Settlement recorded successfully!", "success")
-            queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-            queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
+            tripInvalidation.invalidateLocal(qc, [
+              ["balances", tripId],
+              ["settlements", tripId],
+              ["activity", tripId],
+              tripKeys.detail(tripId!),
+            ])
           }}
         />
       )}

@@ -7,6 +7,7 @@ import {
   restoreExpense,
 } from "./api"
 import { getSupabase } from "@/lib/supabase"
+import { tripInvalidation } from "@/lib/tripInvalidation"
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -32,8 +33,11 @@ export function useSaveExpense(tripId: string) {
   return useMutation({
     mutationFn: saveExpense,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) })
-      qc.invalidateQueries({ queryKey: ["balances", tripId] })
+      tripInvalidation.invalidateLocal(qc, [
+        expenseKeys.list(tripId),
+        ["balances", tripId],
+        ["activity", tripId],
+      ])
     },
   })
 }
@@ -42,7 +46,12 @@ export function useSoftDelete(tripId: string) {
   return useMutation({
     mutationFn: ({ id, req }: { id: string; req: string }) =>
       softDeleteExpense(id, req),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) }),
+    onSuccess: () => {
+      tripInvalidation.invalidateLocal(qc, [
+        expenseKeys.list(tripId),
+        ["balances", tripId],
+        ["activity", tripId],
+      ])
+    },
   })
 }
