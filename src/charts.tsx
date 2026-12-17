@@ -92,7 +92,6 @@ export function Donut({
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         className="-rotate-90 transform-gpu overflow-visible"
-        aria-hidden="true"
       >
         {/* Background track circle */}
         <circle
@@ -151,16 +150,20 @@ export function Donut({
       >
         <span
           className={`text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 truncate max-w-[85%] ${
-            shown ? "text-brand" : "text-ink-faint"
+            shown ? "text-blue-700 dark:text-blue-400" : "text-ink-soft"
           }`}
         >
           {shown ? shown.label : "Total"}
         </span>
-        <span className="tnum font-mono text-base sm:text-lg font-bold text-ink leading-tight tracking-tight mt-0.5">
+        <span
+          className={`tnum font-mono font-bold text-ink leading-tight tracking-tight mt-0.5 ${
+            size <= 112 ? "text-xs" : "text-base sm:text-lg"
+          }`}
+        >
           {formatMinor(shown ? shown.value : total, currency)}
         </span>
         {shown ? (
-          <span className="text-[10px] tnum font-semibold text-brand mt-0.5 flex items-center gap-0.5">
+          <span className="text-[10px] tnum font-semibold text-blue-700 dark:text-blue-400 mt-0.5 flex items-center gap-0.5">
             <span
               className="inline-block w-1.5 h-1.5 rounded-full"
               style={{ backgroundColor: shown.color }}
@@ -168,7 +171,7 @@ export function Donut({
             {shownPct}%
           </span>
         ) : (
-          <span className="text-[10px] tnum font-medium text-ink-faint mt-0.5">
+          <span className="text-[10px] tnum font-medium text-ink-soft mt-0.5">
             {data.filter((d) => d.value > 0).length}{" "}
             {data.filter((d) => d.value > 0).length === 1 ? "cat" : "cats"}
           </span>
@@ -246,7 +249,7 @@ export function DailyBars({
           className="absolute inset-x-2 border-t border-dashed border-brand/35 dark:border-brand/45 pointer-events-none z-0 flex items-center justify-end"
           style={{ bottom: `calc(${avgHeightPct}% * 0.72 + 28px)` }}
         >
-          <span className="bg-surface text-brand px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
+          <span className="bg-surface text-blue-700 dark:text-blue-400 px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
             avg {formatMinor(computedAvg, currency)}
           </span>
         </div>
@@ -332,10 +335,10 @@ export function DailyBars({
               <span
                 className={`text-[10px] font-semibold transition-colors mt-1 ${
                   isActive
-                    ? "text-brand font-bold"
+                    ? "text-blue-700 dark:text-blue-400 font-bold"
                     : isItemPeak
                       ? "text-ink font-bold"
-                      : "text-ink-faint"
+                      : "text-ink-soft"
                 }`}
               >
                 {d.label}

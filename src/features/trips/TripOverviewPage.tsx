@@ -1,9 +1,8 @@
-import { Link, useParams } from "react-router"
-import { useTrip, tripKeys } from "./hooks"
+import { Link, useOutletContext, useParams } from "react-router"
+import { useTrip } from "./hooks"
 import { useTripMembers } from "./useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
-import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
@@ -13,39 +12,36 @@ import { Donut, DailyBars } from "@/charts"
 import {
   Plus,
   ArrowRight,
-  TrendingUp,
-  Share2,
   UserPlus,
   HandCoins,
   CheckCircle2,
-  PieChart,
   ChevronRight,
+  Scale,
 } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { useAuth } from "@/lib/auth"
 import { useState } from "react"
-import { SettlementDialog } from "@/features/balances/SettlementDialog"
-import { ShareSummaryModal } from "@/features/balances/ShareSummaryModal"
-import { InviteTravelerModal } from "./InviteTravelerModal"
-import { useQueryClient } from "@tanstack/react-query"
+import type { TripLayoutOutletContext } from "@/layouts/TripLayout"
 
 export function TripOverviewPage() {
   const { tripId } = useParams()
   const { user } = useAuth()
-  const qc = useQueryClient()
+  const outletContext = useOutletContext<TripLayoutOutletContext | null>()
   const { data: trip, isLoading } = useTrip(tripId!)
   const { data: membersData, isError: membersError } = useTripMembers(tripId ?? "")
-  const { data: expensesData, isError: expensesError, isLoading: expensesLoading, refetch: refetchExpenses } = useExpenses(tripId!)
-  const { data: balancesData, isLoading: balancesLoading, isError: balancesError, isFetching: balancesFetching, refetch: refetchBalances } = useBalances(tripId!)
-  const supabase = getSupabase()
+  const {
+    data: expensesData,
+    isError: expensesError,
+    isLoading: expensesLoading,
+    refetch: refetchExpenses,
+  } = useExpenses(tripId!)
+  const {
+    data: balancesData,
+    isLoading: balancesLoading,
+    isError: balancesError,
+    refetch: refetchBalances,
+  } = useBalances(tripId!)
 
-  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false)
-  const [settleTransfer, setSettleTransfer] = useState<{
-    fromId: string
-    toId: string
-    amount: number
-  } | null>(null)
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
 
   if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
@@ -57,8 +53,6 @@ export function TripOverviewPage() {
     )
 
   const t = trip as any
-  const isArchived = t.status === "archived"
-  const isSettled = t.status === "settled"
   const baseCurrency = t.base_currency ?? "INR"
 
   const memberList = (membersData as any[]) ?? []
@@ -67,7 +61,7 @@ export function TripOverviewPage() {
     memberList.map((m: any) => [
       String(m.user_id ?? m.id),
       String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
-    ])
+    ]),
   )
 
   const expenseList = (expensesData as any[]) ?? []
@@ -75,7 +69,7 @@ export function TripOverviewPage() {
   const expenseCount = activeExpenses.length
   const totalMinor = activeExpenses.reduce(
     (s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0),
-    0
+    0,
   )
   const avgMinor = memberCount > 0 ? Math.round(totalMinor / memberCount) : 0
   const recentExpenses = activeExpenses.slice(0, 5)
@@ -84,7 +78,7 @@ export function TripOverviewPage() {
     string,
     { paid: number; owed: number; sent: number; received: number; net: number }
   > = {}
-  let netBalances: Record<string, number> = {}
+  const netBalances: Record<string, number> = {}
 
   if (balancesData && (balancesData as any[]).length > 0) {
     const list = balancesData as any[]
@@ -100,7 +94,12 @@ export function TripOverviewPage() {
     }
   }
 
-  const balancesComplete = !!balancesData && !!membersData && !membersError && !balancesError && memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id])
+  const balancesComplete =
+    !!balancesData &&
+    !!membersData &&
+    !membersError &&
+    !balancesError &&
+    memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id])
   const simplifiedTransfers = balancesComplete ? simplifyDebts(netBalances) : []
 
   // Personal standing of current user
@@ -127,118 +126,63 @@ export function TripOverviewPage() {
     value: c.totalMinor,
     color:
       c.category === "food"
-        ? "#007aff"
+        ? "#10b981"
         : c.category === "transport"
-        ? "#f59e0b"
-        : c.category === "accommodation"
-        ? "#8b5cf6"
-        : c.category === "tickets"
-        ? "#ec4899"
-        : c.category === "shopping"
-        ? "#34c759"
-        : "#8e8e93",
+          ? "#f59e0b"
+          : c.category === "accommodation"
+            ? "#2563eb"
+            : c.category === "tickets"
+              ? "#ec4899"
+              : c.category === "shopping"
+                ? "#8b5cf6"
+                : "#8e8e93",
   }))
 
-  const summaryCardOptions = {
-    tripName: t.name ?? "Trip",
-    currency: baseCurrency,
-    totalMinor,
-    expenseCount,
-    memberCount,
-    destination: t.destination,
-    dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : undefined,
-    transfers: simplifiedTransfers.map((tr) => ({
-      fromName: memberMap.get(tr.fromId) ?? "Member",
-      toName: memberMap.get(tr.toId) ?? "Member",
-      amountMinor: tr.amount,
-    })),
-    categories: groupCategorySummary.categories.map((c) => ({
-      label: c.label,
-      emoji: c.emoji,
-      totalMinor: c.totalMinor,
-      percentage: c.percentage,
-    })),
-  }
-
   return (
-    <div className="space-y-6">
-      {!supabase && <p role="status" className="rounded-xl border border-hair bg-canvas p-3 text-sm">Read-only sample</p>}
-      {expensesError && <p role="alert">Expenses could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
-      {/* Top Header Card */}
-      <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
-                  t.status === "active"
-                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "border border-hair bg-canvas text-ink-soft"
-                }`}
-              >
-                {t.status}
-              </span>
-              <span className="text-xs font-mono font-semibold text-ink-soft">
-                {baseCurrency}
-              </span>
-            </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words">
-              {t.name}
-            </h1>
-            {t.destination && (
-              <p className="mt-1 text-sm text-ink-soft break-words">
-                📍 {t.destination} {t.start_date ? `· ${t.start_date} → ${t.end_date}` : ""}
-              </p>
-            )}
-          </div>
+    <div className="space-y-3.5 sm:space-y-5">
+      {expensesError && (
+        <p role="alert" className="rounded-xl border border-hair bg-surface p-3 text-sm text-ink">
+          Expenses could not be loaded.{" "}
+          <button
+            type="button"
+            className="underline font-semibold cursor-pointer"
+            onClick={() => refetchExpenses()}
+          >
+            Retry
+          </button>
+        </p>
+      )}
 
-          {!!supabase && t.status === "active" && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {!isSettled && (
-                <Link
-                  to={`/trips/${tripId}/expenses/new`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
-                  aria-label="Add new expense"
-                >
-                  <Plus size={16} /> Add expense
-                </Link>
-              )}
+      {(balancesLoading || !balancesComplete) && (
+        <div
+          role={balancesError ? "alert" : "status"}
+          className="rounded-xl border border-hair bg-surface p-3.5 text-sm text-ink-soft"
+        >
+          {balancesLoading ? (
+            "Loading your balance…"
+          ) : (
+            <>
+              Current balance unavailable.{" "}
               <button
                 type="button"
-                onClick={() => setIsInviteModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
-                aria-label="Invite traveler"
+                className="underline font-semibold text-ink cursor-pointer"
+                onClick={() => refetchBalances()}
               >
-                <UserPlus size={15} className="text-brand" /> Invite
+                Retry
               </button>
-              <button
-                type="button"
-                onClick={() => setIsShareModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
-                aria-label="Share trip summary"
-              >
-                <Share2 size={15} className="text-brand" /> Share
-              </button>
-            </div>
+            </>
           )}
         </div>
+      )}
 
-        {isArchived && (
-          <p
-            role="alert"
-            className="mt-4 rounded-xl border border-hair bg-canvas px-4 py-2.5 text-sm font-medium text-ink-soft"
-          >
-            Archived trip — read-only mode.
-          </p>
-        )}
-      </div>
-
-      {(balancesLoading || !balancesComplete) && <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">{balancesLoading ? "Loading your balance…" : <>Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button></>}</div>}
-      {/* Personal Standing Hero Card */}
+      {/* Personal Balance Hero Card */}
       {currentUserRow && balancesComplete && (
-        <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-all">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+        <section
+          aria-labelledby="personal-balance-heading"
+          className="rounded-2xl border border-hair bg-surface p-4 sm:p-5 shadow-2xs transition-all"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <UserAvatar
                 id={currentUserId!}
                 name={user?.name ?? (currentUserId ? memberMap.get(currentUserId) : undefined) ?? "You"}
@@ -246,31 +190,34 @@ export function TripOverviewPage() {
                 size="lg"
               />
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft flex items-center gap-1.5 truncate">
+                <h2
+                  id="personal-balance-heading"
+                  className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft flex items-center gap-1.5"
+                >
                   {isUserOwed ? (
                     <>
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                      Personal Balance · You are owed
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Personal Balance · You are owed</span>
                     </>
                   ) : isUserOwing ? (
                     <>
-                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                      Personal Balance · You owe
+                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Personal Balance · You owe</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
-                      Personal Balance · You're all settled
+                      <CheckCircle2 size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Personal Balance · You&apos;re all settled</span>
                     </>
                   )}
-                </p>
+                </h2>
                 <p
                   className={`mt-0.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight tnum truncate ${
                     isUserOwed
-                      ? "text-emerald-600 dark:text-emerald-400"
+                      ? "text-emerald-700 dark:text-emerald-400"
                       : isUserOwing
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-ink"
+                        ? "text-rose-700 dark:text-rose-400"
+                        : "text-ink"
                   }`}
                 >
                   {formatMinor(Math.abs(currentUserNetMinor), baseCurrency)}
@@ -278,78 +225,58 @@ export function TripOverviewPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                to={`/trips/${tripId}/balances`}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs"
-                aria-label="View balances"
-              >
-                Balances matrix →
-              </Link>
-            </div>
+            <Link
+              to={`/trips/${tripId}/balances`}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand active:scale-[0.98] transition-all shadow-2xs"
+            >
+              Balances matrix <span aria-hidden="true">→</span>
+            </Link>
           </div>
-        </div>
+        </section>
       )}
 
-      {!expensesError && !expensesLoading && <>
-      {/* Top Stat Cards Hierarchy */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-        {/* Total Spending */}
-        <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs sm:col-span-2 lg:col-span-5 min-w-0">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+      {/* Compact 2x2 KPI Strip on Mobile, 4-Column on Desktop */}
+      {!expensesError && !expensesLoading && (
+        <section aria-label="Trip key metrics" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <article className="rounded-2xl border border-hair bg-surface p-3.5 sm:p-4 shadow-2xs min-w-0">
+            <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
               Total Spending
+            </h3>
+            <p className="mt-1 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
+              {formatMinor(totalMinor, baseCurrency)}
             </p>
-            <span className="rounded-md bg-canvas border border-hair px-2 py-0.5 text-[10px] font-mono font-semibold text-ink">
-              {baseCurrency}
-            </span>
-          </div>
-          <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(totalMinor, baseCurrency)}
-          </p>
-          <p className="mt-1 text-xs text-ink-soft truncate">
-            {`Across ${expenseCount} recorded ${expenseCount === 1 ? "transaction" : "transactions"}`}
-          </p>
-        </div>
+          </article>
 
-        {/* Avg / Person */}
-        <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-3 min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-            Avg / Person
-          </p>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(avgMinor, baseCurrency)}
-          </p>
-          <p className="mt-1 text-[11px] text-ink-faint">
-            For {memberCount} members
-          </p>
-        </div>
+          <article className="rounded-2xl border border-hair bg-surface p-3.5 sm:p-4 shadow-2xs min-w-0">
+            <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              Avg / Person
+            </h3>
+            <p className="mt-1 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
+              {formatMinor(avgMinor, baseCurrency)}
+            </p>
+          </article>
 
-        {/* Expenses Count */}
-        <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-2 min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-            Expenses
-          </p>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
-            {expenseCount}
-          </p>
-          <p className="mt-1 text-[11px] text-ink-faint">Total entries</p>
-        </div>
+          <article className="rounded-2xl border border-hair bg-surface p-3.5 sm:p-4 shadow-2xs min-w-0">
+            <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              Expenses
+            </h3>
+            <p className="mt-1 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
+              {expenseCount}
+            </p>
+          </article>
 
-        {/* Trip Members */}
-        <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-2 min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-            Members
-          </p>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
-            {memberCount}
-          </p>
-          <p className="mt-1 text-[11px] text-ink-faint">Active in group</p>
-        </div>
-      </div>
+          <article className="rounded-2xl border border-hair bg-surface p-3.5 sm:p-4 shadow-2xs min-w-0">
+            <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              Members
+            </h3>
+            <p className="mt-1 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
+              {memberCount}
+            </p>
+          </article>
+        </section>
+      )}
 
-      </>}
-      {/* Zero-Expense State or Main Content */}
+      {/* Zero-Expense Onboarding or Visible Spending Breakdown + Summaries */}
       {!expensesError && !expensesLoading && (expenseCount === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-6 sm:p-8 shadow-2xs text-center space-y-6">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-2xl border border-brand/20">
@@ -377,10 +304,10 @@ export function TripOverviewPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setIsInviteModalOpen(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1 cursor-pointer"
+                onClick={() => outletContext?.openInviteModal()}
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg cursor-pointer"
               >
-                <UserPlus size={13} /> Invite travelers →
+                <UserPlus size={13} aria-hidden="true" /> Invite travelers →
               </button>
             </div>
 
@@ -396,10 +323,10 @@ export function TripOverviewPage() {
               </p>
               <Link
                 to={`/trips/${tripId}/expenses/new`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
                 aria-label="Add first expense"
               >
-                <Plus size={13} /> Add first expense →
+                <Plus size={13} aria-hidden="true" /> Add first expense →
               </Link>
             </div>
 
@@ -415,45 +342,101 @@ export function TripOverviewPage() {
               </p>
               <Link
                 to={`/trips/${tripId}/balances`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg"
                 aria-label="Explore Balances"
               >
-                <HandCoins size={13} /> Explore Balances →
+                <HandCoins size={13} aria-hidden="true" /> Explore Balances →
               </Link>
             </div>
           </div>
         </div>
       ) : (
         <>
-          <details><summary className="cursor-pointer font-semibold text-ink">Spending breakdown</summary>
-          {/* Spending Trajectory & Category Donut Row */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Daily Trajectory Widget (7 cols on lg) */}
-            <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs lg:col-span-7 space-y-4 min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <TrendingUp size={18} className="text-brand shrink-0" />
-                    Spending Trajectory
-                  </h2>
-                  <p className="text-xs text-ink-soft">
-                    Day-by-day burn rate across {dayTimeline.length} travel days
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  {peakDay && (
-                    <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-ink-soft border border-hair">
-                      Peak: Day {peakDay.dayNumber} ({formatMinor(peakDay.totalMinor, baseCurrency)})
-                    </span>
-                  )}
-                  <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-brand border border-hair">
-                    Avg: {formatMinor(avgDailySpend, baseCurrency)}/day
-                  </span>
+          {/* Visible Spending Breakdown Card (No <details> wrapper) */}
+          <section
+            aria-labelledby="spending-breakdown-heading"
+            className="rounded-2xl border border-hair bg-surface p-4 sm:p-5 shadow-2xs space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="spending-breakdown-heading" className="text-sm sm:text-base font-bold tracking-tight text-ink">
+                Spending Breakdown
+              </h2>
+              <Link
+                to={`/trips/${tripId}/balances`}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 -mr-2 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand shrink-0"
+                aria-label="Detailed breakdown"
+              >
+                Details <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-center">
+              {/* Spending by Category: Donut + Legend */}
+              <div className="md:col-span-6 space-y-2 min-w-0">
+                <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
+                  Spending by Category
+                </h3>
+                <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
+                  <Donut
+                    data={donutSegments}
+                    currency={baseCurrency}
+                    size={96}
+                    stroke={12}
+                    activeCategory={hoveredCategory}
+                    onHoverCategory={setHoveredCategory}
+                  />
+                  <div className="flex-1 min-w-[130px] space-y-1.5 text-xs">
+                    {activeCategories.map((c, idx) => {
+                      const isHovered = hoveredCategory === c.label
+                      const dotColor = donutSegments[idx]?.color ?? "#8e8e93"
+                      return (
+                        <div
+                          key={c.category}
+                          onMouseEnter={() => setHoveredCategory(c.label)}
+                          onMouseLeave={() => setHoveredCategory(null)}
+                          className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 border transition-colors cursor-pointer min-w-0 ${
+                            isHovered
+                              ? "border-brand/40 bg-brand/10"
+                              : "border-transparent hover:bg-canvas/70"
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: dotColor }}
+                              aria-hidden="true"
+                            />
+                            <span className="text-ink truncate">{c.label}</span>
+                          </span>
+                          <span className="font-mono font-semibold text-ink-soft tnum shrink-0">
+                            {c.percentage.toFixed(0)}%
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
-              {/* SVG Daily Bars */}
-              <div className="pt-2">
+              {/* Spending Trajectory: Daily Bars */}
+              <div className="md:col-span-6 md:border-l md:border-hair/60 md:pl-5 space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <h3 className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-ink-soft">
+                    Spending Trajectory
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-ink-soft">
+                    {peakDay && (
+                      <span>
+                        Peak: D{peakDay.dayNumber} ({formatMinor(peakDay.totalMinor, baseCurrency)})
+                      </span>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span className="text-blue-700 dark:text-blue-400 font-semibold">
+                      Avg: {formatMinor(avgDailySpend, baseCurrency)}/d
+                    </span>
+                  </div>
+                </div>
+
                 <DailyBars
                   data={dayTimeline.map((d) => ({
                     label: `D${d.dayNumber}`,
@@ -463,326 +446,94 @@ export function TripOverviewPage() {
                   }))}
                   avgMinor={avgDailySpend}
                   currency={baseCurrency}
+                  height={92}
                 />
               </div>
             </div>
+          </section>
 
-            {/* Interactive Category Donut (5 cols on lg) */}
-            <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-5 space-y-4 min-w-0">
-              <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <PieChart size={18} className="text-brand shrink-0" />
-                    Spending by Category
-                  </h2>
-                  <p className="text-xs text-ink-soft">Where your group budget went</p>
+          {/* Compact Balances Summary Link & Recent Expenses */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Compact Balances Summary Link Card */}
+            <section
+              aria-labelledby="balances-summary-heading"
+              className="rounded-2xl border border-hair bg-surface p-4 sm:p-5 shadow-2xs lg:col-span-5 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <Scale size={18} aria-hidden="true" />
                 </div>
+                <div className="min-w-0">
+                  <h2 id="balances-summary-heading" className="text-sm sm:text-base font-semibold tracking-tight text-ink">
+                    Balances &amp; Settlements
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    {balancesLoading || !balancesComplete
+                      ? `View individual positions across ${memberCount} ${memberCount === 1 ? "member" : "members"}.`
+                      : simplifiedTransfers.length === 0
+                        ? `All ${memberCount} ${memberCount === 1 ? "member is" : "members are"} settled up.`
+                        : `${simplifiedTransfers.length} suggested ${simplifiedTransfers.length === 1 ? "payment" : "payments"} across ${memberCount} ${memberCount === 1 ? "member" : "members"}.`}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={`/trips/${tripId}/balances`}
+                className="inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-hair bg-canvas/50 px-3.5 text-xs font-semibold text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand transition-colors"
+              >
+                <span>Open member balances &amp; settlements</span>
+                <ArrowRight size={14} className="text-brand shrink-0" aria-hidden="true" />
+              </Link>
+            </section>
+
+            {/* Recent Expenses Card */}
+            <section
+              aria-labelledby="recent-expenses-heading"
+              className="rounded-2xl border border-hair bg-surface p-4 sm:p-5 shadow-2xs lg:col-span-7"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="recent-expenses-heading" className="text-sm sm:text-base font-semibold tracking-tight text-ink">
+                  Recent Expenses
+                </h2>
                 <Link
-                  to={`/trips/${tripId}/balances`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
-                  aria-label="Detailed breakdown"
+                  to={`/trips/${tripId}/expenses`}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 -mr-2 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  aria-label={`View all (${expenseCount})`}
                 >
-                  Details <ArrowRight size={13} />
+                  View all ({expenseCount}) <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
-
-              <div className="flex items-center justify-center py-2">
-                <Donut
-                  data={donutSegments}
-                  currency={baseCurrency}
-                  size={140}
-                  activeCategory={hoveredCategory}
-                  onHoverCategory={setHoveredCategory}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {activeCategories.map((c) => {
-                  const isHovered = hoveredCategory === c.label
-                  return (
-                    <div
-                      key={c.category}
-                      onMouseEnter={() => setHoveredCategory(c.label)}
-                      onMouseLeave={() => setHoveredCategory(null)}
-                      className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-all duration-150 cursor-pointer min-w-0 ${
-                        isHovered
-                          ? "border-brand/40 bg-brand/10 shadow-2xs"
-                          : "border-hair bg-canvas/40 hover:bg-canvas/80"
-                      }`}
-                    >
-                      <span className="font-semibold text-ink truncate flex items-center gap-1.5 min-w-0">
-                        <span>{c.emoji}</span>
-                        <span className="truncate">{c.label}</span>
-                      </span>
-                      <span className="font-mono font-bold text-ink-soft ml-1 tnum shrink-0">
-                        {c.percentage.toFixed(0)}%
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-
-          </details>
-          {/* 2-Column Section: Member Breakdown & Recent Activity */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left: Member Financial Spend Breakdown */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                  <div>
-                    <h2 className="text-base font-semibold tracking-tight text-ink">
-                      Member Breakdown ({memberCount})
-                    </h2>
-                    <p className="text-xs text-ink-soft">
-                      Financial spend, share, and net standing
-                    </p>
-                  </div>
-                  <Link
-                    to={`/trips/${tripId}/settings`}
-                    className="text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
-                    aria-label="Manage"
-                  >
-                    Manage
-                  </Link>
-                </div>
-
-                <ul className="mt-4 space-y-3">
-                  {memberList.map((m: any) => {
-                    const uid = m.user_id ?? m.id
-                    const isCurrent = uid === user?.id
-                    const r = balanceRows[uid] ?? { paid: 0, owed: 0, sent: 0, received: 0, net: 0 }
-                    const paidPct = totalMinor > 0 ? Math.min(100, Math.round((r.paid / totalMinor) * 100)) : 0
-                    const isPositive = r.net > 0
-                    const isNegative = r.net < 0
-
-                    return (
-                      <li
-                        key={uid}
-                        className="rounded-xl border border-hair bg-canvas/40 p-3.5 text-sm space-y-2.5"
+              {recentExpenses.length === 0 ? (
+                <p className="mt-3 text-sm text-ink-soft">No expenses added yet.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-hair">
+                  {recentExpenses.map((exp: any) => (
+                    <li key={exp.id} className="py-1.5 first:pt-0 last:pb-0">
+                      <Link
+                        to={`/trips/${tripId}/expenses/${exp.id}`}
+                        className="flex min-h-11 items-center justify-between gap-3 hover:bg-canvas/50 -mx-2 px-2 py-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand transition-colors"
+                        aria-label={exp.description}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <UserAvatar
-                              name={m.name}
-                              id={uid}
-                              isCurrentUser={isCurrent}
-                              size="md"
-                            />
-                            <div className="min-w-0">
-                              <p className="font-semibold text-xs text-ink truncate">
-                                {m.name}
-                                {isCurrent && (
-                                  <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
-                                    You
-                                  </span>
-                                )}
-                              </p>
-                              <p className="text-[10px] text-ink-faint capitalize">
-                                {m.role ?? "member"}
-                              </p>
-                            </div>
-                          </div>
-
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
-                              isPositive
-                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                : isNegative
-                                ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                                : "border-hair bg-canvas text-ink-soft"
-                            }`}
-                          >
-                            {isPositive
-                              ? `+${formatMinor(r.net, baseCurrency)}`
-                              : isNegative
-                              ? `-${formatMinor(Math.abs(r.net), baseCurrency)}`
-                              : !balancesComplete ? "Unavailable" : memberList.length === 1
-                              ? "Settled Up"
-                              : "Settled"}
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-ink truncate">{exp.description}</p>
+                          <p className="text-[11px] text-ink-soft truncate">
+                            {exp.category} · {exp.expense_date ?? exp.date}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 ml-3">
+                          <span className="font-mono text-xs font-bold text-ink tnum">
+                            {formatMinor(exp.amount_minor ?? exp.amount ?? 0, baseCurrency)}
                           </span>
+                          <ChevronRight size={14} className="text-ink-faint shrink-0" aria-hidden="true" />
                         </div>
-
-                        {/* Spend Progress Bar */}
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap justify-between gap-1 text-[11px] text-ink-soft">
-                            <span className="truncate">
-                              Paid: <b className="font-mono text-ink tnum">{formatMinor(r.paid, baseCurrency)}</b> ({paidPct}%)
-                            </span>
-                            <span className="truncate">
-                              Share: <b className="font-mono text-ink tnum">{formatMinor(r.owed, baseCurrency)}</b>
-                            </span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas border border-hair">
-                            <div
-                              className="h-full bg-brand rounded-full transition-all"
-                              style={{ width: `${paidPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
-              </div>
-            </div>
-
-            {/* Right: Quick Simplified Settlements & Recent Transactions */}
-            <div className="space-y-6 lg:col-span-5">
-              {/* Quick Settlements Card */}
-              <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-hair pb-3">
-                  <div>
-                    <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                      <HandCoins size={17} className="text-brand" />
-                      Quick Settlements
-                    </h2>
-                    <p className="text-xs text-ink-soft">Minimum transfers to clear debts</p>
-                  </div>
-                  <Link
-                    to={`/trips/${tripId}/balances`}
-                    className="text-xs font-semibold text-brand hover:underline"
-                    aria-label="All"
-                  >
-                    All
-                  </Link>
-                </div>
-
-                {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
-                  <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                      🎉 Group is 100% settled up!
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="mt-4 space-y-2.5">
-                    {simplifiedTransfers.slice(0, 3).map((tr, idx) => {
-                      const fromName = memberMap.get(tr.fromId) ?? "Member"
-                      const toName = memberMap.get(tr.toId) ?? "Member"
-
-                      return (
-                        <li
-                          key={idx}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-hair bg-canvas/40 p-3 text-xs shadow-2xs transition-colors hover:bg-canvas/70"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-medium text-ink truncate">
-                              <span className="font-bold text-ink">{fromName}</span>{" "}
-                              <span className="text-ink-soft">pays</span>{" "}
-                              <span className="font-bold text-ink">{toName}</span>
-                            </p>
-                            <p className="mt-0.5 font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(tr.amount, baseCurrency)}
-                            </p>
-                          </div>
-                          {!!supabase && t.status === "active" && !balancesFetching && !balancesError && (user?.id === tr.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user?.id)?.role === "owner") && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSettleTransfer({
-                                  fromId: tr.fromId,
-                                  toId: tr.toId,
-                                  amount: tr.amount,
-                                })
-                              }
-                              className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-2xs hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
-                            >
-                              Record payment
-                            </button>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </div>
-
-              {/* Recent Expenses Card */}
-              <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold tracking-tight text-ink">Recent Expenses</h2>
-                  <Link
-                    to={`/trips/${tripId}/expenses`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
-                    aria-label={`View all (${expenseCount})`}
-                  >
-                    View all ({expenseCount}) <ArrowRight size={14} />
-                  </Link>
-                </div>
-                {recentExpenses.length === 0 ? (
-                  <p className="mt-4 text-sm text-ink-soft">No expenses added yet.</p>
-                ) : (
-                  <ul className="mt-4 divide-y divide-hair">
-                    {recentExpenses.map((exp: any) => (
-                      <li key={exp.id} className="py-2.5 first:pt-0 last:pb-0">
-                        <Link
-                          to={`/trips/${tripId}/expenses/${exp.id}`}
-                          className="flex items-center justify-between gap-3 hover:bg-canvas/50 -mx-2 px-2 py-1.5 rounded-xl transition-colors"
-                          aria-label={exp.description}
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-ink truncate">{exp.description}</p>
-                            <p className="text-[10px] text-ink-soft truncate">
-                              {exp.category} · {exp.expense_date ?? exp.date}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0 ml-3">
-                            <span className="font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(exp.amount_minor ?? exp.amount ?? 0, baseCurrency)}
-                            </span>
-                            <ChevronRight size={14} className="text-ink-faint shrink-0" />
-                          </div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+              )}
+            </section>
           </div>
         </>
       ))}
-
-      {/* Settlement Dialog */}
-      {settleTransfer && !!supabase && (
-        <SettlementDialog
-          open
-          onClose={() => {
-            setSettleTransfer(null)
-          }}
-          tripId={tripId!}
-          actorId={user?.id}
-          balanceAvailable={!!user?.id && (user.id === settleTransfer.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user.id)?.role === "owner") && t.status === "active" && !balancesFetching && !balancesError && simplifiedTransfers.some(tr => tr.fromId === settleTransfer.fromId && tr.toId === settleTransfer.toId && tr.amount === settleTransfer.amount)}
-          fromId={settleTransfer.fromId}
-          toId={settleTransfer.toId}
-          fromName={memberMap.get(settleTransfer?.fromId ?? simplifiedTransfers[0]?.fromId ?? memberList[0]?.id)}
-          toName={memberMap.get(settleTransfer?.toId ?? simplifiedTransfers[0]?.toId ?? memberList[1]?.id ?? memberList[0]?.id)}
-          outstandingMinor={settleTransfer.amount}
-          currency={baseCurrency}
-          onSuccess={() => {
-            qc.invalidateQueries({ queryKey: ["balances", tripId] })
-            qc.invalidateQueries({ queryKey: ["expenses", tripId] })
-            qc.invalidateQueries({ queryKey: ["settlements", tripId] })
-            qc.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
-          }}
-        />
-      )}
-
-      {/* Invite Traveler Modal */}
-      <InviteTravelerModal
-        open={isInviteModalOpen}
-        onClose={() => setIsInviteModalOpen(false)}
-        tripId={tripId!}
-        tripName={t.name ?? "Trip"}
-      />
-
-      {/* Share Trip Summary Modal */}
-      <ShareSummaryModal
-        open={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
-        opts={summaryCardOptions}
-      />
     </div>
   )
 }
