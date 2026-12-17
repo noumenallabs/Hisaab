@@ -14,6 +14,7 @@ import { allocateEqual, allocatePercent, allocateShares } from "./money"
 import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
 import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
@@ -493,7 +494,14 @@ export function ExpenseFormPage() {
   </div>
   if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
-  if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
+  if (expenseId && existingError && !existing) {
+    return (
+      <ErrorState
+        message="Could not load this expense."
+        onRetry={() => refetchExisting()}
+      />
+    )
+  }
 
   const perPersonAmount = selectedIds.length > 0 ? Math.round(amountMinor / selectedIds.length) : 0
 

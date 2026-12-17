@@ -5,6 +5,7 @@ import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
 import { downloadExpensesCsv } from "./csvExport"
 import { useMemo, useState, useEffect } from "react"
@@ -76,7 +77,14 @@ export function ExpensesPage() {
   }, [filtered, sortBy])
 
   if (q.isLoading) return <Skeleton className="h-40" />
-  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
+  if (q.isError && !q.data) {
+    return (
+      <ErrorState
+        message="Could not load expenses."
+        onRetry={() => q.refetch()}
+      />
+    )
+  }
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
   const canAdd = !!supabase && !isArchived && !isSettled
@@ -95,6 +103,13 @@ export function ExpensesPage() {
 
   return (
     <div className="space-y-5">
+      {q.isError && q.data && (
+        <ErrorState
+          variant="inline"
+          message="Expenses could not be refreshed."
+          onRetry={() => q.refetch()}
+        />
+      )}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
