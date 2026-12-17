@@ -130,7 +130,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                   {inv.code}
                   {inv.is_active ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                      <Check size={12} /> Active
+                      <Check size={14} /> Active
                     </span>
                   ) : (
                     <span className="rounded-full bg-hair px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft">
@@ -139,7 +139,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                   )}
                 </p>
                 <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft">
-                  <Clock size={12} /> expires {new Date(inv.expires_at).toLocaleString()} · used {inv.use_count}
+                  <Clock size={14} /> expires {new Date(inv.expires_at).toLocaleString()} · used {inv.use_count}
                   {inv.max_uses ? `/${inv.max_uses}` : ""} {inv.revoked_at ? `· revoked ${new Date(inv.revoked_at).toLocaleString()}` : ""}
                 </p>
               </div>
@@ -149,7 +149,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                   className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
                   aria-label={`Copy code ${inv.code}`}
                 >
-                  <Copy size={13} /> {copied === inv.code ? "Copied" : "Copy"}
+                  <Copy size={14} /> {copied === inv.code ? "Copied" : "Copy"}
                 </button>
                 <button
                   onClick={() => copy(`${window.location.origin}/join/${inv.code}`)}
@@ -164,7 +164,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                     disabled={revoke.isPending}
                     className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
                   >
-                    <Ban size={13} /> Revoke
+                    <Ban size={14} /> Revoke
                   </button>
                 )}
               </div>

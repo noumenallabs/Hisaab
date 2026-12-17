@@ -166,7 +166,7 @@ export function ShareSummaryModal({
             className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close dialog"
           >
-            <X size={18} />
+            <X size={16} strokeWidth={1.8} />
           </button>
         </div>
 
@@ -203,8 +203,8 @@ export function ShareSummaryModal({
             disabled={sharing}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
-            <Share2 size={16} />
-            {sharing ? "Preparing Image…" : "📸 Share / Save Image Card"}
+            <Share2 size={16} strokeWidth={1.8} />
+            {sharing ? "Preparing Image…" : "Share / Save Image Card"}
           </button>
 
           {/* 2 Sub-actions: Copy Text & WhatsApp */}

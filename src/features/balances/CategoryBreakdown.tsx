@@ -3,9 +3,9 @@ import { formatMinor } from "@/lib/currency"
 import {
   computeCategoryBreakdown,
   computeGroupCategorySummary,
-  type ExpenseCategory,
 } from "./categoryMath"
 import { PieChart, ChevronDown, User, Users } from "lucide-react"
+import { CategoryIcon } from "@/components/CategoryIcon"
 
 export function CategoryBreakdown({
   expenses,
@@ -43,7 +43,7 @@ export function CategoryBreakdown({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <PieChart size={18} />
+            <PieChart size={16} strokeWidth={1.8} />
           </div>
           <div>
             <h2 id="category-breakdown-heading" className="text-sm font-bold uppercase tracking-wider text-ink">
@@ -59,19 +59,24 @@ export function CategoryBreakdown({
 
         <div className="flex items-center gap-2">
           {/* Member Picker */}
-          <select
-            value={selectedMemberId}
-            onChange={(e) => setSelectedMemberId(e.target.value)}
-            className="min-h-9 rounded-xl border border-hair bg-surface px-3 py-1 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
-            aria-label="Filter category breakdown by member"
-          >
-            <option value="group">👥 Entire Group</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                👤 {m.name} {m.id === currentUserId ? "(You)" : ""}
-              </option>
-            ))}
-          </select>
+          <div className="relative flex items-center">
+            <span className="pointer-events-none absolute left-2.5 text-ink-soft" aria-hidden="true">
+              {isGroup ? <Users size={14} strokeWidth={1.8} /> : <User size={14} strokeWidth={1.8} />}
+            </span>
+            <select
+              value={selectedMemberId}
+              onChange={(e) => setSelectedMemberId(e.target.value)}
+              className="min-h-9 rounded-xl border border-hair bg-surface pl-8 pr-3 py-1 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
+              aria-label="Filter category breakdown by member"
+            >
+              <option value="group">Entire Group</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} {m.id === currentUserId ? "(You)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <button
             type="button"
@@ -110,7 +115,7 @@ export function CategoryBreakdown({
                     <div
                       key={c.category}
                       className={`${c.color} transition-all`}
-                      style={{ width: `${c.percentage}%` }}
+                      style={{ width: `${c.percentage}%`, backgroundColor: c.hex }}
                       title={`${c.label}: ${c.percentage.toFixed(1)}%`}
                     />
                   ))}
@@ -135,11 +140,17 @@ export function CategoryBreakdown({
                     key={c.category}
                     className="rounded-xl border border-hair bg-canvas/30 p-3 text-xs"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-ink">
-                        {c.emoji} {c.label}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                          aria-hidden="true"
+                        />
+                        <CategoryIcon category={c.category} size={14} className="text-ink-soft shrink-0" />
+                        <span className="truncate">{c.label}</span>
                       </span>
-                      <span className="font-bold text-brand font-mono tnum">
+                      <span className="font-bold text-brand font-mono tnum shrink-0">
                         {c.percentage.toFixed(0)}%
                       </span>
                     </div>
@@ -164,9 +175,15 @@ export function CategoryBreakdown({
                       key={c.category}
                       className="rounded-xl border border-hair bg-canvas/30 p-3.5 text-xs"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-ink">
-                          {c.emoji} {c.label}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: c.hex }}
+                            aria-hidden="true"
+                          />
+                          <CategoryIcon category={c.category} size={14} className="text-ink-soft shrink-0" />
+                          <span className="truncate">{c.label}</span>
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold font-mono tnum ${

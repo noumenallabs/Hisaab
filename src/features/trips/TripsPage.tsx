@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import { ArrowRight, Plus, Users } from "lucide-react"
+import { ArrowRight, Plus, Users, MapPin } from "lucide-react"
 import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
@@ -37,13 +37,13 @@ export function TripsPage() {
               to="/join"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
             >
-              <Users size={17} /> Join trip
+              <Users size={16} strokeWidth={1.8} /> Join trip
             </Link>
             <Link
               to="/trips/new"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
             >
-              <Plus size={17} /> New trip
+              <Plus size={16} strokeWidth={1.8} /> New trip
             </Link>
           </div>
         </div>
@@ -89,15 +89,17 @@ export function TripsPage() {
                     {t.status}
                   </span>
                   <ArrowRight
-                    size={18}
+                    size={16}
+                    strokeWidth={1.8}
                     className="text-ink-faint transition-transform group-hover:translate-x-1 group-hover:text-brand"
                   />
                 </div>
                 <h2 className="relative mt-6 text-xl font-bold tracking-tight text-ink group-hover:text-brand transition-colors truncate">
                   {t.name}
                 </h2>
-                <p className="relative mt-1 text-xs text-ink-soft truncate">
-                  📍 {t.destination || "Flexible"} · {t.start_date ?? t.dates ?? "Dates TBD"}
+                <p className="relative mt-1 flex items-center gap-1 text-xs text-ink-soft truncate">
+                  <MapPin size={14} strokeWidth={1.8} className="text-ink-faint shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t.destination || "Flexible"} · {t.start_date ?? t.dates ?? "Dates TBD"}</span>
                 </p>
                 <div className="relative mt-6 grid grid-cols-3 gap-2 border-t border-hair pt-4 text-xs">
                   <span className="min-w-0">

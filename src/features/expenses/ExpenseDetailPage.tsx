@@ -13,9 +13,10 @@ import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, FileText, ZoomIn, X } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
-import { CATEGORY_META } from "@/features/balances/categoryMath"
+import { getCategoryMeta } from "@/lib/categories"
+import { CategoryIcon } from "@/components/CategoryIcon"
 
 export function ExpenseDetailPage() {
   const { tripId, expenseId } = useParams()
@@ -126,9 +127,20 @@ export function ExpenseDetailPage() {
       <div className="rounded-xl border border-hair bg-surface p-6 shadow-sm">
         <h2 className="text-xl font-bold">{exp.description}</h2>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-            {CATEGORY_META[exp.category as keyof typeof CATEGORY_META]?.emoji ?? "📦"} {exp.category}
-          </span>
+          {(() => {
+            const catMeta = getCategoryMeta(exp.category)
+            return (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: catMeta.hex }}
+                  aria-hidden="true"
+                />
+                <CategoryIcon category={catMeta.id} size={14} />
+                <span>{catMeta.label}</span>
+              </span>
+            )
+          })()}
           <span className="text-xs text-ink-soft">
             {exp.expense_date ? new Date(exp.expense_date).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—"}
           </span>
@@ -142,7 +154,8 @@ export function ExpenseDetailPage() {
             {signedUrl ? (
               exp.receipt_path.endsWith(".pdf") ? (
                 <a href={signedUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline">
-                  📄 View PDF Receipt (Opens new tab)
+                  <FileText size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <span>View PDF Receipt (Opens new tab)</span>
                 </a>
               ) : (
                 <div className="mt-2">
@@ -153,8 +166,9 @@ export function ExpenseDetailPage() {
                     aria-label="View full receipt"
                   >
                     <img src={signedUrl} alt={`Receipt for ${exp.description}`} className="max-h-56 rounded-lg object-contain transition-transform group-hover:scale-105" />
-                    <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-                      🔍 Tap to zoom
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                      <ZoomIn size={14} strokeWidth={1.8} aria-hidden="true" />
+                      <span>Tap to zoom</span>
                     </span>
                   </button>
                 </div>
@@ -262,7 +276,7 @@ export function ExpenseDetailPage() {
                   className="flex h-6 w-6 items-center justify-center rounded-md bg-canvas text-xs font-bold text-ink-soft hover:text-ink"
                   aria-label="Close lightbox"
                 >
-                  ✕
+                  <X size={14} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               </div>
             </div>

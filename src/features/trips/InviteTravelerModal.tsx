@@ -172,7 +172,7 @@ export function InviteTravelerModal({
               id="invite-modal-title"
               className="text-lg font-bold tracking-tight text-ink flex items-center gap-2"
             >
-              <Sparkles size={18} className="text-brand" /> Invite Travelers
+              <Sparkles size={16} className="text-brand" /> Invite Travelers
             </h2>
             <p className="text-xs text-ink-soft">
               Share the invite code or direct join link with your crew
@@ -184,7 +184,7 @@ export function InviteTravelerModal({
             className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close invite modal"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 

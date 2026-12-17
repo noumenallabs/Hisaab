@@ -101,7 +101,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       expect(screen.getByRole("region", { name: /Category spending distribution/i })).toBeInTheDocument()
       expect(screen.getByText("Total")).toBeInTheDocument()
       expect(screen.getByText("$0.00")).toBeInTheDocument()
-      expect(screen.getByText("0 cats")).toBeInTheDocument()
+      expect(screen.getByText("0 categories")).toBeInTheDocument()
       expect(container.textContent).not.toMatch(/\bNaN\b/)
       expect(container.textContent).not.toMatch(/undefined/)
     })
@@ -123,7 +123,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       )
       expect(screen.getByText("Total")).toBeInTheDocument()
       expect(screen.getByText("₹50.00")).toBeInTheDocument()
-      expect(screen.getByText("1 cat")).toBeInTheDocument()
+      expect(screen.getByText("1 category")).toBeInTheDocument()
       expect(container.textContent).not.toMatch(/\bNaN\b/)
 
       // SVG circle check
@@ -156,7 +156,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       )
       expect(screen.getByText("Total")).toBeInTheDocument()
       expect(screen.getByText("€0.00")).toBeInTheDocument()
-      expect(screen.getByText("0 cats")).toBeInTheDocument()
+      expect(screen.getByText("0 categories")).toBeInTheDocument()
       expect(container.textContent).not.toMatch(/\bNaN\b/)
       expect(container.textContent).not.toMatch(/Infinity/i)
     })
@@ -192,7 +192,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
 
       // Total ₹100.00
       expect(screen.getByText("₹100.00")).toBeInTheDocument()
-      expect(screen.getByText("3 cats")).toBeInTheDocument()
+      expect(screen.getByText("3 categories")).toBeInTheDocument()
 
       // Hover over Food slice
       const foodArc = screen.getByLabelText(/Food: ₹40\.00 \(40%\)/i)
@@ -230,7 +230,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       const { container } = render(<DailyBars days={days} currency="INR" />)
 
       // Peak day marker crown should be rendered
-      expect(screen.getByText("👑")).toBeInTheDocument()
+      expect(screen.getByTestId("daily-bars-peak-marker")).toBeInTheDocument()
       // Average daily spend reference line
       expect(screen.getByText(/avg ₹50\.00/i)).toBeInTheDocument()
 
@@ -239,7 +239,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       fireEvent.mouseEnter(d2Bar)
 
       // Tooltip should appear
-      expect(screen.getByText("👑 Peak Day")).toBeInTheDocument()
+      expect(screen.getByText("Peak Day")).toBeInTheDocument()
       expect(screen.getByText("₹100.00")).toBeInTheDocument()
 
       fireEvent.mouseLeave(d2Bar)
@@ -452,7 +452,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       const { container } = render(<Donut data={slices} currency="INR" />)
       expect(container.textContent).not.toMatch(/\bNaN\b/)
       expect(container.textContent).not.toMatch(/Infinity/i)
-      expect(screen.getByText("6 cats")).toBeInTheDocument()
+      expect(screen.getByText("6 categories")).toBeInTheDocument()
     })
 
     it("DailyBars: handles 30+ days of trajectory data with peak calculation", () => {
@@ -463,7 +463,7 @@ describe("Milestone 3 Challenger Empirical Stress Verifier", () => {
       }))
       const { container } = render(<DailyBars days={days} currency="INR" />)
       expect(container.textContent).not.toMatch(/\bNaN\b/)
-      expect(screen.getByText("👑")).toBeInTheDocument()
+      expect(screen.getByTestId("daily-bars-peak-marker")).toBeInTheDocument()
       expect(screen.getAllByRole("button").length).toBe(30)
     })
   })

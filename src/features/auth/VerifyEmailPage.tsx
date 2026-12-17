@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router"
-import { Mail, ArrowLeft } from "lucide-react"
+import { Mail, ArrowLeft, Check } from "lucide-react"
 import { getSupabase } from "@/lib/supabase"
 import { validateReturnTo } from "@/app/routes"
 import { AuthShell } from "@/components/navigation/AuthShell"
@@ -38,14 +38,17 @@ export function VerifyEmailPage() {
       showTabs={false}
     >
       <div className="py-4 text-center">
-        <Mail className="mx-auto text-brand" size={44} />
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand border border-brand/20">
+          <Mail size={20} strokeWidth={1.8} aria-hidden="true" />
+        </div>
         <p className="mt-4 text-xs leading-5 text-ink-soft">
           Didn’t receive the confirmation email? Check your spam folder or trigger a fresh email.
         </p>
         {error && <p role="alert" className="mt-3 text-owe">{error}</p>}
         {resent && (
-          <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-            ✓ Confirmation email resent!
+          <p role="status" className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <Check size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Confirmation email resent!</span>
           </p>
         )}
         <button

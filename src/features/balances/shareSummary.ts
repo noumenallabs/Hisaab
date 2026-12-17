@@ -19,21 +19,21 @@ export function generateTripShareText(opts: TripShareOptions): string {
   const { tripName, currency, totalMinor, expenseCount, transfers, tripUrl } = opts
   const formattedTotal = formatMinor(totalMinor, currency)
 
-  let text = `✈️ *${tripName}* — Settlement Summary\n`
-  text += `📊 Total Spent: ${formattedTotal} (${expenseCount} ${expenseCount === 1 ? "expense" : "expenses"})\n\n`
+  let text = `*${tripName}* - Settlement Summary\n`
+  text += `Total Spent: ${formattedTotal} (${expenseCount} ${expenseCount === 1 ? "expense" : "expenses"})\n\n`
 
   if (transfers.length === 0) {
-    text += `🎉 All balances are settled up! No transfers needed.\n\n`
+    text += `All balances are settled up! No transfers needed.\n\n`
   } else {
-    text += `💰 *Settlement Plan (Minimum Transfers):*\n`
+    text += `*Settlement Plan (Minimum Transfers):*\n`
     for (const t of transfers) {
       const amt = formatMinor(t.amountMinor, currency)
-      text += `👉 *${t.fromName}* pays *${t.toName}*: ${amt}\n`
+      text += `- *${t.fromName}* pays *${t.toName}*: ${amt}\n`
     }
     text += `\n`
   }
 
-  text += `🔗 View full ledger on Hissaab: ${tripUrl}`
+  text += `View full ledger on Hissaab: ${tripUrl}`
   return text
 }
 

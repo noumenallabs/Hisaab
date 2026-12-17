@@ -414,10 +414,10 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getByText(/6,000/)).toBeInTheDocument()
       expect(screen.getByText(/1,800/)).toBeInTheDocument()
 
-      // Category emojis
-      expect(screen.getByText("🏨")).toBeInTheDocument()
-      expect(screen.getByText("🍕")).toBeInTheDocument()
-      expect(screen.getByText("🚕")).toBeInTheDocument()
+      // Category labels rendered with canonical icons (no raw emojis)
+      expect(screen.getAllByText(/Stay/i).length).toBeGreaterThanOrEqual(1)
+      expect(screen.getAllByText(/Food/i).length).toBeGreaterThanOrEqual(1)
+      expect(screen.getAllByText(/Transport/i).length).toBeGreaterThanOrEqual(1)
     })
 
     it("filters expenses by text search query across description and notes", async () => {

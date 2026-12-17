@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react"
 import { useRouteError, isRouteErrorResponse, Link } from "react-router"
+import { AlertTriangle } from "lucide-react"
 
 type Props = { children: ReactNode }
 type State = { hasError: boolean; error: unknown }
@@ -51,7 +52,9 @@ export function RouteErrorBoundary() {
   return (
     <main className="grid min-h-[60vh] place-items-center bg-canvas p-6 text-center" role="alert">
       <div className="max-w-md rounded-2xl border border-hair bg-surface p-8 shadow-sm">
-        <span className="inline-block text-3xl mb-2">⚠️</span>
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+          <AlertTriangle size={20} strokeWidth={1.8} aria-hidden="true" />
+        </div>
         <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
         <p className="mt-2 text-sm text-ink-soft">{message}</p>
         <div className="mt-6 flex justify-center gap-3">

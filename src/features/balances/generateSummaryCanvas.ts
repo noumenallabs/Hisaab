@@ -8,7 +8,8 @@ export type SummaryTransfer = {
 
 export type SummaryCategory = {
   label: string
-  emoji: string
+  emoji?: string
+  hex?: string
   totalMinor: number
   percentage: number
 }
@@ -42,7 +43,7 @@ export function prepareSummaryCardData(opts: SummaryCardOptions) {
   }
 }
 
-const CATEGORY_COLORS = ["#6366F1", "#F59E0B", "#F97316", "#A855F7", "#EC4899", "#64748B"]
+const CATEGORY_COLORS = ["#4f46e5", "#f97316", "#f59e0b", "#9333ea", "#ec4899", "#64748b"]
 
 export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasElement {
   const data = prepareSummaryCardData(opts)
@@ -96,7 +97,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
   ctx.fillStyle = "#93C5FD"
   ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-  ctx.fillText("✨ HISSAAB STATEMENT", 80, y + 23)
+  ctx.fillText("HISSAAB STATEMENT", 80, y + 23)
 
   y += 75
 
@@ -110,8 +111,8 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
   // Destination / Dates Subtitle
   const subParts = []
-  if (opts.destination) subParts.push(`📍 ${opts.destination}`)
-  if (opts.dates) subParts.push(`🗓️ ${opts.dates}`)
+  if (opts.destination) subParts.push(opts.destination)
+  if (opts.dates) subParts.push(opts.dates)
   if (subParts.length > 0) {
     ctx.fillStyle = "#94A3B8"
     ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
@@ -159,7 +160,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   if (data.categories.length > 0) {
     ctx.fillStyle = "#E2E8F0"
     ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    ctx.fillText("📊 SPENDING BY CATEGORY", 60, y)
+    ctx.fillText("SPENDING BY CATEGORY", 60, y)
     y += 20
 
     // Multi-color distribution bar
@@ -173,7 +174,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
     data.categories.forEach((cat, idx) => {
       const segWidth = Math.max(4, (cat.percentage / 100) * barWidth)
-      ctx.fillStyle = CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+      ctx.fillStyle = cat.hex ?? CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
       ctx.fillRect(currentX, y, segWidth, barHeight)
       currentX += segWidth
     })
@@ -198,7 +199,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
       ctx.stroke()
 
       // Color indicator dot
-      ctx.fillStyle = CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+      ctx.fillStyle = cat.hex ?? CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
       ctx.beginPath()
       ctx.arc(px + 18, py + 21, 5, 0, Math.PI * 2)
       ctx.fill()
@@ -206,7 +207,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
       // Category Name
       ctx.fillStyle = "#F1F5F9"
       ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-      ctx.fillText(`${cat.emoji} ${cat.label}`, px + 32, py + 26)
+      ctx.fillText(cat.label, px + 32, py + 26)
 
       // Amount & Percentage
       const amtStr = `${formatMinor(cat.totalMinor, opts.currency)} (${cat.percentage.toFixed(0)}%)`
@@ -222,7 +223,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   // 6. Settlement Transfers Section
   ctx.fillStyle = "#E2E8F0"
   ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-  ctx.fillText("💰 SETTLEMENT PLAN (MINIMUM TRANSFERS)", 60, y)
+  ctx.fillText("SETTLEMENT PLAN (MINIMUM TRANSFERS)", 60, y)
   y += 22
 
   if (data.isSettled) {
@@ -236,7 +237,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
     ctx.fillStyle = "#6EE7B7"
     ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-    ctx.fillText("🎉 All Balances Settled Up!", 90, y + 48)
+    ctx.fillText("All Balances Settled Up!", 90, y + 48)
     y += 105
   } else {
     data.transfers.forEach((t) => {

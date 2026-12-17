@@ -5,7 +5,9 @@ import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
-import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
+import { Plus, Search, Download, Paperclip, Filter, ArrowRight, Receipt } from "lucide-react"
+import { CATEGORY_LIST, getCategoryMeta } from "@/lib/categories"
+import { CategoryIcon } from "@/components/CategoryIcon"
 import { downloadExpensesCsv } from "./csvExport"
 import { useMemo, useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth"
@@ -111,7 +113,7 @@ export function ExpensesPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all duration-150 ease-spring"
               aria-label="Export expenses as CSV"
             >
-              <Download size={15} className="text-brand" /> Export CSV
+              <Download size={16} strokeWidth={1.8} className="text-brand" /> Export CSV
             </button>
           )}
           {canAdd ? (
@@ -154,7 +156,7 @@ export function ExpensesPage() {
             }`}
             aria-label="Toggle filter controls"
           >
-            <Filter size={15} />
+            <Filter size={16} strokeWidth={1.8} />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
               <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
@@ -176,12 +178,11 @@ export function ExpensesPage() {
               className="rounded-lg border border-hair bg-surface px-2.5 py-1.5 font-medium outline-none focus:border-brand"
             >
               <option value="all">All categories</option>
-              <option value="food">🍕 Food</option>
-              <option value="transport">🚕 Transport</option>
-              <option value="accommodation">🏨 Accommodation</option>
-              <option value="tickets">🎟️ Tickets</option>
-              <option value="shopping">🛍️ Shopping</option>
-              <option value="other">📦 Other</option>
+              {CATEGORY_LIST.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -277,8 +278,8 @@ export function ExpensesPage() {
 
       {sorted.length === 0 && list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-hair bg-surface p-12 text-center shadow-2xs space-y-3" role="status">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft/60 text-2xl border border-brand/20">
-            💸
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand border border-brand/20">
+            <Receipt size={20} strokeWidth={1.8} aria-hidden="true" />
           </div>
           <div>
             <p className="text-base font-bold text-ink">No expenses recorded yet</p>
@@ -290,15 +291,15 @@ export function ExpensesPage() {
                 to={`/trips/${tripId}/expenses/new`}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
               >
-                <Plus size={16} /> Add first expense
+                <Plus size={16} strokeWidth={1.8} /> Add first expense
               </Link>
             </div>
           )}
         </div>
       ) : sorted.length === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-10 text-center shadow-2xs space-y-3" role="status">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-canvas text-xl border border-hair">
-            🔍
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-canvas text-ink-soft border border-hair">
+            <Search size={20} strokeWidth={1.8} aria-hidden="true" />
           </div>
           <div>
             <p className="text-base font-bold text-ink">No matching expenses</p>
@@ -329,14 +330,6 @@ export function ExpensesPage() {
               if (!groups.has(key)) groups.set(key, [])
               groups.get(key)!.push(e)
             }
-            const catIcons: Record<string, string> = {
-              food: "🍕",
-              transport: "🚕",
-              accommodation: "🏨",
-              tickets: "🎟️",
-              shopping: "🛍️",
-              other: "📦",
-            }
             return Array.from(groups.entries()).map(([date, items]) => (
               <div key={date} className="space-y-2">
                 <p className="px-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
@@ -348,6 +341,7 @@ export function ExpensesPage() {
                     const payerNames = payers.map((p: any) => memberMap.get(p.user_id ?? p.userId) ?? "Member").join(", ")
                     const splitCount = (e.expense_splits ?? e.splits ?? []).length
                     const isDel = !!e.deleted_at
+                    const catMeta = getCategoryMeta(e.category)
 
                     return (
                       <Link
@@ -359,8 +353,12 @@ export function ExpensesPage() {
                         }`}
                       >
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-lg border border-hair shadow-2xs">
-                            {catIcons[e.category] ?? "📦"}
+                          <span
+                            data-testid={`expense-category-icon-${catMeta.id}`}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas border border-hair shadow-2xs"
+                            style={{ color: catMeta.hex }}
+                          >
+                            <CategoryIcon category={e.category} size={16} />
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 min-w-0">
@@ -372,7 +370,7 @@ export function ExpensesPage() {
                               )}
                               {e.receipt_path && (
                                 <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-hair bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft" title="Receipt attached">
-                                  <Paperclip size={10} className="text-brand" /> Receipt
+                                  <Paperclip size={14} strokeWidth={1.8} className="text-brand" /> Receipt
                                 </span>
                               )}
                             </div>
@@ -387,7 +385,7 @@ export function ExpensesPage() {
                             {formatMinor(e.amount_minor ?? e.amount ?? 0, (trip as any)?.base_currency ?? "INR")}
                           </p>
                           <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
-                            View details <ArrowRight size={12} />
+                            View details <ArrowRight size={14} strokeWidth={1.8} />
                           </span>
                         </div>
                       </Link>

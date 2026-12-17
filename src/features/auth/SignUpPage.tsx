@@ -56,7 +56,7 @@ export function SignUpPage() {
           <div className="relative mt-1.5">
             <Mail
               className="absolute left-3.5 top-3.5 text-ink-faint"
-              size={17}
+              size={16}
             />
             <input
               {...register("email")}
@@ -73,7 +73,7 @@ export function SignUpPage() {
           <div className="relative mt-1.5">
             <LockKeyhole
               className="absolute left-3.5 top-3.5 text-ink-faint"
-              size={17}
+              size={16}
             />
             <input
               type="password"
@@ -107,7 +107,7 @@ export function SignUpPage() {
           disabled={isSubmitting}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
-          Create account <ArrowRight size={17} />
+          Create account <ArrowRight size={16} />
         </button>
         <button
           type="button"

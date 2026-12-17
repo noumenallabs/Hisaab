@@ -27,7 +27,7 @@ export function JoinTripPage() {
           to="/trips"
           className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-all"
         >
-          <ArrowLeft size={17} /> All trips
+          <ArrowLeft size={16} /> All trips
         </Link>
         <div className="mt-6 overflow-hidden rounded-2xl border border-hair bg-surface shadow-xs">
           <div className="border-b border-hair bg-canvas/40 p-7">
@@ -46,7 +46,7 @@ export function JoinTripPage() {
                 <div className="relative">
                   <KeyRound
                     className="absolute left-3 top-4 text-ink-faint"
-                    size={17}
+                    size={16}
                   />
                   <input
                     required
@@ -64,7 +64,7 @@ export function JoinTripPage() {
                 <p className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-xs font-medium text-owe">{err}</p>
               )}
               <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
-                Join trip <ArrowRight size={17} />
+                Join trip <ArrowRight size={16} />
               </button>
             </form>
             <div className="mt-7 rounded-xl bg-canvas/60 p-4 text-xs leading-5 text-ink-soft border border-hair/50">

@@ -1,30 +1,72 @@
 import { simplifyDebts } from "./balanceMath"
+import {
+  CATEGORY_ORDER,
+  CATEGORY_REGISTRY,
+  type CategoryDefinition,
+  type ExpenseCategory,
+} from "@/lib/categories"
 
-export type ExpenseCategory =
-  | "food"
-  | "transport"
-  | "accommodation"
-  | "tickets"
-  | "shopping"
-  | "other"
+export type { ExpenseCategory }
 
 export const CATEGORY_META: Record<
   ExpenseCategory,
-  { label: string; emoji: string; color: string }
+  {
+    label: string
+    shortLabel: string
+    color: string
+    hex: string
+    icon: CategoryDefinition["icon"]
+  }
 > = {
-  accommodation: { label: "Stay & Lodging", emoji: "🏨", color: "bg-indigo-500" },
-  transport: { label: "Transport & Fuel", emoji: "🚕", color: "bg-amber-500" },
-  food: { label: "Food & Dining", emoji: "🍕", color: "bg-orange-500" },
-  tickets: { label: "Tickets & Activities", emoji: "🎟️", color: "bg-purple-500" },
-  shopping: { label: "Shopping", emoji: "🛍️", color: "bg-pink-500" },
-  other: { label: "Other / Misc", emoji: "📦", color: "bg-slate-500" },
+  accommodation: {
+    label: CATEGORY_REGISTRY.accommodation.label,
+    shortLabel: CATEGORY_REGISTRY.accommodation.shortLabel,
+    color: CATEGORY_REGISTRY.accommodation.swatchClass,
+    hex: CATEGORY_REGISTRY.accommodation.hex,
+    icon: CATEGORY_REGISTRY.accommodation.icon,
+  },
+  transport: {
+    label: CATEGORY_REGISTRY.transport.label,
+    shortLabel: CATEGORY_REGISTRY.transport.shortLabel,
+    color: CATEGORY_REGISTRY.transport.swatchClass,
+    hex: CATEGORY_REGISTRY.transport.hex,
+    icon: CATEGORY_REGISTRY.transport.icon,
+  },
+  food: {
+    label: CATEGORY_REGISTRY.food.label,
+    shortLabel: CATEGORY_REGISTRY.food.shortLabel,
+    color: CATEGORY_REGISTRY.food.swatchClass,
+    hex: CATEGORY_REGISTRY.food.hex,
+    icon: CATEGORY_REGISTRY.food.icon,
+  },
+  tickets: {
+    label: CATEGORY_REGISTRY.tickets.label,
+    shortLabel: CATEGORY_REGISTRY.tickets.shortLabel,
+    color: CATEGORY_REGISTRY.tickets.swatchClass,
+    hex: CATEGORY_REGISTRY.tickets.hex,
+    icon: CATEGORY_REGISTRY.tickets.icon,
+  },
+  shopping: {
+    label: CATEGORY_REGISTRY.shopping.label,
+    shortLabel: CATEGORY_REGISTRY.shopping.shortLabel,
+    color: CATEGORY_REGISTRY.shopping.swatchClass,
+    hex: CATEGORY_REGISTRY.shopping.hex,
+    icon: CATEGORY_REGISTRY.shopping.icon,
+  },
+  other: {
+    label: CATEGORY_REGISTRY.other.label,
+    shortLabel: CATEGORY_REGISTRY.other.shortLabel,
+    color: CATEGORY_REGISTRY.other.swatchClass,
+    hex: CATEGORY_REGISTRY.other.hex,
+    icon: CATEGORY_REGISTRY.other.icon,
+  },
 }
 
 export type CategoryBreakdownItem = {
   category: ExpenseCategory
   label: string
-  emoji: string
   color: string
+  hex: string
   paidMinor: number
   shareMinor: number
   netMinor: number
@@ -34,8 +76,8 @@ export type CategoryBreakdownItem = {
 export type GroupCategorySummaryItem = {
   category: ExpenseCategory
   label: string
-  emoji: string
   color: string
+  hex: string
   totalMinor: number
   percentage: number
   expenseCount: number
@@ -46,14 +88,7 @@ export function computeCategoryBreakdown(
   userId: string
 ): CategoryBreakdownItem[] {
   const activeExpenses = (expenses ?? []).filter((e) => !e.deleted_at && !e.deleted)
-  const categories: ExpenseCategory[] = [
-    "accommodation",
-    "food",
-    "transport",
-    "tickets",
-    "shopping",
-    "other",
-  ]
+  const categories = CATEGORY_ORDER
 
   // Map sums
   const paidMap = new Map<ExpenseCategory, number>()
@@ -102,8 +137,8 @@ export function computeCategoryBreakdown(
     return {
       category: cat,
       label: meta.label,
-      emoji: meta.emoji,
       color: meta.color,
+      hex: meta.hex,
       paidMinor,
       shareMinor,
       netMinor,
@@ -117,14 +152,7 @@ export function computeGroupCategorySummary(expenses: any[]): {
   categories: GroupCategorySummaryItem[]
 } {
   const activeExpenses = (expenses ?? []).filter((e) => !e.deleted_at && !e.deleted)
-  const categories: ExpenseCategory[] = [
-    "accommodation",
-    "food",
-    "transport",
-    "tickets",
-    "shopping",
-    "other",
-  ]
+  const categories = CATEGORY_ORDER
 
   const totalMap = new Map<ExpenseCategory, number>()
   const countMap = new Map<ExpenseCategory, number>()
@@ -154,8 +182,8 @@ export function computeGroupCategorySummary(expenses: any[]): {
     return {
       category: cat,
       label: meta.label,
-      emoji: meta.emoji,
       color: meta.color,
+      hex: meta.hex,
       totalMinor,
       percentage,
       expenseCount,
