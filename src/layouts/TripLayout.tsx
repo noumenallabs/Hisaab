@@ -3,12 +3,15 @@ import { TripNavigation } from "@/components/navigation/TripNavigation"
 import { tripKeys, useTrip } from "@/features/trips/hooks"
 import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { getSupabase } from "@/lib/supabase"
-import { queryClient } from "@/lib/queryClient"
+import { tripInvalidation } from "@/lib/tripInvalidation"
+import { tripMembersKeys } from "@/features/trips/useMembers"
 import { useOnline } from "@/lib/network"
 
 export function TripLayout() {
   const { tripId } = useParams()
+  const qc = useQueryClient()
   const { data: trip, isError: tripError } = useTrip(tripId!)
   const [syncStatus, setSyncStatus] = useState<"connecting" | "live" | "unavailable">("connecting")
   const [moreOpen, setMoreOpen] = useState(false)
@@ -31,9 +34,10 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
+          tripInvalidation.invalidateFromRealtime(qc, [
+            ["expenses", tripId],
+            ["balances", tripId],
+          ])
         },
       )
       .on(
@@ -45,10 +49,11 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-          queryClient.invalidateQueries({ queryKey: tripKeys.all })
+          tripInvalidation.invalidateFromRealtime(qc, [
+            ["balances", tripId],
+            ["settlements", tripId],
+            tripKeys.detail(tripId),
+          ])
         },
       )
       .on(
@@ -60,32 +65,41 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
+          tripInvalidation.invalidateFromRealtime(qc, [["activity", tripId]])
         },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trips", filter: `id=eq.${tripId}` },
-        () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+        () => {
+          tripInvalidation.invalidateFromRealtime(qc, [
+            tripKeys.detail(tripId),
+            tripKeys.list(),
+          ])
+        },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trip_members", filter: `trip_id=eq.${tripId}` },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })
-          queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) })
+          tripInvalidation.invalidateFromRealtime(qc, [
+            tripMembersKeys.list(tripId),
+            tripKeys.detail(tripId),
+          ])
         },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trip_invites", filter: `trip_id=eq.${tripId}` },
-        () => queryClient.invalidateQueries({ queryKey: ["invites", tripId] }),
+        () => {
+          tripInvalidation.invalidateFromRealtime(qc, [["invites", tripId]])
+        },
       )
       .subscribe((status) => setSyncStatus(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "unavailable" : "connecting"))
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [tripId])
+  }, [tripId, qc])
   const bottomTabs = [
     { to: base, end: true, label: "Overview", Icon: Home },
     { to: `${base}/expenses`, label: "Expenses", Icon: Receipt },
