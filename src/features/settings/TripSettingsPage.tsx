@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
@@ -83,7 +84,7 @@ export function TripSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-bold">Trip settings</h2>
+      <SectionHeader title="Trip settings" />
       <div className="rounded-2xl border border-hair bg-surface p-6 shadow-2xs">
         <h3 className="font-bold text-base text-ink">{trip?.name ?? "Trip"}</h3>
         <p className="text-xs text-ink-soft mt-0.5 capitalize">

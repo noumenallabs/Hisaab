@@ -5,6 +5,8 @@ import { getSupabase } from "@/lib/supabase"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
@@ -211,7 +213,7 @@ export function BalancesPage() {
       {/* Top Header with Share Button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">Balances & Settlements</h1>
+          <h2 className="text-xl font-bold tracking-tight text-ink">Balances & Settlements</h2>
           <p className="text-xs text-ink-soft">
             Review each member's net position and settle debts with minimum transfers
           </p>
@@ -252,12 +254,10 @@ export function BalancesPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Net Position Summary Cards */}
         <div className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
-              Individual Positions ({members.length})
-            </h2>
-            <span className="text-xs text-ink-faint">All active expenses</span>
-          </div>
+          <SectionHeader
+            title={`Individual Positions (${members.length})`}
+            action={<span className="text-xs text-ink-faint">All active expenses</span>}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {members.map((m) => {
@@ -316,44 +316,56 @@ export function BalancesPage() {
                     </span>
                   </div>
 
-                  <p
-                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
-                      isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-ink"
-                    }`}
-                  >
-                    {formatMinor(v, baseCurrency)}
+                  <p className="mt-3">
+                    <CurrencyAmount
+                      minor={v}
+                      currency={baseCurrency}
+                      tone="inherit"
+                      settledZero
+                      className={`text-2xl font-bold tracking-tight ${
+                        isPositive
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : isNegative
+                          ? "text-rose-600 dark:text-rose-400"
+                          : ""
+                      }`}
+                    />
                   </p>
 
                   <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.paid, baseCurrency)}
-                      </span>
+                      <CurrencyAmount
+                        minor={r.paid}
+                        currency={baseCurrency}
+                        className="font-bold text-xs truncate block"
+                      />
                     </div>
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.owed, baseCurrency)}
-                      </span>
+                      <CurrencyAmount
+                        minor={r.owed}
+                        currency={baseCurrency}
+                        className="font-bold text-xs truncate block"
+                      />
                     </div>
                     {(r.sent > 0 || r.received > 0) && (
                       <>
                         <div className="min-w-0">
                           <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.sent, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={r.sent}
+                            currency={baseCurrency}
+                            className="font-bold text-xs truncate block"
+                          />
                         </div>
                         <div className="min-w-0">
                           <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.received, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={r.received}
+                            currency={baseCurrency}
+                            className="font-bold text-xs truncate block"
+                          />
                         </div>
                       </>
                     )}
@@ -368,60 +380,57 @@ export function BalancesPage() {
         <div className="space-y-4 lg:col-span-5">
           <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs sticky top-20">
             {/* Header Title + My Debts toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
-                  {settleViewMode === "total" ? "Suggested payments" : "Spending breakdown"}
-                </h2>
-                <p className="mt-0.5 text-xs text-ink-faint">
-                  {settleViewMode === "total"
-                    ? "Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer."
-                    : settleViewMode === "day"
-                    ? settleDate === "all"
-                      ? "Expense-only shares across all days; payments are excluded."
-                      : `Expense-only shares for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}; payments are excluded.`
-                    : settleCategory === "all"
-                    ? "Expense-only shares across categories; payments are excluded."
-                    : `Expense-only shares for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}; payments are excluded.`}
-                </p>
-              </div>
-
-              {/* My Debts vs All Filter */}
-              {user?.id && currentTransfers.length > 0 && (
-                <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
-                  <div
-                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
-                    style={{
-                      width: "calc((100% - 4px) / 2)",
-                      transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("all")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "all"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("mine")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "mine"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    My debts
-                  </button>
-                </div>
-              )}
-            </div>
+            <SectionHeader
+              title={settleViewMode === "total" ? "Suggested payments" : "Spending breakdown"}
+              subtitle={
+                settleViewMode === "total"
+                  ? "Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer."
+                  : settleViewMode === "day"
+                  ? settleDate === "all"
+                    ? "Expense-only shares across all days; payments are excluded."
+                    : `Expense-only shares for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}; payments are excluded.`
+                  : settleCategory === "all"
+                  ? "Expense-only shares across categories; payments are excluded."
+                  : `Expense-only shares for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}; payments are excluded.`
+              }
+              className="border-b border-hair/40 pb-3"
+              action={
+                user?.id && currentTransfers.length > 0 ? (
+                  <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
+                    <div
+                      className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
+                      style={{
+                        width: "calc((100% - 4px) / 2)",
+                        transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDebtFilter("all")}
+                      className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                        debtFilter === "all"
+                          ? "text-brand font-bold"
+                          : "text-ink-soft hover:text-ink"
+                      }`}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDebtFilter("mine")}
+                      className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                        debtFilter === "mine"
+                          ? "text-brand font-bold"
+                          : "text-ink-soft hover:text-ink"
+                      }`}
+                    >
+                      My debts
+                    </button>
+                  </div>
+                ) : undefined
+              }
+            />
 
             {/* View Mode Switcher: Total / By Day / By Category */}
             <div className="pt-3 pb-2 border-b border-hair/40">
@@ -607,8 +616,12 @@ export function BalancesPage() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-1.5 font-mono text-base font-bold text-ink tnum tracking-tight">
-                          {formatMinor(t.amount, baseCurrency)}
+                        <p className="mt-1.5">
+                          <CurrencyAmount
+                            minor={t.amount}
+                            currency={baseCurrency}
+                            className="text-base font-bold tracking-tight"
+                          />
                         </p>
                         <button
                           type="button"

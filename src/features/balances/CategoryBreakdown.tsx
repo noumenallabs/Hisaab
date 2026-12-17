@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import {
   computeCategoryBreakdown,
   computeGroupCategorySummary,
@@ -40,57 +41,55 @@ export function CategoryBreakdown({
 
   return (
     <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <SectionHeader
+        id="category-breakdown-heading"
+        icon={
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
             <PieChart size={18} />
           </div>
-          <div>
-            <h2 id="category-breakdown-heading" className="text-sm font-bold uppercase tracking-wider text-ink">
-              Category Breakdown
-            </h2>
-            <p className="text-xs text-ink-soft">
-              {isGroup
-                ? "Total spending distribution across the trip"
-                : `${selectedMemberName}'s share and out-of-pocket spending`}
-            </p>
+        }
+        title="Category Breakdown"
+        subtitle={
+          isGroup
+            ? "Total spending distribution across the trip"
+            : `${selectedMemberName}'s share and out-of-pocket spending`
+        }
+        action={
+          <div className="flex items-center gap-2">
+            {/* Member Picker */}
+            <select
+              value={selectedMemberId}
+              onChange={(e) => setSelectedMemberId(e.target.value)}
+              className="min-h-9 rounded-xl border border-hair bg-surface px-3 py-1 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
+              aria-label="Filter category breakdown by member"
+            >
+              <option value="group">👥 Entire Group</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  👤 {m.name} {m.id === currentUserId ? "(You)" : ""}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas active:scale-[0.98] transition-transform cursor-pointer"
+              aria-label={isExpanded ? "Collapse breakdown" : "Expand breakdown"}
+              aria-expanded={isExpanded}
+              aria-controls="category-breakdown-content"
+            >
+              <ChevronDown
+                size={16}
+                className={`transition-transform duration-200 ease-spring ${
+                  isExpanded ? "rotate-180" : "rotate-0"
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Member Picker */}
-          <select
-            value={selectedMemberId}
-            onChange={(e) => setSelectedMemberId(e.target.value)}
-            className="min-h-9 rounded-xl border border-hair bg-surface px-3 py-1 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
-            aria-label="Filter category breakdown by member"
-          >
-            <option value="group">👥 Entire Group</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                👤 {m.name} {m.id === currentUserId ? "(You)" : ""}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas active:scale-[0.98] transition-transform cursor-pointer"
-            aria-label={isExpanded ? "Collapse breakdown" : "Expand breakdown"}
-            aria-expanded={isExpanded}
-            aria-controls="category-breakdown-content"
-          >
-            <ChevronDown
-              size={16}
-              className={`transition-transform duration-200 ease-spring ${
-                isExpanded ? "rotate-180" : "rotate-0"
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Category Expanded Details: CSS Grid Spring Expansion */}
       <div
@@ -116,7 +115,14 @@ export function CategoryBreakdown({
                   ))}
                 </div>
                 <div className="flex justify-between text-[11px] text-ink-faint">
-                  <span>Trip Total: <span className="font-mono font-bold text-ink tnum">{formatMinor(groupSummary.totalTripMinor, baseCurrency)}</span></span>
+                  <span>
+                    Trip Total:{" "}
+                    <CurrencyAmount
+                      minor={groupSummary.totalTripMinor}
+                      currency={baseCurrency}
+                      className="font-bold"
+                    />
+                  </span>
                   <span>{nonZeroGroupItems.length} active categories</span>
                 </div>
               </div>
@@ -143,8 +149,12 @@ export function CategoryBreakdown({
                         {c.percentage.toFixed(0)}%
                       </span>
                     </div>
-                    <p className="mt-2 font-mono text-base font-bold text-ink tnum">
-                      {formatMinor(c.totalMinor, baseCurrency)}
+                    <p className="mt-2">
+                      <CurrencyAmount
+                        minor={c.totalMinor}
+                        currency={baseCurrency}
+                        className="text-base font-bold"
+                      />
                     </p>
                     <p className="mt-1 text-[11px] text-ink-faint">
                       {c.expenseCount} {c.expenseCount === 1 ? "expense" : "expenses"}
@@ -169,7 +179,7 @@ export function CategoryBreakdown({
                           {c.emoji} {c.label}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold font-mono tnum ${
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${
                             isCredit
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                               : isDebit
@@ -177,26 +187,35 @@ export function CategoryBreakdown({
                               : "bg-canvas text-ink-soft"
                           }`}
                         >
-                          {isCredit
-                            ? `+${formatMinor(c.netMinor, baseCurrency)}`
-                            : isDebit
-                            ? `-${formatMinor(Math.abs(c.netMinor), baseCurrency)}`
-                            : "Settled"}
+                          {isCredit || isDebit ? (
+                            <CurrencyAmount
+                              minor={c.netMinor}
+                              currency={baseCurrency}
+                              sign="always"
+                              tone="inherit"
+                            />
+                          ) : (
+                            "Settled"
+                          )}
                         </span>
                       </div>
 
                       <div className="mt-3 grid grid-cols-2 gap-2 text-ink-soft bg-surface p-2 rounded-lg border border-hair/50">
                         <div>
                           <span className="block text-[10px] text-ink-faint uppercase font-bold">Paid</span>
-                          <span className="font-mono font-bold text-ink tnum">
-                            {formatMinor(c.paidMinor, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={c.paidMinor}
+                            currency={baseCurrency}
+                            className="font-bold"
+                          />
                         </div>
                         <div>
                           <span className="block text-[10px] text-ink-faint uppercase font-bold">Your Share</span>
-                          <span className="font-mono font-bold text-ink tnum">
-                            {formatMinor(c.shareMinor, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={c.shareMinor}
+                            currency={baseCurrency}
+                            className="font-bold"
+                          />
                         </div>
                       </div>
                     </div>
