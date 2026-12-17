@@ -12,6 +12,7 @@ import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
+import { formatAuditAction, formatAuditFieldList } from "@/lib/copy"
 import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
@@ -90,6 +91,9 @@ export function ExpenseDetailPage() {
   const splits = exp.expense_splits ?? exp.splits ?? []
   const amountMinor = exp.amount_minor ?? exp.amount ?? 0
   const currency = (exp.currency ?? (trip as any)?.base_currency ?? "INR") as string
+  const expenseHistory = (activity.data?.pages.flat() ?? []).filter(
+    (entry: any) => entry.entity_type === "expense" && String(entry.entity_id) === expenseId,
+  )
 
   async function del() {
     setPendingDel(true); setDelError(null)
@@ -162,9 +166,6 @@ export function ExpenseDetailPage() {
             ) : <p className="text-xs text-ink-faint mt-1">Loading receipt preview…</p>}
           </div>
         )}
-        <div className="mt-2 text-xs text-ink-faint">
-          Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} {exp.created_by ? `by ${nameOf(exp.created_by)}` : ""}
-        </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div className="rounded-xl border border-hair bg-canvas/30 p-4 shadow-2xs">
             <b className="text-xs font-bold uppercase tracking-wider text-ink-soft">Payers</b>
@@ -205,11 +206,24 @@ export function ExpenseDetailPage() {
         <div className="mt-4 rounded-lg border border-hair bg-canvas p-3">
           <p className="text-xs font-semibold">History</p>
           {activity.isError && <p role="alert" className="text-xs text-owe">Could not load activity. <button type="button" onClick={() => activity.refetch()}>Retry</button></p>}
-          {activity.data?.pages.flat().filter((entry: any) => entry.entity_type === "expense" && String(entry.entity_id) === expenseId).map((entry: any) => <p key={entry.id} className="text-xs text-ink-soft">{entry.action} · {new Date(entry.created_at).toLocaleString()}</p>)}
+          {expenseHistory.length > 0 ? (
+            expenseHistory.map((entry: any) => {
+              const fields = entry.changed_fields?.length ? formatAuditFieldList(entry.changed_fields) : ""
+              return (
+                <p key={entry.id} className="mt-1 text-xs text-ink-soft">
+                  {formatAuditAction(entry.action)} · {new Date(entry.created_at).toLocaleString()}
+                  {fields ? ` · ${fields}` : ""}
+                </p>
+              )
+            })
+          ) : (
+            <>
+              <p className="mt-1 text-xs text-ink-soft">Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} by {exp.created_by ? nameOf(exp.created_by) : "—"}</p>
+              {exp.updated_at && exp.updated_at !== exp.created_at && <p className="text-xs text-ink-soft">Updated {new Date(exp.updated_at).toLocaleString()} {exp.updated_by ? `by ${nameOf(exp.updated_by)}` : ""}</p>}
+              {exp.deleted_at && <p className="text-xs text-owe">Removed {new Date(exp.deleted_at).toLocaleString()}</p>}
+            </>
+          )}
           {activity.hasNextPage && <button type="button" className="min-h-11 text-xs text-brand" onClick={() => activity.fetchNextPage()} disabled={activity.isFetchingNextPage}>Load more activity</button>}
-          <p className="mt-1 text-xs text-ink-soft">Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} by {exp.created_by ? nameOf(exp.created_by) : "—"}</p>
-          {exp.updated_at && exp.updated_at !== exp.created_at && <p className="text-xs text-ink-soft">Updated {new Date(exp.updated_at).toLocaleString()} {exp.updated_by ? `by ${nameOf(exp.updated_by)}` : ""}</p>}
-          {exp.deleted_at && <p className="text-xs text-owe">Deleted {new Date(exp.deleted_at).toLocaleString()}</p>}
         </div>
         {canEdit && <div className="mt-6 flex gap-2">
           <Link
@@ -274,7 +288,7 @@ export function ExpenseDetailPage() {
         document.body
       )}
 
-      <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This soft-deletes the expense. An owner can restore it later." danger confirmLabel="Delete" />
+      <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This removes the expense from trip totals. A trip owner can restore it later." danger confirmLabel="Delete" />
     </div>
   )
 }

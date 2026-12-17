@@ -48,13 +48,15 @@ export function mapErrorCode(raw: unknown): ErrorCode | null {
   return null
 }
 
-export function toUserMessage(raw: unknown, fallback = "Something went wrong. Please try again."): string {
+import { FALLBACK_ERROR_MESSAGE } from "./copy"
+
+export function toUserMessage(raw: unknown, fallback = FALLBACK_ERROR_MESSAGE): string {
   const code = mapErrorCode(raw)
   if (code) return ERROR_MESSAGES[code]
   // Do not expose raw infra messages that contain UUIDs, stack traces, or PostgREST codes
   const s = String(raw ?? "")
   if (s.match(/[0-9a-f]{8}-[0-9a-f]{4}/i)) return fallback
-  if (s.match(/PGRST|PostgREST|supabase/i)) return fallback
+  if (s.match(/PGRST|PostgREST|supabase|row-level security|\bRLS\b|migration/i)) return fallback
   if (s.length > 160) return fallback
   return s || fallback
 }

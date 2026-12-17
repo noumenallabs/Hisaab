@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { formatMinor } from "@/lib/currency"
+import { APP_NAME } from "@/lib/copy"
 import { computePairwiseLedger } from "./categoryMath"
 import { X, Receipt } from "lucide-react"
 
@@ -97,7 +98,7 @@ export function PairwiseBreakdownDialog({
           <div>
             <div className="flex items-center gap-2">
               <h2 id="pairwise-title" className="text-lg font-bold tracking-tight text-ink">
-                Pairwise Expense Ledger
+                Shared Expense Breakdown
               </h2>
             </div>
             <p className="text-xs text-ink-soft">
@@ -128,7 +129,7 @@ export function PairwiseBreakdownDialog({
             </span>
           </div>
           <p className="text-[11px] text-ink-faint leading-4">
-            💡 <span className="font-semibold text-ink">Note:</span> Hissaab simplifies group debts so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.
+            💡 <span className="font-semibold text-ink">Note:</span> {APP_NAME} simplifies group balances so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.
           </p>
         </div>
 
@@ -139,7 +140,7 @@ export function PairwiseBreakdownDialog({
           </h3>
           {ledger.items.length === 0 ? (
             <p className="py-6 text-center text-xs text-ink-soft border border-dashed border-hair rounded-xl">
-              No directly shared transactions between these two members. This debt was optimized through group multi-party simplification.
+              No directly shared expenses between these two members. This payment helps settle balances across the whole group in fewer transfers.
             </p>
           ) : (
             <ul className="divide-y divide-hair rounded-xl border border-hair bg-surface overflow-hidden">

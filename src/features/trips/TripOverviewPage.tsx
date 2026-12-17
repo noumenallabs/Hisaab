@@ -5,6 +5,7 @@ import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
+import { APP_NAME, DEMO_MODE_NOTICES } from "@/lib/copy"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
@@ -162,7 +163,7 @@ export function TripOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {!supabase && <p role="status" className="rounded-xl border border-hair bg-canvas p-3 text-sm">Read-only sample</p>}
+      {!supabase && <p role="status" className="rounded-xl border border-hair bg-canvas p-3 text-sm">{DEMO_MODE_NOTICES.overview}</p>}
       {expensesError && <p role="alert">Expenses could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
       {/* Top Header Card */}
       <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
@@ -284,7 +285,7 @@ export function TripOverviewPage() {
                 className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs"
                 aria-label="View balances"
               >
-                Balances matrix →
+                View balances →
               </Link>
             </div>
           </div>
@@ -392,7 +393,7 @@ export function TripOverviewPage() {
                 <h3 className="text-sm font-semibold text-ink">Add your first expense</h3>
               </div>
               <p className="text-xs text-ink-soft">
-                Log meals, stays, rides, or tickets with multi-currency minor math.
+                Log meals, stays, rides, or tickets in any supported currency.
               </p>
               <Link
                 to={`/trips/${tripId}/expenses/new`}
@@ -411,7 +412,7 @@ export function TripOverviewPage() {
                 <h3 className="text-sm font-semibold text-ink">Track & Settle with 0 math</h3>
               </div>
               <p className="text-xs text-ink-soft">
-                Hissaab simplifies debts into minimum direct UPI settlement transfers.
+                {APP_NAME} simplifies group balances into the fewest direct payments.
               </p>
               <Link
                 to={`/trips/${tripId}/balances`}

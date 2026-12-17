@@ -2,6 +2,8 @@ import { Link } from "react-router"
 import { ArrowRight, Plus, Users } from "lucide-react"
 import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
+import { DEMO_MODE_NOTICES, TRIPS_LOAD_ERROR_MESSAGE } from "@/lib/copy"
+import { toUserMessage } from "@/lib/errors"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
 
@@ -12,12 +14,12 @@ export function TripsPage() {
     <>
         {!supabaseOn && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Read-only sample: explore the example trip. Creating trips and recording expenses require a connected backend.
+            {DEMO_MODE_NOTICES.trips}
           </div>
         )}
         {supabaseOn && error && (
-          <div className="mt-4 rounded-lg border border-owe/20 bg-owe-soft px-3 py-2 text-xs text-owe">
-            Supabase error: {(error as Error).message} — check RLS / migration applied.
+          <div role="alert" className="mt-4 rounded-lg border border-owe/20 bg-owe-soft px-3 py-2 text-xs text-owe">
+            {toUserMessage((error as Error)?.message ?? error, TRIPS_LOAD_ERROR_MESSAGE)}
           </div>
         )}
         <div className="mt-10 flex flex-wrap items-end justify-between gap-5">

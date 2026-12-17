@@ -442,7 +442,7 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       expect(dialog).toHaveAttribute("aria-modal", "true")
       expect(dialog).toHaveAttribute("aria-labelledby", "pairwise-title")
 
-      expect(screen.getByText("Pairwise Expense Ledger")).toBeInTheDocument()
+      expect(screen.getByText("Shared Expense Breakdown")).toBeInTheDocument()
       expect(screen.getByText("Beach Villa Stay")).toBeInTheDocument()
       expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument()
     })

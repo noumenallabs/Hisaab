@@ -9,6 +9,7 @@ import { formatActivitySummary } from "./activitySummary"
 import { useState, useMemo } from "react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { History } from "lucide-react"
+import { DEMO_MODE_NOTICES, formatAuditAction, formatAuditFieldList } from "@/lib/copy"
 
 function actionColor(action: string) {
   switch (action) {
@@ -122,7 +123,7 @@ export function ActivityPage() {
 
       {!getSupabase() && (
         <div className="rounded-xl border border-hair bg-canvas/60 p-3 text-xs text-ink-soft">
-          <span className="font-semibold text-ink">Demo mode</span> — live activity log stream requires Supabase connection.
+          {DEMO_MODE_NOTICES.activity}
         </div>
       )}
 
@@ -155,14 +156,14 @@ export function ActivityPage() {
                     </div>
                   </div>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${actionColor(a.action)}`}>
-                    {a.action.replace("_", " ")}
+                    {formatAuditAction(a.action)}
                   </span>
                 </div>
                 {a.entity_type === "expense" && expensesMap.has(a.entity_id) && !expensesMap.get(a.entity_id)?.deleted_at && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/expenses/${a.entity_id}`}>View expense</Link>}
                 {(a.entity_type === "settlement" || a.action === "settle") && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/balances#payment-history`}>View payment history</Link>}
                 {a.changed_fields?.length > 0 && (
                   <div className="mt-2.5 rounded-lg bg-canvas/60 px-3 py-1.5 text-xs text-ink-soft border border-hair/40">
-                    <span className="font-semibold text-ink">Modified fields:</span> {a.changed_fields.join(", ")}
+                    <span className="font-semibold text-ink">Modified fields:</span> {formatAuditFieldList(a.changed_fields)}
                   </div>
                 )}
               </div>

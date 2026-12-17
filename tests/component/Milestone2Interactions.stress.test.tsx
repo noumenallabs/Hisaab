@@ -730,7 +730,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(whyBtns.length).toBeGreaterThan(0)
       await user.click(whyBtns[0])
 
-      expect(screen.getByRole("dialog", { name: /Pairwise Expense Ledger/i })).toBeInTheDocument()
+      expect(screen.getByRole("dialog", { name: /Shared Expense Breakdown/i })).toBeInTheDocument()
     })
 
     it("opens ShareSummaryModal when 'Share summary' button is clicked", async () => {
@@ -766,11 +766,11 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getByText(/settlement recorded by/i)).toBeInTheDocument()
 
       // Action badges
-      expect(screen.getByText("create")).toBeInTheDocument()
-      expect(screen.getByText("join")).toBeInTheDocument()
-      expect(screen.getByText("settle")).toBeInTheDocument()
-      expect(screen.getByText("soft delete")).toBeInTheDocument()
-      expect(screen.getByText("role change")).toBeInTheDocument()
+      expect(screen.getByText("Created")).toBeInTheDocument()
+      expect(screen.getByText("Joined")).toBeInTheDocument()
+      expect(screen.getByText("Settled")).toBeInTheDocument()
+      expect(screen.getByText("Removed")).toBeInTheDocument()
+      expect(screen.getByText("Role changed")).toBeInTheDocument()
     })
 
     it("filters activity feed by expenses, settlements, and members tabs", async () => {
