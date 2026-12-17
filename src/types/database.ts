@@ -18,6 +18,7 @@ export interface Database {
           id: string; name: string; email: string; avatar_path?: string | null; is_platform_admin?: boolean
         }
         Update: { name?: string; avatar_path?: string | null }
+        Relationships: []
       }
       trips: {
         Row: {
@@ -31,6 +32,7 @@ export interface Database {
           name?: string; destination?: string; start_date?: string; end_date?: string; status?: TripStatus
           updated_by?: string
         }
+        Relationships: []
       }
       trip_members: {
         Row: {
@@ -42,6 +44,7 @@ export interface Database {
           invited_by?: string | null
         }
         Update: { role?: TripRole }
+        Relationships: []
       }
       trip_invites: {
         Row: {
@@ -51,6 +54,7 @@ export interface Database {
           trip_id: string; code: string; created_by: string; expires_at: string; max_uses?: number | null
         }
         Update: { use_count?: number; revoked_at?: string | null }
+        Relationships: []
       }
       expenses: {
         Row: {
@@ -65,6 +69,7 @@ export interface Database {
           description?: string; amount_minor?: number; category?: ExpenseCategory
           expense_date?: string; notes?: string | null; receipt_path?: string | null; updated_by?: string
         }
+        Relationships: []
       }
       expense_payers: {
         Row: {
@@ -72,6 +77,7 @@ export interface Database {
         }
         Insert: { expense_id: string; user_id: string; amount_paid_minor: number }
         Update: { amount_paid_minor?: number }
+        Relationships: []
       }
       expense_splits: {
         Row: {
@@ -79,6 +85,7 @@ export interface Database {
         }
         Insert: { expense_id: string; user_id: string; amount_owed_minor: number }
         Update: { amount_owed_minor?: number }
+        Relationships: []
       }
       settlements: {
         Row: {
@@ -90,6 +97,7 @@ export interface Database {
         Update: {
           payment_method?: string; reference?: string | null; note?: string | null
         }
+        Relationships: []
       }
       audit_logs: {
         Row: {
@@ -107,16 +115,19 @@ export interface Database {
           request_id: string
         }
         Update: never
+        Relationships: []
       }
       mutation_requests: {
         Row: { actor_user_id: string; request_id: string; operation: string; trip_id: string; result: Json | null; created_at: string }
         Insert: { actor_user_id: string; request_id: string; operation: string; trip_id: string; result?: Json | null }
         Update: { result?: Json | null }
+        Relationships: []
       }
       currency_metadata: {
         Row: { code: string; decimals: number; symbol: string }
         Insert: { code: string; decimals: number; symbol: string }
         Update: { decimals?: number; symbol?: string }
+        Relationships: []
       }
     }
     Views: { [_ in never]: never }
@@ -133,12 +144,20 @@ export interface Database {
       is_platform_admin: { Args: { p_user_id?: string }; Returns: boolean }
       create_trip: {
         Args: {
-          p_name: string; p_destination: string; p_start_date: string; p_end_date: string; p_base_currency: string; p_invitee_emails?: string[]
+          p_name: string; p_destination: string; p_start_date: string; p_end_date: string; p_base_currency: string; p_invitee_emails?: string[]; p_participants?: Json
         }
         Returns: string
       }
       join_trip_by_code: {
         Args: { p_code: string }
+        Returns: string
+      }
+      list_invite_placeholders: {
+        Args: { p_code: string }
+        Returns: { user_id: string; name: string }[]
+      }
+      claim_placeholder_by_code: {
+        Args: { p_code: string; p_placeholder_user_id: string }
         Returns: string
       }
       save_expense: { Args: { p_payload: Json }; Returns: Json }
@@ -193,11 +212,21 @@ export interface Database {
       add_trip_member: {
         Args: {
           p_trip_id: string
-          p_email: string
+          p_email?: string | null
           p_role?: TripRole
           p_request_id?: string
+          p_name?: string | null
         }
-        Returns: { userId: string; name: string; email: string }
+        Returns: { userId: string; name: string; email: string; isPlaceholder?: boolean }
+      }
+      attach_placeholder_email: {
+        Args: {
+          p_trip_id: string
+          p_placeholder_user_id: string
+          p_email: string
+          p_request_id?: string
+        }
+        Returns: { userId: string; email: string }
       }
 
     }
@@ -207,5 +236,6 @@ export interface Database {
       expense_category: ExpenseCategory
       audit_action: AuditAction
     }
+    CompositeTypes: { [_ in never]: never }
   }
 }

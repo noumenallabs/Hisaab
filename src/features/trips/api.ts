@@ -19,10 +19,33 @@ export async function fetchTrip(id: string): Promise<Trip | null> {
   if (error) throw error
   return (Array.isArray(data) ? data[0] : data) as unknown as Trip | null
 }
-export async function createTrip(input: { name: string; destination: string; start_date: string; end_date: string; base_currency: string; invitee_emails?: string[] }): Promise<string> {
+export type TripParticipantPayload = { name: string; email?: string }
+export type InvitePlaceholder = { user_id: string; name: string }
+
+export async function createTrip(input: {
+  name: string
+  destination: string
+  start_date: string
+  end_date: string
+  base_currency: string
+  invitee_emails?: string[]
+  participants?: TripParticipantPayload[]
+}): Promise<string> {
   const supabase = getSupabase()
   if (!supabase) throw new Error("Creating trips is unavailable in the read-only sample.")
-  const { data, error } = await supabase.rpc("create_trip", { p_name: input.name, p_destination: input.destination, p_start_date: input.start_date, p_end_date: input.end_date, p_base_currency: input.base_currency, p_invitee_emails: input.invitee_emails ?? [] })
+  const participants = (input.participants ?? []).map((p) => ({
+    name: p.name.trim(),
+    ...(p.email && p.email.trim() ? { email: p.email.trim().toLowerCase() } : {}),
+  }))
+  const { data, error } = await supabase.rpc("create_trip", {
+    p_name: input.name,
+    p_destination: input.destination,
+    p_start_date: input.start_date,
+    p_end_date: input.end_date,
+    p_base_currency: input.base_currency,
+    p_invitee_emails: input.invitee_emails ?? [],
+    ...(participants.length > 0 ? { p_participants: participants } : {}),
+  })
   if (error) throw error
   return data as string
 }
@@ -33,6 +56,23 @@ export async function joinByCode(code: string): Promise<string> {
     throw new Error("Invalid sample invite code.")
   }
   const { data, error } = await supabase.rpc("join_trip_by_code", { p_code: code.trim().toUpperCase() })
+  if (error) throw error
+  return data as string
+}
+export async function listInvitePlaceholders(code: string): Promise<InvitePlaceholder[]> {
+  const supabase = getSupabase()
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc("list_invite_placeholders", { p_code: code.trim().toUpperCase() })
+  if (error) throw error
+  return (Array.isArray(data) ? data : []) as InvitePlaceholder[]
+}
+export async function claimPlaceholderByCode(code: string, placeholderUserId: string): Promise<string> {
+  const supabase = getSupabase()
+  if (!supabase) throw new Error("Claiming placeholders is unavailable in the read-only sample.")
+  const { data, error } = await supabase.rpc("claim_placeholder_by_code", {
+    p_code: code.trim().toUpperCase(),
+    p_placeholder_user_id: placeholderUserId,
+  })
   if (error) throw error
   return data as string
 }
