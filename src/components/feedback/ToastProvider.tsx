@@ -15,8 +15,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = Date.now() + Math.random()
     setToasts((p) => [...p, { id, message, kind }])
     // error persists until dismissed per spec §6.2
-    const ttl = kind === "error" ? 6000 : 2800
-    setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), ttl)
+    if (kind !== "error") {
+      setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), 2800)
+    }
   }
   return (
     <Ctx.Provider value={{ toast }}>
@@ -32,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
             aria-live={t.kind === "error" ? "assertive" : "polite"}
-            className={`animate-toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold backdrop-blur-xl transition-all shadow-lg bg-surface/95 text-ink ${
+            className={`animate-toast-in pointer-events-auto flex items-start justify-between gap-2 rounded-2xl border py-2.5 pl-4 pr-2 text-sm font-semibold backdrop-blur-xl transition-all shadow-lg bg-surface/95 text-ink ${
               t.kind === "error"
                 ? "border-owe/40 shadow-glow-owe"
                 : t.kind === "success"
@@ -40,9 +41,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 : "border-hair shadow-glow-brand"
             }`}
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex min-w-0 flex-1 items-start gap-3 py-1">
               <span
-                className={`animate-badge-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${
+                className={`animate-badge-pop mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${
                   t.kind === "error"
                     ? "bg-owe/15 text-owe"
                     : t.kind === "success"
@@ -58,11 +59,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <Info className="h-4 w-4" />
                 )}
               </span>
-              <span className="truncate text-ink">{t.message}</span>
+              <span className="min-w-0 break-words pt-1 leading-snug text-ink">{t.message}</span>
             </div>
             <button
+              type="button"
               onClick={() => setToasts((p) => p.filter((x) => x.id !== t.id))}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-all cursor-pointer"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-all cursor-pointer"
               aria-label="Dismiss toast"
             >
               <X className="h-4 w-4 opacity-70 hover:opacity-100" />
