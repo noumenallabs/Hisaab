@@ -107,11 +107,11 @@ export function DailyBreakdown({
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-sm text-ink">{day.label}</h3>
                       {day.isSettled ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-owed-soft px-2 py-0.5 text-[10px] font-bold text-owed">
                           <CheckCircle2 size={11} /> Balanced
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
                           <Sparkles size={11} /> {day.transfers.length} {day.transfers.length === 1 ? "share" : "shares"}
                         </span>
                       )}
@@ -209,7 +209,7 @@ export function DailyBreakdown({
                                   <span className="text-ink-soft text-[11px]">pays</span>
                                   <ArrowRight size={11} className="text-ink-faint shrink-0" />
                                   <UserAvatar id={t.toId} name={toName} size="xs" />
-                                  <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                                  <span className="font-bold text-xs text-owed">
                                     {toName} {isToMe && "(You)"}
                                   </span>
                                 </div>
