@@ -1,5 +1,11 @@
-import { describe, it, expect } from "vitest"
-import { computeDayDebts, computeDayTimeline, computeMemberDayBreakdown } from "@/features/balances/dayMath"
+import { describe, it, expect, vi } from "vitest"
+import * as balanceMath from "@/features/balances/balanceMath"
+import {
+  computeDayDebts,
+  computeDayTimeline,
+  computeDailySpendTotals,
+  computeMemberDayBreakdown,
+} from "@/features/balances/dayMath"
 
 describe("dayMath", () => {
   const sampleExpenses = [
@@ -131,6 +137,71 @@ describe("dayMath", () => {
       expect(breakdown[1].paidMinor).toBe(0)
       expect(breakdown[1].owedMinor).toBe(2000)
       expect(breakdown[1].netMinor).toBe(-2000)
+    })
+  })
+
+  describe("computeDailySpendTotals", () => {
+    const projectTimeline = (expenses: any[], startDate?: string) =>
+      computeDayTimeline(expenses, startDate).map(({ date, dayNumber, totalMinor }) => ({
+        date,
+        dayNumber,
+        totalMinor,
+      }))
+
+    it("matches computeDayTimeline date, dayNumber, and totalMinor with tripStartDate and deleted expenses", () => {
+      const expensesWithFlags = [
+        ...sampleExpenses,
+        {
+          id: "exp-5",
+          description: "Deleted flag expense",
+          expense_date: "2026-08-21",
+          amount_minor: 5000,
+          deleted: true,
+        },
+      ]
+      expect(computeDailySpendTotals(expensesWithFlags, "2026-08-20")).toEqual(
+        projectTimeline(expensesWithFlags, "2026-08-20")
+      )
+    })
+
+    it("matches computeDayTimeline when tripStartDate is omitted or invalid", () => {
+      expect(computeDailySpendTotals(sampleExpenses)).toEqual(
+        projectTimeline(sampleExpenses)
+      )
+      expect(computeDailySpendTotals(sampleExpenses, "invalid-date")).toEqual(
+        projectTimeline(sampleExpenses, "invalid-date")
+      )
+    })
+
+    it("matches computeDayTimeline across multi-day spans with gaps, pre-start dates, and fallback date fields", () => {
+      const multiDayExpenses = [
+        { id: "a", date: "2026-08-18", amount: 1200 }, // before tripStartDate
+        { id: "b", expense_date: "2026-08-20", amount_minor: 2500 },
+        { id: "c", expense_date: "2026-08-24", amount_minor: 4000 }, // gap of 4 days -> dayNumber 5
+        { id: "d", created_at: "2026-08-29T18:30:00Z", amount_minor: 1500 }, // dayNumber 10
+        { id: "e", amount_minor: 500 }, // Unknown Date fallback
+      ]
+      expect(computeDailySpendTotals(multiDayExpenses, "2026-08-20")).toEqual(
+        projectTimeline(multiDayExpenses, "2026-08-20")
+      )
+    })
+
+    it("returns empty array for empty or all-deleted inputs", () => {
+      expect(computeDailySpendTotals([])).toEqual([])
+      expect(
+        computeDailySpendTotals([
+          { id: "d1", expense_date: "2026-08-20", amount_minor: 1000, deleted_at: "2026-08-20T00:00:00Z" },
+          { id: "d2", expense_date: "2026-08-21", amount_minor: 2000, deleted: true },
+        ])
+      ).toEqual([])
+    })
+
+    it("does not invoke simplifyDebts", () => {
+      const simplifySpy = vi.spyOn(balanceMath, "simplifyDebts")
+      const totals = computeDailySpendTotals(sampleExpenses, "2026-08-20")
+      expect(totals).toHaveLength(2)
+      expect(simplifySpy).not.toHaveBeenCalled()
+      simplifySpy.mockRestore()
     })
   })
 })

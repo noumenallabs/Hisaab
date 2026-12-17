@@ -28,6 +28,8 @@ import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
 import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
 
+const EMPTY_ARRAY: any[] = []
+
 export function BalancesPage() {
   const { tripId } = useParams()
   const { toast } = useToast()
@@ -69,13 +71,19 @@ export function BalancesPage() {
     [members]
   )
 
-  let rows: Record<string, { paid: number; owed: number; sent: number; received: number; net: number }> = {}
-  let net: Record<string, number> = {}
-  let transfers: { fromId: string; toId: string; amount: number }[] = []
-
-  if (data) {
+  const { rows, net, transfers } = useMemo(() => {
+    if (!data) {
+      return {
+        rows: {} as Record<
+          string,
+          { paid: number; owed: number; sent: number; received: number; net: number }
+        >,
+        net: {} as Record<string, number>,
+        transfers: [] as { fromId: string; toId: string; amount: number }[],
+      }
+    }
     const list = data as any[]
-    rows = Object.fromEntries(
+    const computedRows = Object.fromEntries(
       list.map((r) => [
         r.user_id,
         {
@@ -86,10 +94,16 @@ export function BalancesPage() {
           net: r.net_minor ?? 0,
         },
       ])
-    ) as any
-    net = Object.fromEntries(list.map((r) => [r.user_id, r.net_minor ?? 0])) as any
-    transfers = simplifyDebts(net)
-  }
+    ) as Record<
+      string,
+      { paid: number; owed: number; sent: number; received: number; net: number }
+    >
+    const computedNet = Object.fromEntries(
+      list.map((r) => [r.user_id, r.net_minor ?? 0])
+    ) as Record<string, number>
+    const computedTransfers = simplifyDebts(computedNet)
+    return { rows: computedRows, net: computedNet, transfers: computedTransfers }
+  }, [data])
 
   const categorySettlements = useMemo(() => {
     if (settleCategory === "all") {
@@ -660,7 +674,7 @@ export function BalancesPage() {
 
       {/* Category-Level Breakdown Section */}
       <CategoryBreakdown
-        expenses={expensesData ?? []}
+        expenses={expensesData ?? EMPTY_ARRAY}
         members={members}
         currentUserId={user?.id}
         baseCurrency={baseCurrency}

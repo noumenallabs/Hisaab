@@ -58,15 +58,15 @@ export function ActivityPage() {
     }
     return map
   }, [expenses])
-  const rawPages = (q.data?.pages?.flat() ?? []) as any[]
   const pages = useMemo(() => {
+    const rawPages = (q.data?.pages?.flat() ?? []) as any[]
     const seen = new Set<string | number>()
     return rawPages.filter((item: any) => {
       if (!item || seen.has(item.id)) return false
       seen.add(item.id)
       return true
     })
-  }, [rawPages])
+  }, [q.data?.pages])
 
   const filteredPages = useMemo(() => {
     if (filter === "all") return pages
