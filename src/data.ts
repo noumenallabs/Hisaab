@@ -2,7 +2,9 @@
 // This file retains Category type + categoryMeta (UI display) and shared domain types.
 // Do not add demo members/expenses/settlements/audit fixtures here.
 
-export type Category = "food" | "transport" | "accommodation" | "tickets" | "shopping" | "other"
+import { CATEGORY_REGISTRY, type ExpenseCategory } from "@/lib/categories"
+
+export type Category = ExpenseCategory
 
 export type Member = {
   id: string; name: string; avatar: string; role: "owner" | "member"
@@ -29,12 +31,12 @@ export type AuditEntry = {
 export type Transfer = { fromId: string; toId: string; amount: number }
 
 export const categoryMeta: Record<Category, {
-  label: string; color: string; bg: string
+  label: string; badgeClass: string; color: string; bg: string
 }> = {
-  food: { label: "Food", color: "#ea580c", bg: "#fff1e9" },
-  transport: { label: "Transport", color: "#0284c7", bg: "#e6f4fb" },
-  accommodation: { label: "Stay", color: "#7c3aed", bg: "#f1ebfe" },
-  tickets: { label: "Tickets", color: "#db2777", bg: "#fdecf4" },
-  shopping: { label: "Shopping", color: "#a16207", bg: "#fbf3e0" },
-  other: { label: "Other", color: "#64748b", bg: "#eef1f4" },
+  food: { label: CATEGORY_REGISTRY.food.shortLabel, badgeClass: CATEGORY_REGISTRY.food.badgeClass, color: "var(--color-cat-food-fg)", bg: "var(--color-cat-food-bg)" },
+  transport: { label: CATEGORY_REGISTRY.transport.shortLabel, badgeClass: CATEGORY_REGISTRY.transport.badgeClass, color: "var(--color-cat-transport-fg)", bg: "var(--color-cat-transport-bg)" },
+  accommodation: { label: CATEGORY_REGISTRY.accommodation.shortLabel, badgeClass: CATEGORY_REGISTRY.accommodation.badgeClass, color: "var(--color-cat-accommodation-fg)", bg: "var(--color-cat-accommodation-bg)" },
+  tickets: { label: CATEGORY_REGISTRY.tickets.shortLabel, badgeClass: CATEGORY_REGISTRY.tickets.badgeClass, color: "var(--color-cat-tickets-fg)", bg: "var(--color-cat-tickets-bg)" },
+  shopping: { label: CATEGORY_REGISTRY.shopping.shortLabel, badgeClass: CATEGORY_REGISTRY.shopping.badgeClass, color: "var(--color-cat-shopping-fg)", bg: "var(--color-cat-shopping-bg)" },
+  other: { label: CATEGORY_REGISTRY.other.shortLabel, badgeClass: CATEGORY_REGISTRY.other.badgeClass, color: "var(--color-cat-other-fg)", bg: "var(--color-cat-other-bg)" },
 }

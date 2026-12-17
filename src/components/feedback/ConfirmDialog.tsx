@@ -116,8 +116,8 @@ export function ConfirmDialog({
               const r = onConfirm()
               if (!(r instanceof Promise)) onClose()
             }}
-            className={`min-h-11 rounded-xl px-5 text-sm font-bold text-white shadow-sm disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer ${
-              danger ? "bg-owe hover:bg-red-700" : "bg-brand hover:bg-blue-700"
+            className={`min-h-11 rounded-xl px-5 text-sm font-bold shadow-sm disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer ${
+              danger ? "bg-owe text-on-owe hover:bg-owe-hover" : "bg-brand text-on-brand hover:bg-brand-hover"
             }`}
           >
             {confirmLabel}

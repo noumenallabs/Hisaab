@@ -21,7 +21,7 @@ export function AdminGuard() {
           <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">
             Only admins can sign in here. Regular members join via invite code at <Link to="/join" className="font-semibold text-brand underline">/join</Link>.
           </p>
-          <Link to="/join" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-white">Go to join</Link>
+          <Link to="/join" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">Go to join</Link>
         </div>
       </main>
     )

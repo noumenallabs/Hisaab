@@ -136,7 +136,7 @@ export function TripSettingsPage() {
             <button
               type="submit"
               disabled={isAdding || !online || !addEmail.trim()}
-              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
+              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover disabled:opacity-50 transition-colors shadow-2xs"
             >
               {isAdding ? "Adding…" : "Add member"}
             </button>
@@ -158,7 +158,7 @@ export function TripSettingsPage() {
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-bold text-ink truncate min-w-0">{m.name}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                      role === "owner" ? "border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border border-hair bg-surface text-ink-soft"
+                      role === "owner" ? "border border-warning-border bg-warning-soft text-warning" : "border border-hair bg-surface text-ink-soft"
                     }`}>
                       {role}
                     </span>
@@ -189,7 +189,7 @@ export function TripSettingsPage() {
                   </button>
                   <button
                     onClick={() => setConfirm(uid)}
-                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-owe-border bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-on-owe active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={`Remove ${m.name}`}
                     disabled={roleUnresolved || !online}
                   >
@@ -230,14 +230,14 @@ export function TripSettingsPage() {
           {trip?.status === "settled" ? (
             <button
               onClick={() => act(() => reopenTrip(tripId!), "Trip reopened")}
-              className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              className="min-h-11 rounded-xl bg-owed px-5 text-sm font-bold text-on-owed hover:bg-owed-hover active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
               Reopen trip
             </button>
           ) : (
             <button
               onClick={() => act(() => markSettled(tripId!), "Marked settled")}
-              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand hover:bg-brand-hover active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
               Mark settled
             </button>
@@ -251,7 +251,7 @@ export function TripSettingsPage() {
           {isAdmin && (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-on-owe hover:bg-owe-hover active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip
@@ -267,7 +267,7 @@ export function TripSettingsPage() {
           {isAdmin && (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all cursor-pointer"
+              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-on-owe hover:bg-owe-hover active:scale-[0.98] transition-all cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip (admin)

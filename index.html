@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Hissaab — Shared trip expense tracking, fair splits, and easy settlements." />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1c2430" />
+    <meta name="theme-color" content="#f2f2f7" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -22,6 +22,10 @@
           } else {
             document.documentElement.classList.add('light');
             document.documentElement.classList.remove('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', isDark ? '#000000' : '#f2f2f7');
           }
         } catch (e) {}
       })();

@@ -23,7 +23,7 @@ export function TripGuard() {
         <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">
           You don’t have access or it doesn’t exist.
         </p>
-        <Link to="/trips" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-white">
+        <Link to="/trips" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">
           Back to trips
         </Link>
       </main>

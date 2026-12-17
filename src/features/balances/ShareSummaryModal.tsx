@@ -179,7 +179,7 @@ export function ShareSummaryModal({
             <span className="text-[11px] text-ink-faint">HD PNG · 1000px</span>
           </div>
 
-          <div className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner">
+          <div className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-surface-inset p-2 shadow-inner">
             {previewUrl ? (
               <img
                 src={previewUrl}
@@ -201,7 +201,7 @@ export function ShareSummaryModal({
             type="button"
             onClick={handleShareImage}
             disabled={sharing}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-on-brand shadow-sm hover:bg-brand-hover disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             <Share2 size={16} />
             {sharing ? "Preparing Image…" : "📸 Share / Save Image Card"}
@@ -216,7 +216,7 @@ export function ShareSummaryModal({
             >
               {copiedText ? (
                 <>
-                  <Check size={14} className="text-emerald-500" /> Copied!
+                  <Check size={14} className="text-owed" /> Copied!
                 </>
               ) : (
                 <>
@@ -228,7 +228,7 @@ export function ShareSummaryModal({
             <button
               type="button"
               onClick={handleShareWhatsApp}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-owed-border bg-owed-soft px-3 text-xs font-bold text-owed shadow-2xs hover:bg-owed/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <MessageCircle size={14} /> WhatsApp
             </button>

@@ -19,7 +19,7 @@ export function SettlementHistory({
     <div id="payment-history" className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-owed-soft text-owed">
             <History size={18} />
           </div>
           <div>
@@ -27,7 +27,7 @@ export function SettlementHistory({
               <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
                 Payment history
               </h2>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="rounded-full bg-owed-soft px-2 py-0.5 text-[10px] font-bold text-owed">
                 {activeSettlements.length} confirmed
               </span>
             </div>
@@ -62,7 +62,7 @@ export function SettlementHistory({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 size={15} className="text-owed" />
                     <span className="font-bold text-ink">
                       {fromName}
                     </span>
@@ -89,7 +89,7 @@ export function SettlementHistory({
                   )}
                 </div>
 
-                <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 pl-6 sm:pl-0">
+                <div className="font-mono text-sm font-bold text-owed pl-6 sm:pl-0">
                   {formatMinor(s.amount_minor, baseCurrency)}
                 </div>
               </li>

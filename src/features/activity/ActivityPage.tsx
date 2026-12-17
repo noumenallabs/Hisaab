@@ -14,18 +14,18 @@ function actionColor(action: string) {
   switch (action) {
     case "create":
     case "join":
-      return "border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300"
+      return "border border-brand-border bg-brand-soft text-brand"
     case "settle":
     case "restore":
-      return "border border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300"
+      return "border border-owed-border bg-owed-soft text-owed"
     case "soft_delete":
     case "remove":
-      return "border border-red-200 bg-red-100 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300"
+      return "border border-owe-border bg-owe-soft text-owe"
     case "update":
     case "role_change":
     case "archive":
     default:
-      return "border border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300"
+      return "border border-warning-border bg-warning-soft text-warning"
   }
 }
 
@@ -111,7 +111,7 @@ export function ActivityPage() {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
+                filter === f ? "text-on-brand font-bold" : "text-ink-soft hover:text-ink"
               }`}
             >
               {f}

@@ -105,7 +105,7 @@ export function SignUpPage() {
         {err && <p role="alert" className="rounded-xl bg-owe-soft p-3 text-xs font-semibold text-owe border border-owe/20">{err}</p>}
         <button
           disabled={isSubmitting}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-on-brand shadow-sm hover:bg-brand-hover disabled:opacity-50 transition-colors"
         >
           Create account <ArrowRight size={17} />
         </button>

@@ -16,17 +16,9 @@ import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipt
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { CATEGORY_LIST } from "@/lib/categories"
 
 type Form = z.infer<typeof expenseSchema>
-
-const CATEGORIES: { id: "food" | "transport" | "accommodation" | "tickets" | "shopping" | "other"; label: string; icon: string }[] = [
-  { id: "food", label: "Food", icon: "🍕" },
-  { id: "transport", label: "Transport", icon: "🚕" },
-  { id: "accommodation", label: "Stay", icon: "🏨" },
-  { id: "tickets", label: "Tickets", icon: "🎟️" },
-  { id: "shopping", label: "Shopping", icon: "🛍️" },
-  { id: "other", label: "Other", icon: "📦" },
-]
 
 export function ExpenseFormPage() {
   const { tripId, expenseId } = useParams()
@@ -489,9 +481,9 @@ export function ExpenseFormPage() {
         // A later rejection cannot prove the earlier uncertain request did not commit.
         setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
       }
-    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
+    }} className="min-h-11 rounded-xl bg-brand px-4 text-on-brand font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
-  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
+  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-on-brand font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
@@ -514,7 +506,7 @@ export function ExpenseFormPage() {
           <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
         </div>
 
-      {isDirty && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">Unsaved changes — you will be warned on leave.</p>}
+      {isDirty && <p className="text-xs text-warning font-medium">Unsaved changes — you will be warned on leave.</p>}
       {invalidMembers && <div role="alert" className="text-sm text-owe">A saved participant or payer is no longer a trip member. Remove them and review the allocation before saving. <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
         const validIds = new Set(members.map((m) => m.id))
         setSelectedIds(selectedIds.filter((id) => validIds.has(id)))
@@ -536,7 +528,7 @@ export function ExpenseFormPage() {
             {...register("description")}
             className={`mt-1 w-full min-h-11 rounded-xl border bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-ink-faint ${
               justReset
-                ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20"
+                ? "border-owed ring-2 ring-owed/30 bg-owed-soft"
                 : "border-hair focus:border-brand focus:ring-1 focus:ring-brand"
             }`}
             placeholder="e.g. Beach dinner"
@@ -603,7 +595,7 @@ export function ExpenseFormPage() {
       <div className="space-y-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Category</label>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {CATEGORIES.map((cat) => {
+          {CATEGORY_LIST.map((cat) => {
             const isSelected = currentCategory === cat.id
             return (
               <button
@@ -617,8 +609,8 @@ export function ExpenseFormPage() {
                     : "border-hair bg-canvas/40 text-ink-soft hover:bg-canvas hover:border-hair-glass"
                 }`}
               >
-                <span className="text-lg">{cat.icon}</span>
-                <span className="mt-1 font-medium">{cat.label}</span>
+                <span className="text-lg">{cat.emoji}</span>
+                <span className="mt-1 font-medium">{cat.shortLabel}</span>
               </button>
             )
           })}
@@ -637,7 +629,7 @@ export function ExpenseFormPage() {
           <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Paid By</span>
           <span className="text-xs font-medium font-mono tnum text-ink-soft">
             Total {formatMinor(totalPaid, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
-            {totalPaid === amountMinor ? <span className="text-emerald-600 font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
+            {totalPaid === amountMinor ? <span className="text-owed font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
           </span>
         </div>
         {payerInputs.map((p, i) => {
@@ -740,7 +732,7 @@ export function ExpenseFormPage() {
                   aria-pressed={isActive}
                   className={`min-h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-all duration-150 ease-spring active:scale-[0.98] ${
                     isActive
-                      ? "bg-brand text-white shadow-xs font-bold"
+                      ? "bg-brand text-on-brand shadow-xs font-bold"
                       : "text-ink-soft hover:text-ink hover:bg-surface/60"
                   }`}
                 >
@@ -794,7 +786,7 @@ export function ExpenseFormPage() {
                   aria-label={m.name}
                   className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ease-spring active:scale-[0.98] ${
                     isSelected
-                      ? "border-brand bg-brand text-white shadow-xs ring-1 ring-brand/30"
+                      ? "border-brand bg-brand text-on-brand shadow-xs ring-1 ring-brand/30"
                       : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:border-hair-glass"
                   }`}
                 >
@@ -808,7 +800,7 @@ export function ExpenseFormPage() {
                   <span
                     className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold transition-transform ${
                       isSelected
-                        ? "bg-white/20 text-white"
+                        ? "bg-on-brand/20 text-on-brand"
                         : "bg-canvas text-ink-faint group-hover:bg-hair"
                     }`}
                   >
@@ -890,7 +882,7 @@ export function ExpenseFormPage() {
         <p className="text-[11px] text-ink-faint font-medium font-mono tnum">
           Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
           {totalAllocatedMinor === amountMinor ? (
-            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-owed font-bold">✓</span>
           ) : (
             <span className="text-owe font-semibold">({formatMinor(amountMinor - totalAllocatedMinor, baseCurrency)} remaining)</span>
           )}
@@ -937,7 +929,7 @@ export function ExpenseFormPage() {
               setIsUploadingReceipt(false)
             }
           }}
-          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white file:cursor-pointer hover:file:opacity-90 transition-all"
+          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-on-brand file:cursor-pointer hover:file:opacity-90 transition-all"
         />
         <input type="hidden" {...register("receiptPath")} />
         {localReceiptPreview && (
@@ -954,7 +946,7 @@ export function ExpenseFormPage() {
                 setValue("receiptPath", null as any, { shouldDirty: true })
               }}
               aria-label="Remove receipt"
-              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-on-owe text-xs font-bold shadow-xs active:scale-95 transition-transform"
             >
               ×
             </button>
@@ -988,7 +980,7 @@ export function ExpenseFormPage() {
           type="submit"
           disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
           aria-disabled={isArchived}
-          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
+          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-on-brand shadow-sm hover:bg-brand-hover active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
         >
           {isSubmitting
             ? "Saving…"
