@@ -1,18 +1,44 @@
 import { useParams, useNavigate } from "react-router"
 import { tripKeys, useTrip } from "@/features/trips/hooks"
-import { archiveTrip, deleteTrip, markSettled, reopenTrip, removeMember, changeMemberRole, addTripMember } from "./api"
+import {
+  archiveTrip,
+  deleteTrip,
+  markSettled,
+  reopenTrip,
+  removeMember,
+  changeMemberRole,
+  addTripMember,
+  updateTrip,
+  type UpdateTripPatch,
+} from "./api"
 import { InviteManager } from "@/features/trips/InviteManager"
 import { getSupabase } from "@/lib/supabase"
-import { useTripMembers } from "@/features/trips/useMembers"
-import { useState } from "react"
+import { useTripMembers, tripMembersKeys } from "@/features/trips/useMembers"
+import { useExpenses } from "@/features/expenses/hooks"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { tripSchema, type TripInput } from "@/features/trips/schemas"
+import { CURRENCY_DECIMALS } from "@/lib/currency"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useIsAdmin } from "@/lib/useAdmin"
 import { useAuth } from "@/lib/auth"
 import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
-import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+
+const CURRENCY_CODES = Object.keys(CURRENCY_DECIMALS)
+
+const CURRENCY_NAMES: Record<string, string> = {
+  JPY: "JPY — Japanese Yen",
+  INR: "INR — Indian Rupee",
+  USD: "USD — US Dollar",
+  EUR: "EUR — Euro",
+  GBP: "GBP — British Pound",
+  AED: "AED — UAE Dirham",
+  SGD: "SGD — Singapore Dollar",
+}
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
@@ -29,15 +55,84 @@ export function TripSettingsPage() {
   const members = realMembers ?? []
   const currentRole = realMembers?.find((m) => m.user_id === user?.id)?.role
   const isOwner = currentRole === "owner"
+  const isMember = Boolean(currentRole)
   const roleUnresolved = membersLoading || membersError
   const qc = useQueryClient()
   const online = useOnline()
+  const { data: expenses, isLoading: expensesLoading } = useExpenses(tripId!, {
+    includeDeleted: true,
+  })
+  const hasExpenses = (expenses?.length ?? 0) > 0
+  const editFormDisabled = !supabase || !online || isArchived
+  const currencyDisabled = editFormDisabled || hasExpenses || expensesLoading
+  const [editError, setEditError] = useState<string | null>(null)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [pendingLeave, setPendingLeave] = useState(false)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
   const [pendingConfirm, setPendingConfirm] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
   const [addEmail, setAddEmail] = useState("")
   const [addRole, setAddRole] = useState<"member" | "owner">("member")
   const [isAdding, setIsAdding] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    trigger,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<TripInput>({
+    mode: "onChange",
+    resolver: zodResolver(tripSchema),
+    defaultValues: {
+      name: trip?.name ?? "",
+      destination: trip?.destination ?? "",
+      startDate: trip?.start_date ?? "",
+      endDate: trip?.end_date ?? "",
+      baseCurrency: (trip?.base_currency ?? "INR").trim().toUpperCase(),
+    },
+  })
+
+  useEffect(() => {
+    if (!trip) return
+    reset({
+      name: trip.name ?? "",
+      destination: trip.destination ?? "",
+      startDate: trip.start_date ?? "",
+      endDate: trip.end_date ?? "",
+      baseCurrency: (trip.base_currency ?? "INR").trim().toUpperCase(),
+    })
+  }, [
+    trip?.id,
+    trip?.name,
+    trip?.destination,
+    trip?.start_date,
+    trip?.end_date,
+    trip?.base_currency,
+    reset,
+  ])
+
+  async function onSaveTripDetails(values: TripInput) {
+    if (editFormDisabled) return
+    setEditError(null)
+    const patch: UpdateTripPatch = {
+      name: values.name,
+      destination: values.destination,
+      start_date: values.startDate,
+      end_date: values.endDate,
+    }
+    if (!hasExpenses) {
+      patch.base_currency = values.baseCurrency
+    }
+    try {
+      await act(() => updateTrip(tripId!, patch), "Trip details updated")
+      reset(values)
+    } catch (e: any) {
+      const { toUserMessage } = await import("@/lib/errors")
+      setEditError(toUserMessage(e.message ?? e))
+    }
+  }
   async function act(fn: () => Promise<void>, msg: string) {
     try {
       await fn()
@@ -91,9 +186,170 @@ export function TripSettingsPage() {
         </p>
         {!getSupabase() && (
           <p className="mt-3 text-xs text-ink-faint">
-            Demo mode — membership controls are disabled until Supabase is
-            connected.
+            Demo mode — trip and membership controls are disabled until Supabase
+            is connected.
           </p>
+        )}
+        {isOwner && (
+          <form
+            onSubmit={handleSubmit(onSaveTripDetails)}
+            className="mt-5 space-y-4 border-t border-hair pt-5"
+            aria-label="Edit trip details"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
+                Edit trip details
+              </h4>
+              {!online && (
+                <span className="text-xs text-ink-faint">
+                  Offline — editing disabled
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="trip-edit-name"
+                  className="block text-xs font-semibold text-ink-soft"
+                >
+                  Trip name
+                </label>
+                <input
+                  id="trip-edit-name"
+                  type="text"
+                  disabled={editFormDisabled}
+                  {...register("name")}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-hair bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand disabled:opacity-50"
+                />
+                {errors.name && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-owe">
+                    {errors.name.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-edit-destination"
+                  className="block text-xs font-semibold text-ink-soft"
+                >
+                  Destination
+                </label>
+                <input
+                  id="trip-edit-destination"
+                  type="text"
+                  disabled={editFormDisabled}
+                  {...register("destination")}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-hair bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand disabled:opacity-50"
+                />
+                {errors.destination && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-owe">
+                    {errors.destination.message}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="trip-edit-start-date"
+                  className="block text-xs font-semibold text-ink-soft"
+                >
+                  Start date
+                </label>
+                <input
+                  id="trip-edit-start-date"
+                  type="date"
+                  disabled={editFormDisabled}
+                  {...register("startDate", {
+                    onChange: () => {
+                      trigger("endDate")
+                    },
+                  })}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-hair bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand disabled:opacity-50"
+                />
+                {errors.startDate && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-owe">
+                    {errors.startDate.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-edit-end-date"
+                  className="block text-xs font-semibold text-ink-soft"
+                >
+                  End date
+                </label>
+                <input
+                  id="trip-edit-end-date"
+                  type="date"
+                  disabled={editFormDisabled}
+                  {...register("endDate", {
+                    onChange: () => {
+                      trigger("startDate")
+                    },
+                  })}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-hair bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand disabled:opacity-50"
+                />
+                {errors.endDate && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-owe">
+                    {errors.endDate.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-edit-currency"
+                  className="block text-xs font-semibold text-ink-soft"
+                >
+                  Base currency
+                </label>
+                <select
+                  id="trip-edit-currency"
+                  disabled={currencyDisabled}
+                  aria-describedby={
+                    hasExpenses ? "trip-edit-currency-help" : undefined
+                  }
+                  {...register("baseCurrency")}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-hair bg-surface px-3 py-2 text-sm font-medium text-ink outline-none focus:border-brand disabled:opacity-50"
+                >
+                  {CURRENCY_CODES.map((code) => (
+                    <option key={code} value={code}>
+                      {CURRENCY_NAMES[code] ?? code}
+                    </option>
+                  ))}
+                </select>
+                {hasExpenses && (
+                  <p
+                    id="trip-edit-currency-help"
+                    className="mt-1 text-xs text-ink-faint"
+                  >
+                    Currency cannot be changed once expenses exist.
+                  </p>
+                )}
+                {errors.baseCurrency && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-owe">
+                    {errors.baseCurrency.message}
+                  </p>
+                )}
+              </div>
+            </div>
+            {editError && (
+              <p role="alert" className="text-xs font-semibold text-owe">
+                {editError}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={editFormDisabled || isSubmitting || !isDirty}
+                aria-busy={isSubmitting}
+                className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              >
+                {isSubmitting ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </form>
         )}
       </div>
       {getSupabase() && trip?.status === "active" && isOwner ? <InviteManager tripId={tripId!} /> : getSupabase() && trip && trip.status !== "active" ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Invite codes can be managed when the trip is active.</p> : getSupabase() && trip?.status === "active" && !roleUnresolved && !isOwner ? <p className="rounded-2xl border border-hair bg-canvas p-4 text-sm text-ink-soft" role="status">Only owners can generate or revoke invite codes.</p> : null}
@@ -202,7 +458,55 @@ export function TripSettingsPage() {
           })}
         </ul>
         {membersLoading && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft" role="status" aria-live="polite">Loading your role…</p>}
-        {!roleUnresolved && !isOwner && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft">Only owners can change roles or remove members.</p>}
+        {!roleUnresolved && !isOwner && isMember && getSupabase() && !isArchived && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hair pt-4">
+            <p className="text-xs text-ink-soft">
+              You can leave this trip once your balance is zero.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLeaveError(null)
+                setConfirmLeave(true)
+              }}
+              disabled={!online}
+              className="min-h-11 rounded-xl border border-owe/20 bg-owe-soft px-4 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Leave trip
+            </button>
+          </div>
+        )}
+        {confirmLeave && user && (
+          <ConfirmDialog
+            open
+            pending={pendingLeave}
+            error={leaveError}
+            onClose={() => {
+              if (!pendingLeave) {
+                setConfirmLeave(false)
+                setLeaveError(null)
+              }
+            }}
+            onConfirm={async () => {
+              setPendingLeave(true)
+              setLeaveError(null)
+              try {
+                await act(() => removeMember(tripId!, user.id), "You left the trip")
+                setConfirmLeave(false)
+                navigate("/trips")
+              } catch (e: any) {
+                const { toUserMessage } = await import("@/lib/errors")
+                setLeaveError(toUserMessage(e.message ?? e))
+              } finally {
+                setPendingLeave(false)
+              }
+            }}
+            title="Leave trip?"
+            description="You will be removed from this trip and lose access to its expenses and balances. You can only leave with a zero balance."
+            confirmLabel="Leave trip"
+            danger
+          />
+        )}
         {confirm && (
           <ConfirmDialog
             open
