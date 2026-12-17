@@ -107,11 +107,11 @@ export function DailyBreakdown({
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-sm text-ink">{day.label}</h3>
                       {day.isSettled ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-badge font-bold text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 size={11} /> Balanced
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-badge font-bold text-amber-600 dark:text-amber-400">
                           <Sparkles size={11} /> {day.transfers.length} {day.transfers.length === 1 ? "share" : "shares"}
                         </span>
                       )}
@@ -148,7 +148,7 @@ export function DailyBreakdown({
                   <div className="border-t border-hair/60 bg-canvas/30 p-4 pt-3 space-y-4">
                     {/* Who Paid Today */}
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-soft mb-2">
+                      <h4 className="text-label font-bold uppercase tracking-wider text-ink-soft mb-2">
                         Paid On This Day
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -177,9 +177,9 @@ export function DailyBreakdown({
 
                     {/* Day-Specific Minimal Settlements */}
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-soft mb-2 flex items-center justify-between">
+                      <h4 className="text-label font-bold uppercase tracking-wider text-ink-soft mb-2 flex items-center justify-between">
                         <span>Expense-only shares</span>
-                        <span className="text-[10px] font-medium lowercase text-ink-faint">
+                        <span className="text-caption font-medium lowercase text-ink-faint">
                           (isolated to {day.label})
                         </span>
                       </h4>
@@ -206,7 +206,7 @@ export function DailyBreakdown({
                                   <span className="font-bold text-xs text-red-600 dark:text-red-400">
                                     {fromName} {isFromMe && "(You)"}
                                   </span>
-                                  <span className="text-ink-soft text-[11px]">pays</span>
+                                  <span className="text-ink-soft text-caption">pays</span>
                                   <ArrowRight size={11} className="text-ink-faint shrink-0" />
                                   <UserAvatar id={t.toId} name={toName} size="xs" />
                                   <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">

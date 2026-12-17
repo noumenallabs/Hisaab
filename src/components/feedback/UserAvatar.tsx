@@ -38,8 +38,8 @@ export function UserAvatar({
   const palette = AVATAR_PALETTES[paletteIndex]
 
   const sizeClasses = {
-    xs: "h-5 w-5 text-[9px]",
-    sm: "h-6 w-6 text-[10px]",
+    xs: "h-5 w-5 text-badge leading-none",
+    sm: "h-6 w-6 text-badge leading-none",
     md: "h-7 w-7 text-xs",
     lg: "h-9 w-9 text-sm",
     xl: "h-16 w-16 text-xl font-extrabold",

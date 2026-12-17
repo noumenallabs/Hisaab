@@ -110,7 +110,7 @@ export function ActivityPage() {
               key={f}
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
+              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-caption ${
                 filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
               }`}
             >
@@ -154,7 +154,7 @@ export function ActivityPage() {
                       </p>
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${actionColor(a.action)}`}>
+                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-badge font-bold uppercase tracking-wider ${actionColor(a.action)}`}>
                     {a.action.replace("_", " ")}
                   </span>
                 </div>

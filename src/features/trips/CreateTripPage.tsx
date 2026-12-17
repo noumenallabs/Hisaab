@@ -160,7 +160,7 @@ function FlowShell({
         </Link>
         <div className="mt-6 overflow-hidden rounded-2xl border border-hair bg-surface shadow-xs">
           <div className="border-b border-hair bg-canvas/40 p-7">
-            <p className="font-mono text-[11px] font-semibold tracking-[.14em] text-brand">
+            <p className="font-mono text-label font-semibold tracking-[.14em] text-brand">
               {eyebrow}
             </p>
             <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>

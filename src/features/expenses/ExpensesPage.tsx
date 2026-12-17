@@ -157,7 +157,7 @@ export function ExpensesPage() {
             <Filter size={15} />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
-              <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
+              <span className="flex min-w-5 h-5 px-1 items-center justify-center rounded-full bg-brand text-badge leading-none font-bold text-white">
                 {activeFiltersCount}
               </span>
             )}
@@ -366,12 +366,12 @@ export function ExpensesPage() {
                             <div className="flex items-center gap-2 min-w-0">
                               <p className="font-semibold text-sm text-ink truncate min-w-0">{e.description}</p>
                               {isDel && (
-                                <span className="shrink-0 rounded bg-owe/10 px-1.5 py-0.5 text-[10px] font-bold text-owe">
+                                <span className="shrink-0 rounded bg-owe/10 px-1.5 py-0.5 text-badge font-bold text-owe">
                                   Deleted
                                 </span>
                               )}
                               {e.receipt_path && (
-                                <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-hair bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft" title="Receipt attached">
+                                <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-hair bg-canvas px-1.5 py-0.5 text-badge font-semibold text-ink-soft" title="Receipt attached">
                                   <Paperclip size={10} className="text-brand" /> Receipt
                                 </span>
                               )}
@@ -386,7 +386,7 @@ export function ExpensesPage() {
                           <p className="font-mono text-base font-bold text-ink tnum">
                             {formatMinor(e.amount_minor ?? e.amount ?? 0, (trip as any)?.base_currency ?? "INR")}
                           </p>
-                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
+                          <span className="inline-flex items-center gap-0.5 text-caption font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
                             View details <ArrowRight size={12} />
                           </span>
                         </div>

@@ -83,8 +83,18 @@
 }
 
 @theme {
-  --font-sans: "MFont", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Plus Jakarta Sans", "Helvetica Neue", sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* Semantic rem typography scale (0.75rem minimum floor for WCAG 2.2 SC 1.4.4) */
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-badge: 0.75rem;
+  --text-badge--line-height: 1rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.125rem;
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);

@@ -77,7 +77,7 @@ export function SignInPage() {
         >
           Sign in <ArrowRight size={17} />
         </button>
-        <div className="my-4 flex items-center gap-3 text-[10px] font-semibold tracking-wider text-ink-faint before:h-px before:flex-1 before:bg-hair after:h-px after:flex-1 after:bg-hair">
+        <div className="my-4 flex items-center gap-3 text-label font-semibold tracking-wider text-ink-faint before:h-px before:flex-1 before:bg-hair after:h-px after:flex-1 after:bg-hair">
           OR
         </div>
         <button

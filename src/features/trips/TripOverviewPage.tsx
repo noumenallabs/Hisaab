@@ -300,7 +300,7 @@ export function TripOverviewPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
               Total Spending
             </p>
-            <span className="rounded-md bg-canvas border border-hair px-2 py-0.5 text-[10px] font-mono font-semibold text-ink">
+            <span className="rounded-md bg-canvas border border-hair px-2 py-0.5 text-badge font-mono font-semibold text-ink">
               {baseCurrency}
             </span>
           </div>
@@ -320,7 +320,7 @@ export function TripOverviewPage() {
           <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
             {formatMinor(avgMinor, baseCurrency)}
           </p>
-          <p className="mt-1 text-[11px] text-ink-faint">
+          <p className="mt-1 text-caption text-ink-faint">
             For {memberCount} members
           </p>
         </div>
@@ -333,7 +333,7 @@ export function TripOverviewPage() {
           <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
             {expenseCount}
           </p>
-          <p className="mt-1 text-[11px] text-ink-faint">Total entries</p>
+          <p className="mt-1 text-caption text-ink-faint">Total entries</p>
         </div>
 
         {/* Trip Members */}
@@ -344,7 +344,7 @@ export function TripOverviewPage() {
           <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
             {memberCount}
           </p>
-          <p className="mt-1 text-[11px] text-ink-faint">Active in group</p>
+          <p className="mt-1 text-caption text-ink-faint">Active in group</p>
         </div>
       </div>
 
@@ -574,19 +574,19 @@ export function TripOverviewPage() {
                               <p className="font-semibold text-xs text-ink truncate">
                                 {m.name}
                                 {isCurrent && (
-                                  <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
+                                  <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-badge font-semibold text-brand">
                                     You
                                   </span>
                                 )}
                               </p>
-                              <p className="text-[10px] text-ink-faint capitalize">
+                              <p className="text-caption text-ink-faint capitalize">
                                 {m.role ?? "member"}
                               </p>
                             </div>
                           </div>
 
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
+                            className={`rounded-full px-2.5 py-0.5 text-badge font-bold uppercase font-mono tnum border shrink-0 ${
                               isPositive
                                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                 : isNegative
@@ -606,7 +606,7 @@ export function TripOverviewPage() {
 
                         {/* Spend Progress Bar */}
                         <div className="space-y-1">
-                          <div className="flex flex-wrap justify-between gap-1 text-[11px] text-ink-soft">
+                          <div className="flex flex-wrap justify-between gap-1 text-caption text-ink-soft">
                             <span className="truncate">
                               Paid: <b className="font-mono text-ink tnum">{formatMinor(r.paid, baseCurrency)}</b> ({paidPct}%)
                             </span>
@@ -723,7 +723,7 @@ export function TripOverviewPage() {
                         >
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-ink truncate">{exp.description}</p>
-                            <p className="text-[10px] text-ink-soft truncate">
+                            <p className="text-caption text-ink-soft truncate">
                               {exp.category} · {exp.expense_date ?? exp.date}
                             </p>
                           </div>
