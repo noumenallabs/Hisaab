@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react"
 import { useRouteError, isRouteErrorResponse, Link } from "react-router"
+import { toUserMessage } from "@/lib/errors"
 
 type Props = { children: ReactNode }
 type State = { hasError: boolean; error: unknown }
@@ -20,14 +21,15 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="mt-2 text-sm text-ink-soft">Please try again or go back. If this keeps happening, contact support.</p>
           <div className="mt-4 flex gap-2">
             <button
+              type="button"
               onClick={() => this.setState({ hasError: false, error: null })}
-              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white cursor-pointer"
             >
               Retry
             </button>
-            <Link to="/trips" className="min-h-11 inline-flex items-center rounded-xl border border-hair px-4 text-sm font-semibold">
+            <a href="/trips" className="min-h-11 inline-flex items-center rounded-xl border border-hair px-4 text-sm font-semibold">
               Go to trips
-            </Link>
+            </a>
           </div>
         </div>
       )
@@ -38,14 +40,21 @@ export class ErrorBoundary extends Component<Props, State> {
 
 export function RouteErrorBoundary() {
   const error = useRouteError()
+  const fallbackMessage = "An unexpected error occurred. Please try again or return to your trips."
   let title = "Something went wrong"
-  let message = "An unexpected error occurred. Please try again or return to your trips."
+  let message = fallbackMessage
 
   if (isRouteErrorResponse(error)) {
     title = `${error.status} — ${error.statusText}`
-    message = error.data?.message || message
-  } else if (error instanceof Error) {
-    message = error.message
+    const rawDataMsg =
+      typeof error.data === "string"
+        ? error.data
+        : typeof error.data === "object" && error.data !== null && "message" in error.data
+          ? (error.data as { message?: unknown }).message
+          : undefined
+    message = rawDataMsg ? toUserMessage(rawDataMsg, fallbackMessage) : fallbackMessage
+  } else if (error != null) {
+    message = toUserMessage(error, fallbackMessage)
   }
 
   return (
@@ -56,8 +65,9 @@ export function RouteErrorBoundary() {
         <p className="mt-2 text-sm text-ink-soft">{message}</p>
         <div className="mt-6 flex justify-center gap-3">
           <button
+            type="button"
             onClick={() => window.location.reload()}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-colors"
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-colors cursor-pointer"
           >
             Reload page
           </button>

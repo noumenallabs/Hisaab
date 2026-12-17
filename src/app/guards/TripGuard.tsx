@@ -2,6 +2,7 @@ import { Outlet, useParams, Link } from "react-router"
 import { useTrip } from "@/features/trips/hooks"
 import { FullPageSkeleton } from "@/components/feedback/Skeleton"
 import { ErrorState } from "@/components/feedback/ErrorState"
+import { toUserMessage } from "@/lib/errors"
 
 export function TripGuard() {
   const { tripId } = useParams()
@@ -11,7 +12,7 @@ export function TripGuard() {
     return (
       <main className="grid min-h-[100dvh] place-items-center bg-canvas p-6">
         <ErrorState
-          message={(error as Error).message}
+          message={toUserMessage(error)}
           onRetry={() => refetch()}
         />
       </main>

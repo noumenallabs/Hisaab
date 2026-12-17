@@ -15,6 +15,7 @@ import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { CATEGORY_META } from "@/features/balances/categoryMath"
 
 export function ExpenseDetailPage() {
@@ -30,11 +31,14 @@ export function ExpenseDetailPage() {
   const [pendingRestore, setPendingRestore] = useState(false)
   const [delError, setDelError] = useState<string | null>(null)
   const [signedUrl, setSignedUrl] = useState<string | null>(null)
+  const [receiptLoading, setReceiptLoading] = useState(false)
+  const [receiptError, setReceiptError] = useState<string | null>(null)
+  const [receiptRetryCount, setReceiptRetryCount] = useState(0)
   const [showLightbox, setShowLightbox] = useState(false)
   const supabase = getSupabase()
   const { data: trip } = useTrip(tripId ?? "")
   const { data: realMembers } = useTripMembers(tripId ?? "")
-  const { data: realExp, isLoading, isError, refetch } = useExpense(tripId ?? "", expenseId ?? "")
+  const { data: realExp, isLoading, isError, error, refetch } = useExpense(tripId ?? "", expenseId ?? "")
   const activity = useActivity(tripId ?? "")
   const isArchived = (trip as any)?.status === "archived"
 
@@ -52,20 +56,47 @@ export function ExpenseDetailPage() {
   }, [showLightbox])
 
   useEffect(() => {
-    if (!receiptPath || !supabase) return
+    if (!receiptPath || !supabase) {
+      setSignedUrl(null)
+      setReceiptLoading(false)
+      setReceiptError(null)
+      return
+    }
     let cancelled = false
-    getSignedReceiptUrl(receiptPath as string).then((u) => {
-      if (!cancelled) setSignedUrl(u)
-    }).catch(() => {})
+    setSignedUrl(null)
+    setReceiptLoading(true)
+    setReceiptError(null)
+    getSignedReceiptUrl(receiptPath as string)
+      .then((u) => {
+        if (!cancelled) {
+          setSignedUrl(u)
+          setReceiptLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setSignedUrl(null)
+          setReceiptError(toUserMessage(err, "Could not load receipt preview. Please try again."))
+          setReceiptLoading(false)
+        }
+      })
     return () => {
       cancelled = true
     }
-  }, [receiptPath, supabase])
+  }, [receiptPath, supabase, receiptRetryCount])
 
   if (isLoadingDetail) {
     return <div className="h-40 animate-pulse rounded-xl bg-hair/40" aria-label="Loading expense" />
   }
-  if (isError && !realExp) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetch()}>Retry</button></div>
+  if (isError && !realExp) {
+    return (
+      <ErrorState
+        title="Could not load this expense"
+        message={toUserMessage(error, "Could not load this expense. Please try again.")}
+        onRetry={() => refetch()}
+      />
+    )
+  }
   let exp: any = realExp
 
   function nameOf(id: string) {
@@ -159,7 +190,18 @@ export function ExpenseDetailPage() {
                   </button>
                 </div>
               )
-            ) : <p className="text-xs text-ink-faint mt-1">Loading receipt preview…</p>}
+            ) : receiptError ? (
+              <ErrorState
+                variant="compact"
+                className="mt-2"
+                message={receiptError}
+                onRetry={() => setReceiptRetryCount((c) => c + 1)}
+              />
+            ) : receiptLoading || supabase ? (
+              <p className="text-xs text-ink-faint mt-1">Loading receipt preview…</p>
+            ) : (
+              <p className="text-xs text-ink-faint mt-1">Receipt preview is unavailable in demo mode.</p>
+            )}
           </div>
         )}
         <div className="mt-2 text-xs text-ink-faint">
@@ -204,7 +246,14 @@ export function ExpenseDetailPage() {
         {isArchived && <p role="alert" className="mt-4 rounded-xl border border-hair bg-canvas/80 px-4 py-2.5 text-sm font-semibold text-ink-soft">Archived — read-only.</p>}
         <div className="mt-4 rounded-lg border border-hair bg-canvas p-3">
           <p className="text-xs font-semibold">History</p>
-          {activity.isError && <p role="alert" className="text-xs text-owe">Could not load activity. <button type="button" onClick={() => activity.refetch()}>Retry</button></p>}
+          {activity.isError && (
+            <ErrorState
+              variant="compact"
+              className="mt-2"
+              message={toUserMessage(activity.error, "Could not load activity.")}
+              onRetry={() => activity.refetch()}
+            />
+          )}
           {activity.data?.pages.flat().filter((entry: any) => entry.entity_type === "expense" && String(entry.entity_id) === expenseId).map((entry: any) => <p key={entry.id} className="text-xs text-ink-soft">{entry.action} · {new Date(entry.created_at).toLocaleString()}</p>)}
           {activity.hasNextPage && <button type="button" className="min-h-11 text-xs text-brand" onClick={() => activity.fetchNextPage()} disabled={activity.isFetchingNextPage}>Load more activity</button>}
           <p className="mt-1 text-xs text-ink-soft">Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} by {exp.created_by ? nameOf(exp.created_by) : "—"}</p>

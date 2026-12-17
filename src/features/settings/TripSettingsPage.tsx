@@ -13,12 +13,14 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { ErrorState } from "@/components/feedback/ErrorState"
+import { toUserMessage } from "@/lib/errors"
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
   const navigate = useNavigate()
   const { data: trip } = useTrip(tripId!)
-  const { data: realMembers, isLoading: membersLoading, isError: membersError, refetch: refetchMembers } = useTripMembers(tripId!)
+  const { data: realMembers, isLoading: membersLoading, isError: membersError, error: membersErrorObj, refetch: refetchMembers } = useTripMembers(tripId!)
   const { toast } = useToast()
   const [confirm, setConfirm] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -143,8 +145,20 @@ export function TripSettingsPage() {
           </form>
         )}
         {addError && <p role="alert" className="mt-2 text-xs font-semibold text-owe">{addError}</p>}
-        {members.length === 0 && <p className="mt-3 text-sm text-ink-soft">Loading members…</p>}
-        {members.length === 1 && <p className="mt-3 text-xs text-ink-soft">One traveler is a member of this trip.</p>}
+        {membersLoading && members.length === 0 && <p className="mt-3 text-sm text-ink-soft">Loading members…</p>}
+        {membersError && (
+          <ErrorState
+            variant="compact"
+            className="mt-3"
+            title="Could not load members"
+            message={toUserMessage(membersErrorObj, "Could not load trip members. Please try again.")}
+            onRetry={() => refetchMembers()}
+          />
+        )}
+        {!membersLoading && !membersError && members.length === 0 && (
+          <p className="mt-3 text-sm text-ink-soft">No members found.</p>
+        )}
+        {!membersError && members.length === 1 && <p className="mt-3 text-xs text-ink-soft">One traveler is a member of this trip.</p>}
         <ul className="mt-4 space-y-2.5">
           {(members as any[]).map((m: any) => {
             const uid = m.user_id ?? m.id
@@ -285,7 +299,7 @@ export function TripSettingsPage() {
               toast("Trip deleted")
               navigate("/trips")
             } catch (e: any) {
-              toast(e.message ?? "Delete failed")
+              toast(toUserMessage(e, "Delete failed"), "error")
             } finally {
               setConfirmDelete(false)
             }
