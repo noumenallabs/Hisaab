@@ -416,7 +416,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       })
     })
 
-    it("auto-generates invite code when no active code exists", async () => {
+    it("requires explicit Generate Invite Code click when no active code exists", async () => {
       mockListInvites.mockResolvedValueOnce([])
       const user = userEvent.setup()
 
@@ -428,6 +428,13 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
+
+      const generateBtn = await screen.findByRole("button", {
+        name: /Generate Invite Code/i,
+      })
+      expect(mockCreateInvite).not.toHaveBeenCalled()
+
+      await user.click(generateBtn)
 
       await waitFor(() => {
         expect(mockCreateInvite).toHaveBeenCalledWith("t_goa", 30, null)

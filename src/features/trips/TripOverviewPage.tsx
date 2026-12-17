@@ -105,6 +105,11 @@ export function TripOverviewPage() {
 
   // Personal standing of current user
   const currentUserId = user?.id
+  const isOwner =
+    !!currentUserId &&
+    memberList.some(
+      (m: any) => (m.user_id ?? m.id) === currentUserId && m.role === "owner",
+    )
   const currentUserRow = currentUserId ? balanceRows[currentUserId] : null
   const currentUserNetMinor = currentUserRow?.net ?? 0
   const isUserOwed = currentUserNetMinor > 0
@@ -203,14 +208,16 @@ export function TripOverviewPage() {
                   <Plus size={16} /> Add expense
                 </Link>
               )}
-              <button
-                type="button"
-                onClick={() => setIsInviteModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
-                aria-label="Invite traveler"
-              >
-                <UserPlus size={15} className="text-brand" /> Invite
-              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => setIsInviteModalOpen(true)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                  aria-label="Invite traveler"
+                >
+                  <UserPlus size={15} className="text-brand" /> Invite
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setIsShareModalOpen(true)}
@@ -375,13 +382,15 @@ export function TripOverviewPage() {
               <p className="text-xs text-ink-soft">
                 Share your private trip link or invite code with travel buddies.
               </p>
-              <button
-                type="button"
-                onClick={() => setIsInviteModalOpen(true)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1 cursor-pointer"
-              >
-                <UserPlus size={13} /> Invite travelers →
-              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => setIsInviteModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1 cursor-pointer"
+                >
+                  <UserPlus size={13} /> Invite travelers →
+                </button>
+              )}
             </div>
 
             <div className="rounded-xl border border-hair bg-canvas/40 p-4 space-y-2">
@@ -770,12 +779,14 @@ export function TripOverviewPage() {
       )}
 
       {/* Invite Traveler Modal */}
-      <InviteTravelerModal
-        open={isInviteModalOpen}
-        onClose={() => setIsInviteModalOpen(false)}
-        tripId={tripId!}
-        tripName={t.name ?? "Trip"}
-      />
+      {isOwner && (
+        <InviteTravelerModal
+          open={isInviteModalOpen}
+          onClose={() => setIsInviteModalOpen(false)}
+          tripId={tripId!}
+          tripName={t.name ?? "Trip"}
+        />
+      )}
 
       {/* Share Trip Summary Modal */}
       <ShareSummaryModal

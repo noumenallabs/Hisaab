@@ -2,12 +2,14 @@ import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArrowLeft, ArrowRight, KeyRound } from "lucide-react"
 import { useJoinTrip } from "./hooks"
-import { getSupabase } from "@/lib/supabase"
+import { useCanMutate } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 
 export function JoinTripPage() {
   const { code: paramCode } = useParams()
   const navigate = useNavigate()
   const join = useJoinTrip()
+  const canMutate = useCanMutate()
   const [code, setCode] = useState(paramCode || "")
   const [err, setErr] = useState("")
   async function submit(e: React.FormEvent) {
@@ -17,7 +19,7 @@ export function JoinTripPage() {
       const id = await join.mutateAsync(code.trim())
       navigate(`/trips/${id}`)
     } catch (e: any) {
-      setErr(e.message)
+      setErr(toUserMessage(e?.message ?? e))
     }
   }
   return (
@@ -61,10 +63,20 @@ export function JoinTripPage() {
                 </div>
               </label>
               {err && (
-                <p className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-xs font-medium text-owe">{err}</p>
+                <p role="alert" className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-xs font-medium text-owe">{err}</p>
               )}
-              <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
-                Join trip <ArrowRight size={17} />
+              {!canMutate && (
+                <p role="status" className="mt-2 text-xs text-ink-soft">
+                  You&apos;re offline — joining a trip is paused until you reconnect.
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={join.isPending || !canMutate}
+                aria-busy={join.isPending}
+                className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+              >
+                {join.isPending ? "Joining…" : <>Join trip <ArrowRight size={17} /></>}
               </button>
             </form>
             <div className="mt-7 rounded-xl bg-canvas/60 p-4 text-xs leading-5 text-ink-soft border border-hair/50">

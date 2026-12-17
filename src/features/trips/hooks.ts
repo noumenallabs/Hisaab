@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { getSupabase } from "@/lib/supabase"
+import { useOfflineBlock } from "@/lib/network"
 import { fetchTrips, fetchTrip, createTrip, joinByCode } from "./api"
 
 export const tripKeys = {
@@ -27,15 +27,23 @@ export function useTrip(id: string) {
 
 export function useCreateTrip() {
   const qc = useQueryClient()
+  const { blockIfOffline } = useOfflineBlock()
   return useMutation({
-    mutationFn: createTrip,
+    mutationFn: (input: Parameters<typeof createTrip>[0]) => {
+      blockIfOffline()
+      return createTrip(input)
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
   })
 }
 export function useJoinTrip() {
   const qc = useQueryClient()
+  const { blockIfOffline } = useOfflineBlock()
   return useMutation({
-    mutationFn: joinByCode,
+    mutationFn: (code: string) => {
+      blockIfOffline()
+      return joinByCode(code)
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
   })
 }

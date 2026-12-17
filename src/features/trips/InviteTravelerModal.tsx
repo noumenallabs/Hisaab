@@ -13,6 +13,8 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { useToast } from "@/components/feedback/ToastProvider"
+import { useOfflineBlock } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 
 export function InviteTravelerModal({
   open,
@@ -27,11 +29,17 @@ export function InviteTravelerModal({
 }) {
   const qc = useQueryClient()
   const { toast } = useToast()
+  const { canMutate, blockIfOffline } = useOfflineBlock()
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const prevFocus = useRef<HTMLElement | null>(null)
 
-  const { data: invites, isLoading } = useQuery({
+  const {
+    data: invites,
+    isLoading,
+    error: invitesError,
+    refetch,
+  } = useQuery({
     queryKey: ["invites", tripId],
     queryFn: () => listInvites(tripId),
     enabled: open && !!tripId,
@@ -40,26 +48,23 @@ export function InviteTravelerModal({
   const activeInvites = invites?.filter((i) => i.is_active) ?? []
 
   const create = useMutation({
-    mutationFn: () => createInvite(tripId, 30, null),
+    mutationFn: () => {
+      blockIfOffline()
+      return createInvite(tripId, 30, null)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["invites", tripId] })
       toast("New invite code generated!", "success")
     },
-    onError: (e: any) => toast(e.message ?? "Failed to create invite", "error"),
+    onError: (e: any) =>
+      toast(toUserMessage(e?.message ?? e, "Failed to create invite"), "error"),
   })
 
-  // Auto-generate invite if none active and not loading
   useEffect(() => {
-    if (
-      open &&
-      !isLoading &&
-      invites &&
-      activeInvites.length === 0 &&
-      !create.isPending
-    ) {
-      create.mutate()
+    if (!open) {
+      create.reset()
     }
-  }, [open, isLoading, invites, activeInvites.length, create])
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -189,9 +194,29 @@ export function InviteTravelerModal({
         </div>
 
         {/* Highlighted Active Invite Box */}
-        {isLoading || (activeInvites.length === 0 && create.isPending) ? (
+        {isLoading ? (
           <div className="rounded-2xl border border-hair bg-canvas/40 p-6 text-center text-xs text-ink-soft animate-pulse">
-            Generating secure invite code…
+            Loading invite codes…
+          </div>
+        ) : invitesError ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-owe/20 bg-owe-soft p-4 text-xs text-owe space-y-3"
+          >
+            <p className="font-medium">
+              Could not load invites:{" "}
+              {toUserMessage(
+                (invitesError as Error)?.message ?? invitesError,
+                "Please try again.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-owe/30 bg-surface px-3 text-xs font-bold text-owe hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : activeCode ? (
           <div className="space-y-4">
@@ -269,10 +294,37 @@ export function InviteTravelerModal({
             <p className="text-xs text-ink-soft text-center">
               No active invite codes currently exist for this trip.
             </p>
+            {create.isError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 rounded-xl border border-owe/20 bg-owe-soft px-3 py-2 text-xs font-medium text-owe"
+              >
+                <span>
+                  {toUserMessage(
+                    (create.error as Error)?.message ?? create.error,
+                    "Failed to create invite",
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => create.mutate()}
+                  disabled={create.isPending || !canMutate}
+                  className="shrink-0 font-bold underline disabled:opacity-50 cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {!canMutate && (
+              <p role="status" className="text-xs text-ink-soft text-center">
+                You&apos;re offline — writes are paused.
+              </p>
+            )}
             <button
               type="button"
               onClick={() => create.mutate()}
-              disabled={create.isPending}
+              disabled={create.isPending || !canMutate}
+              aria-busy={create.isPending}
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <Plus size={16} />{" "}

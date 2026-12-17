@@ -16,6 +16,8 @@ import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipt
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { useCanMutate } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 
 type Form = z.infer<typeof expenseSchema>
 
@@ -33,6 +35,7 @@ export function ExpenseFormPage() {
   const navigate = useNavigate()
   const { session } = useAuth()
   const save = useSaveExpense(tripId!)
+  const canMutate = useCanMutate()
   const { data: tripMembers } = useTripMembers(tripId!)
   const { data: trip } = useTrip(tripId!)
   const { data: existing, isLoading: existingLoading, isError: existingError, refetch: refetchExisting } = useExpense(tripId!, expenseId ?? "")
@@ -467,7 +470,7 @@ export function ExpenseFormPage() {
         setErr("Someone else updated this expense while you were editing. Your changes were kept — please refresh the latest values and save again.")
         return
       }
-      setErr(msg)
+      setErr(toUserMessage(e?.message ?? e))
     }
   }
 
@@ -477,7 +480,7 @@ export function ExpenseFormPage() {
     <p>The save response was interrupted. The expense may already be saved. Retry the same request before changing it to avoid recording a different amount.</p>
     <p className="font-semibold">{pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}</p>
     {err && <p>{err}</p>}
-    <button type="button" disabled={save.isPending} onClick={async () => {
+    <button type="button" disabled={save.isPending || !canMutate} onClick={async () => {
       setErr(null)
       try {
         await save.mutateAsync(pendingSave)
@@ -487,9 +490,9 @@ export function ExpenseFormPage() {
         else setSavedDescription(pendingSave.description)
       } catch (failure) {
         // A later rejection cannot prove the earlier uncertain request did not commit.
-        setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
+        setErr(toUserMessage((failure as { message?: string })?.message ?? failure, "Could not confirm the save. Try again."))
       }
-    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
+    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold disabled:opacity-50">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
   if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
@@ -912,7 +915,7 @@ export function ExpenseFormPage() {
         <input
           id="exp-receipt-file"
           type="file"
-          disabled={isUploadingReceipt || isArchived}
+          disabled={isUploadingReceipt || isArchived || !canMutate}
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={async (e) => {
             const f = e.target.files?.[0]
@@ -986,8 +989,8 @@ export function ExpenseFormPage() {
       <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
         <button
           type="submit"
-          disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
-          aria-disabled={isArchived}
+          disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers || !canMutate}
+          aria-disabled={isArchived || !canMutate}
           className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
         >
           {isSubmitting
