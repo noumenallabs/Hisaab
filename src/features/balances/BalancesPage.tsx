@@ -26,7 +26,8 @@ import { useState, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
-import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
+import { Share2, Info, Check } from "lucide-react"
+import { Badge, Button, Card } from "@/components/ui"
 
 export function BalancesPage() {
   const { tripId } = useParams()
@@ -216,14 +217,15 @@ export function BalancesPage() {
             Review each member's net position and settle debts with minimum transfers
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={() => setIsShareModalOpen(true)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface border border-hair px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+          className="text-xs font-bold"
           aria-label="Share trip settlement summary"
         >
           <Share2 size={15} className="text-brand" /> Share summary
-        </button>
+        </Button>
       </div>
 
       {isArchived && (
@@ -267,9 +269,12 @@ export function BalancesPage() {
               const isNegative = v < 0
 
               return (
-                <div
+                <Card
                   key={m.id}
-                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                  variant="interactive"
+                  size="default"
+                  padding="md"
+                  className="relative overflow-hidden"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -282,20 +287,16 @@ export function BalancesPage() {
                       <p className="text-sm font-bold text-ink">
                         {m.name}
                         {m.id === user?.id && (
-                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                          <Badge tone="brand" size="sm" className="ml-1.5 rounded-md px-1.5">
                             You
-                          </span>
+                          </Badge>
                         )}
                       </p>
                     </div>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                        isPositive
-                          ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
-                          : isNegative
-                          ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
-                          : "border border-hair bg-canvas/80 text-ink-soft"
-                      }`}
+                    <Badge
+                      tone={isPositive ? "owed" : isNegative ? "owe" : "neutral"}
+                      size="sm"
+                      className="px-2.5 font-extrabold uppercase"
                     >
                       {isPositive ? (
                         <>
@@ -313,7 +314,7 @@ export function BalancesPage() {
                           Settled
                         </>
                       )}
-                    </span>
+                    </Badge>
                   </div>
 
                   <p
@@ -358,7 +359,7 @@ export function BalancesPage() {
                       </>
                     )}
                   </div>
-                </div>
+                </Card>
               )
             })}
           </div>
@@ -366,7 +367,7 @@ export function BalancesPage() {
 
         {/* Right Column: Simplified Transfers / Settle */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs sticky top-20">
+          <Card size="default" padding="lg" className="sticky top-20 p-5">
             {/* Header Title + My Debts toggle */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
               <div>
@@ -597,21 +598,22 @@ export function BalancesPage() {
                             {toMemberName}
                           </span>
                           {isMyDebt && (
-                            <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
+                            <Badge tone="owe" size="sm" className="ml-1 rounded-md px-1.5 font-extrabold">
                               You pay
-                            </span>
+                            </Badge>
                           )}
                           {isOwedToMe && (
-                            <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                            <Badge tone="owed" size="sm" className="ml-1 rounded-md px-1.5 font-extrabold">
                               You receive
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <p className="mt-1.5 font-mono text-base font-bold text-ink tnum tracking-tight">
                           {formatMinor(t.amount, baseCurrency)}
                         </p>
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() =>
                             setPairwisePair({
                               fromId: t.fromId,
@@ -621,23 +623,25 @@ export function BalancesPage() {
                               amount: t.amount,
                             })
                           }
-                          className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-brand transition-colors cursor-pointer"
+                          className="mt-1 min-h-0 px-0 py-0.5 text-[11px] text-ink-faint hover:bg-transparent hover:text-brand"
                         >
                           <Info size={12} /> Why this amount?
-                        </button>
+                        </Button>
                       </div>
                       {canSettle && (
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          <button
+                          <Button
+                            variant="primary"
+                            size="md"
                             onClick={() => {
                               setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                            className="px-3.5 text-xs"
                             title="Record payment"
                             aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >
                             Record payment
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </li>
@@ -645,7 +649,7 @@ export function BalancesPage() {
                 })}
               </ul>
             )}
-          </div>
+          </Card>
         </div>
       </div>
 

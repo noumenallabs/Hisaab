@@ -539,10 +539,10 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       expect(screen.getByRole("heading", { name: "Activity log" })).toBeInTheDocument()
 
       // Filters
-      expect(screen.getByRole("button", { name: "all" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "expenses" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "settlements" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "members" })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: "all" })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: "expenses" })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: "settlements" })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: "members" })).toBeInTheDocument()
 
       // Activity entries
       expect(screen.getByText(/Arun Menon paid ₹15,000.00 for "Beach Villa Stay"/i)).toBeInTheDocument()

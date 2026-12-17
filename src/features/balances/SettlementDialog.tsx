@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
 import { ArrowRight } from "lucide-react"
+import { Button, Dialog, Input, Select, Textarea } from "@/components/ui"
 
 type PendingPayment = { requestId: string; settledAt: string }
 const pendingPayments = new Map<string, PendingPayment>()
@@ -69,11 +69,6 @@ export function SettlementDialog({
   const [note, setNote] = useState(defaultNote ?? "")
   const [submitting, setSubmitting] = useState(false)
   const amountInputRef = useRef<HTMLInputElement>(null)
-  const prevFocus = useRef<HTMLElement | null>(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-  const submittingRef = useRef(submitting)
-  submittingRef.current = submitting
   const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
 
   useEffect(() => {
@@ -81,45 +76,6 @@ export function SettlementDialog({
       setAmountStr(String(fromMinor(outstandingMinor, dec)))
       setErr(null)
       setNote(defaultNote ?? "")
-      prevFocus.current = document.activeElement as HTMLElement | null
-      setTimeout(() => amountInputRef.current?.focus(), 0)
-    }
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submittingRef.current) onCloseRef.current()
-      if (e.key === "Tab") {
-        const dialog = document.getElementById("settle-dialog")
-        if (!dialog) return
-        const nodes = Array.from(
-          dialog.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-          )
-        ).filter((el) => !el.hasAttribute("disabled"))
-        if (!nodes.length) return
-        const first = nodes[0],
-          last = nodes[nodes.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    window.addEventListener("keydown", h)
-    document.body.style.overflow = "hidden"
-    const appRoot = document.getElementById("root")
-    if (appRoot) appRoot.setAttribute("aria-hidden", "true")
-
-    return () => {
-      window.removeEventListener("keydown", h)
-      document.body.style.overflow = ""
-      if (appRoot) appRoot.removeAttribute("aria-hidden")
-      prevFocus.current?.focus()
     }
   }, [open])
 
@@ -161,32 +117,17 @@ export function SettlementDialog({
       setErr(toUserMessage(e.message ?? e))
     } finally { setSubmitting(false) }
   }
-  if (!open) return null
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settle-title"
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      id="settle-dialog"
+      size="md"
+      disableDismiss={submitting}
+      initialFocusRef={amountInputRef}
+      ariaLabelledBy="settle-title"
     >
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
-        onClick={() => {
-          if (!submitting) onClose()
-        }}
-        aria-hidden="true"
-      />
-      <form
-        id="settle-dialog"
-        onSubmit={submit}
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
-      >
-        {/* Mobile Grab Bar */}
-        <div className="sm:hidden -mt-2 mb-4 flex justify-center" aria-hidden="true">
-          <div className="h-1.5 w-12 rounded-full bg-hair" />
-        </div>
-
+      <form onSubmit={submit}>
         <h2 id="settle-title" className="text-lg font-bold text-ink">
           Record payment
         </h2>
@@ -205,29 +146,31 @@ export function SettlementDialog({
           <label htmlFor="settle-amount" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
             Amount ({baseCurrency})
           </label>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="md"
             onClick={() => {
               setAmountStr(String(fromMinor(outstandingMinor, dec)))
               if (err) setErr(null)
             }}
-            className="min-h-11 inline-flex items-center text-xs font-bold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-1 cursor-pointer"
+            className="text-xs font-bold text-brand hover:underline rounded-lg px-1"
           >
             Full amount: {formatMinor(outstandingMinor, baseCurrency)}
-          </button>
+          </Button>
         </div>
-        <input
+        <Input
           ref={amountInputRef}
           id="settle-amount"
+          mono
+          invalid={!!err}
           value={amountStr}
           onChange={(e) => {
             setAmountStr(e.target.value)
             if (err) setErr(null)
           }}
           placeholder={dec === 0 ? "e.g. 1250" : "e.g. 1250.50"}
-          className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 font-mono text-base font-bold tabular-nums tnum outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          className="mt-1 py-3 text-base font-bold"
           aria-describedby="settle-hint"
-          aria-invalid={!!err}
         />
         <p id="settle-hint" className="mt-1 text-xs text-ink-faint">
           Outstanding {formatMinor(outstandingMinor, baseCurrency)} · Recording {formatMinor(amountMinor, baseCurrency)}
@@ -238,38 +181,38 @@ export function SettlementDialog({
         <label htmlFor="settle-method" className="mt-3.5 block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Payment Method
         </label>
-        <select
+        <Select
           id="settle-method"
           value={method}
           onChange={(e) => setMethod(e.target.value)}
-          className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+          className="mt-1 py-3 font-medium"
         >
           {["UPI", "Cash", "Bank Transfer", "Card", "Other"].map((m) => (
             <option key={m} value={m}>
               {m}
             </option>
           ))}
-        </select>
+        </Select>
         <label htmlFor="settle-ref" className="mt-3 block text-xs font-semibold text-ink-soft">
           REFERENCE
         </label>
-        <input
+        <Input
           id="settle-ref"
           value={reference}
           onChange={(e) => setReference(e.target.value)}
           placeholder="e.g. UPI / Transaction ID"
-          className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 text-sm text-ink outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          className="mt-1 py-3"
         />
         <label htmlFor="settle-note" className="mt-3 block text-xs font-semibold text-ink-soft">
           NOTE
         </label>
-        <textarea
+        <Textarea
           id="settle-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           placeholder="Optional note..."
-          className="mt-1 w-full rounded-xl border border-hair bg-surface px-3 py-3 text-sm text-ink outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          className="mt-1 py-3"
         />
         {!balanceAvailable && <p role="status" className="mt-2 text-sm text-ink-soft">Refreshing the balance. Your payment details are preserved; recording is unavailable until it is current.</p>}
         {err && (
@@ -278,22 +221,23 @@ export function SettlementDialog({
           </p>
         )}
         <div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={onClose}
-            className="min-h-11 rounded-xl border border-hair px-5 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="px-5"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
             disabled={submitting || !balanceAvailable}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="px-5"
           >
             Record payment
-          </button>
+          </Button>
         </div>
       </form>
-    </div>,
-    document.body
+    </Dialog>
   )
 }

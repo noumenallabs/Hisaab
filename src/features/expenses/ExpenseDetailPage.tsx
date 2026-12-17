@@ -10,12 +10,12 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpense } from "./hooks"
 import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
-import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, X } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { CATEGORY_META } from "@/features/balances/categoryMath"
+import { Badge, Button, Card, Dialog } from "@/components/ui"
 
 export function ExpenseDetailPage() {
   const { tripId, expenseId } = useParams()
@@ -41,15 +41,6 @@ export function ExpenseDetailPage() {
   const memberMap = new Map<string, string>((realMembers ?? []).map((m: any): [string, string] => [String(m.user_id ?? m.id ?? ""), String(m.name ?? m.email ?? String(m.user_id ?? m.id ?? "").slice(0, 8))]))
   const isLoadingDetail = isLoading
   const receiptPath = (realExp as any)?.receipt_path
-
-  useEffect(() => {
-    if (!showLightbox) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowLightbox(false)
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [showLightbox])
 
   useEffect(() => {
     if (!receiptPath || !supabase) return
@@ -123,12 +114,12 @@ export function ExpenseDetailPage() {
       <Link to={expensesUrl} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink transition-colors">
         <ArrowLeft size={16} /> Back to expenses
       </Link>
-      <div className="rounded-xl border border-hair bg-surface p-6 shadow-sm">
+      <Card size="default" padding="lg" className="shadow-sm">
         <h2 className="text-xl font-bold">{exp.description}</h2>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+          <Badge tone="brand" size="md">
             {CATEGORY_META[exp.category as keyof typeof CATEGORY_META]?.emoji ?? "📦"} {exp.category}
-          </span>
+          </Badge>
           <span className="text-xs text-ink-soft">
             {exp.expense_date ? new Date(exp.expense_date).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—"}
           </span>
@@ -220,59 +211,57 @@ export function ExpenseDetailPage() {
             Edit
           </Link>
           {!exp.deleted_at ? (
-            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <Button variant="danger" onClick={() => setConfirm(true)} disabled={!!isArchived} className="px-5">
               Delete
-            </button>
+            </Button>
           ) : isOwner ? (
-            <button onClick={restore} disabled={pendingRestore || !!isArchived} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
+            <Button variant="primary" onClick={restore} disabled={pendingRestore || !!isArchived} className="px-5">
               {pendingRestore ? "Restoring…" : "Restore"}
-            </button>
+            </Button>
           ) : null}
         </div>}
         {delError && <p role="alert" className="mt-2 text-xs text-owe">{delError}</p>}
-      </div>
+      </Card>
 
       {/* Fullscreen Receipt Lightbox */}
-      {showLightbox && signedUrl && typeof document !== "undefined" && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Receipt preview lightbox"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-          onClick={() => setShowLightbox(false)}
-        >
-          <div
-            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl bg-surface p-2 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-hair px-3 py-2">
-              <span className="text-xs font-bold text-ink-soft">Receipt: {exp.description}</span>
-              <div className="flex gap-2">
+      <Dialog
+        open={showLightbox && !!signedUrl}
+        onClose={() => setShowLightbox(false)}
+        id="receipt-lightbox"
+        presentation="lightbox"
+        size="full"
+        ariaLabel="Receipt preview lightbox"
+      >
+        {signedUrl && (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-hair px-3 py-2">
+              <span className="text-xs font-bold text-ink-soft truncate">Receipt: {exp.description}</span>
+              <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={signedUrl}
                   download="receipt"
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-md bg-canvas px-2.5 py-1 text-xs font-semibold text-brand hover:bg-hair"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-canvas px-3 text-xs font-semibold text-brand hover:bg-hair transition-colors"
                 >
                   Download
                 </a>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowLightbox(false)}
-                  className="flex h-6 w-6 items-center justify-center rounded-md bg-canvas text-xs font-bold text-ink-soft hover:text-ink"
                   aria-label="Close lightbox"
                 >
-                  ✕
-                </button>
+                  <X size={18} />
+                </Button>
               </div>
             </div>
             <div className="p-2 flex items-center justify-center max-h-[80vh] overflow-auto">
               <img src={signedUrl} alt={`Full receipt for ${exp.description}`} className="max-h-[75vh] w-auto rounded-lg object-contain" />
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </>
+        )}
+      </Dialog>
 
       <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This soft-deletes the expense. An owner can restore it later." danger confirmLabel="Delete" />
     </div>
