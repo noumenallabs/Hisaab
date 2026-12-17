@@ -139,7 +139,7 @@ export function InviteTravelerModal({
 
   function handleShareWhatsApp(code: string) {
     const joinUrl = `${origin}/join/${code}`
-    const msg = `Hey! Join our trip "${tripName}" on SplitPurse to track shared expenses and balances: ${joinUrl} (Invite code: ${code})`
+    const msg = `Hey! Join our trip "${tripName}" on Hissaab to track shared expenses and balances: ${joinUrl} (Invite code: ${code})`
     const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`
     window.open(waUrl, "_blank", "noopener,noreferrer")
   }

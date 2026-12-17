@@ -137,7 +137,7 @@ export function ExpensesPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search description, notes, or items..."
+              placeholder="Search description or notes..."
               aria-label="Search expenses"
               className="w-full min-h-11 rounded-xl border border-hair bg-canvas/40 py-2 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface transition-all"
             />
