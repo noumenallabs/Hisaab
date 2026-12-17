@@ -4,10 +4,13 @@ import { useState } from "react"
 import { Copy, Plus, Ban, Check, Clock } from "lucide-react"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useToast } from "@/components/feedback/ToastProvider"
+import { useOfflineBlock } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 
 export function InviteManager({ tripId }: { tripId: string }) {
   const qc = useQueryClient()
   const { toast } = useToast()
+  const { canMutate, blockIfOffline } = useOfflineBlock()
   const { data: invites, isLoading, error: invitesError, refetch } = useQuery({ queryKey: ["invites", tripId], queryFn: () => listInvites(tripId) })
   const [copied, setCopied] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null)
@@ -16,21 +19,25 @@ export function InviteManager({ tripId }: { tripId: string }) {
 
   const create = useMutation({
     mutationFn: () => {
+      blockIfOffline()
       const days = Math.max(1, Math.min(90, Number(expiry) || 30))
       const mu = maxUses.trim() ? Math.max(1, Number(maxUses)) : null
       return createInvite(tripId, days, mu)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["invites", tripId] }),
-    onError: (e: any) => toast(e.message ?? "Failed to create invite"),
+    onError: (e: any) => toast(toUserMessage(e?.message ?? e, "Failed to create invite"), "error"),
   })
   const revoke = useMutation({
-    mutationFn: (id: string) => revokeInvite(id),
+    mutationFn: (id: string) => {
+      blockIfOffline()
+      return revokeInvite(id)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["invites", tripId] })
       setConfirmRevoke(null)
       toast("Invite revoked")
     },
-    onError: (e: any) => toast(e.message ?? "Revoke failed"),
+    onError: (e: any) => toast(toUserMessage(e?.message ?? e, "Revoke failed"), "error"),
   })
 
   async function copy(text: string) {
@@ -93,7 +100,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
         </label>
         <button
           onClick={() => create.mutate()}
-          disabled={create.isPending}
+          disabled={create.isPending || !canMutate}
           aria-busy={create.isPending}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
         >
@@ -161,7 +168,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                 {inv.is_active && (
                   <button
                     onClick={() => setConfirmRevoke(inv.id)}
-                    disabled={revoke.isPending}
+                    disabled={revoke.isPending || !canMutate}
                     className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
                   >
                     <Ban size={13} /> Revoke
@@ -177,7 +184,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
           Share: <code className="font-mono font-bold text-brand">{active.map((a) => a.code).join(", ")}</code> or link <code className="break-all font-mono text-ink">{window.location.origin}/join/{active[0].code}</code> {active.length > 1 && <span className="text-ink-faint">({active.length} active codes)</span>}
         </div>
       )}
-      <ConfirmDialog open={!!confirmRevoke} onClose={() => setConfirmRevoke(null)} onConfirm={() => { if (confirmRevoke) revoke.mutate(confirmRevoke) }} title="Revoke invite?" description="This disables the link immediately. Anyone with the old link will see 'Invalid or revoked invite code.' This cannot be undone." confirmLabel="Revoke" danger pending={revoke.isPending} error={revoke.error ? String((revoke.error as any).message ?? revoke.error) : null} />
+      <ConfirmDialog open={!!confirmRevoke} onClose={() => setConfirmRevoke(null)} onConfirm={() => { if (confirmRevoke) revoke.mutate(confirmRevoke) }} title="Revoke invite?" description="This disables the link immediately. Anyone with the old link will see 'Invalid or revoked invite code.' This cannot be undone." confirmLabel="Revoke" danger pending={revoke.isPending} error={revoke.error ? toUserMessage((revoke.error as any).message ?? revoke.error) : null} />
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
 import { ArrowRight } from "lucide-react"
+import { useOfflineBlock } from "@/lib/network"
 
 type PendingPayment = { requestId: string; settledAt: string }
 const pendingPayments = new Map<string, PendingPayment>()
@@ -62,6 +63,7 @@ export function SettlementDialog({
 }) {
   const baseCurrency = currency
   const dec = decimalsFor(baseCurrency)
+  const { canMutate, blockIfOffline } = useOfflineBlock()
   const [err, setErr] = useState<string | null>(null)
   const [amountStr, setAmountStr] = useState(String(fromMinor(outstandingMinor, dec)))
   const [method, setMethod] = useState("UPI")
@@ -130,6 +132,7 @@ export function SettlementDialog({
     if (minor === null || minor <= 0) return setErr(`Enter a valid amount in ${baseCurrency} (e.g. ${dec === 0 ? "1250" : "1250.50"}).`)
     if (minor > outstandingMinor) return setErr(`Amount ${formatMinor(minor, baseCurrency)} exceeds outstanding ${formatMinor(outstandingMinor, baseCurrency)}. Balances may have updated — refresh.`)
     try {
+      blockIfOffline()
       setSubmitting(true)
       setErr(null)
       const supabase = getSupabase()
@@ -286,7 +289,7 @@ export function SettlementDialog({
             Cancel
           </button>
           <button
-            disabled={submitting || !balanceAvailable}
+            disabled={submitting || !balanceAvailable || !canMutate}
             className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Record payment

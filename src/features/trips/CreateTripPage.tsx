@@ -6,6 +6,8 @@ import { Link, useNavigate } from "react-router"
 import { useCreateTrip } from "./hooks"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { useState } from "react"
+import { useCanMutate } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 
 type Form = z.infer<typeof tripSchema>
 
@@ -30,6 +32,7 @@ export function CreateTripPage() {
     } as any,
   })
   const create = useCreateTrip()
+  const canMutate = useCanMutate()
   async function onSubmit(v: Form) {
     try {
       const id = await create.mutateAsync({
@@ -41,7 +44,7 @@ export function CreateTripPage() {
       })
       navigate(`/trips/${id}`)
     } catch (e: any) {
-      setErr(e.message)
+      setErr(toUserMessage(e?.message ?? e))
     }
   }
   return (
@@ -128,7 +131,7 @@ export function CreateTripPage() {
         </label>
         {err && <p role="alert" className="rounded-xl bg-owe-soft px-3 py-2 text-sm font-medium text-owe">{err.includes("PERMISSION_DENIED") ? "Permission denied — are you an admin?" : err}</p>}
         <button
-          disabled={isSubmitting || create.isPending}
+          disabled={isSubmitting || create.isPending || !canMutate}
           aria-busy={isSubmitting || create.isPending}
           className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
         >

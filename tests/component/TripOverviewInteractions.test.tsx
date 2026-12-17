@@ -243,7 +243,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       // Balances matrix link in hero banner
       const balancesLink = screen.getByRole("link", {
-        name: /Balances matrix/i,
+        name: /View balances/i,
       })
       expect(balancesLink).toHaveAttribute("href", "/trips/t_goa/balances")
 
@@ -416,7 +416,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       })
     })
 
-    it("auto-generates invite code when no active code exists", async () => {
+    it("requires explicit Generate Invite Code click when no active code exists", async () => {
       mockListInvites.mockResolvedValueOnce([])
       const user = userEvent.setup()
 
@@ -428,6 +428,13 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
+
+      const generateBtn = await screen.findByRole("button", {
+        name: /Generate Invite Code/i,
+      })
+      expect(mockCreateInvite).not.toHaveBeenCalled()
+
+      await user.click(generateBtn)
 
       await waitFor(() => {
         expect(mockCreateInvite).toHaveBeenCalledWith("t_goa", 30, null)
@@ -555,7 +562,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
     it("allows owing user to click 'Settle your share' from personal standing hero banner", async () => {
       const { useAuth } = await import("@/lib/auth")
       // User u_sneha owes money in mockBalances (net_minor: -100000)
-      vi.mocked(useAuth).mockReturnValue({
+      vi.mocked(useAuth).mockReturnValueOnce({
         user: {
           id: "u_sneha",
           name: "Sneha Rao",

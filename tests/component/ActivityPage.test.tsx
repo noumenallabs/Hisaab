@@ -97,6 +97,6 @@ describe("ActivityPage", () => {
     })
 
     renderPage()
-    expect(screen.getByText("Activity log is available when connected to Supabase backend.")).toBeDefined()
+    expect(screen.getByText(/live activity log stream requires Supabase connection\./i)).toBeDefined()
   })
 })
