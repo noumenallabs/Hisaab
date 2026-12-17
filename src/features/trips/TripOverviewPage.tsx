@@ -28,6 +28,7 @@ import { SettlementDialog } from "@/features/balances/SettlementDialog"
 import { ShareSummaryModal } from "@/features/balances/ShareSummaryModal"
 import { InviteTravelerModal } from "./InviteTravelerModal"
 import { useQueryClient } from "@tanstack/react-query"
+import { scheduleTripInvalidations } from "@/lib/invalidationCoalescer"
 
 export function TripOverviewPage() {
   const { tripId } = useParams()
@@ -761,10 +762,15 @@ export function TripOverviewPage() {
           outstandingMinor={settleTransfer.amount}
           currency={baseCurrency}
           onSuccess={() => {
-            qc.invalidateQueries({ queryKey: ["balances", tripId] })
-            qc.invalidateQueries({ queryKey: ["expenses", tripId] })
-            qc.invalidateQueries({ queryKey: ["settlements", tripId] })
-            qc.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
+            scheduleTripInvalidations(
+              tripId!,
+              [
+                ["balances", tripId],
+                ["settlements", tripId],
+                tripKeys.detail(tripId!),
+              ],
+              qc,
+            )
           }}
         />
       )}

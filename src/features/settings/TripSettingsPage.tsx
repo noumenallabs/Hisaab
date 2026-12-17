@@ -9,10 +9,11 @@ import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useIsAdmin } from "@/lib/useAdmin"
 import { useAuth } from "@/lib/auth"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQueryClient, type QueryKey } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { scheduleTripInvalidations } from "@/lib/invalidationCoalescer"
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
@@ -38,20 +39,19 @@ export function TripSettingsPage() {
   const [addRole, setAddRole] = useState<"member" | "owner">("member")
   const [isAdding, setIsAdding] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
-  async function act(fn: () => Promise<void>, msg: string) {
+  async function act(
+    fn: () => Promise<void>,
+    msg: string,
+    queryKeys: readonly QueryKey[],
+  ) {
     try {
       await fn()
       toast(msg, "success")
-      qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
-      qc.invalidateQueries({ queryKey: tripKeys.all })
-      qc.invalidateQueries({ queryKey: ["balances", tripId] })
-      qc.invalidateQueries({ queryKey: ["settlements", tripId] })
-      qc.invalidateQueries({ queryKey: ["expenses", tripId] })
-      qc.invalidateQueries({ queryKey: ["activity", tripId] })
+      scheduleTripInvalidations(tripId!, queryKeys, qc)
     } catch (e: any) {
       const { toUserMessage } = await import("@/lib/errors")
       toast(toUserMessage(e.message ?? e), "error")
-      qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
+      scheduleTripInvalidations(tripId!, [tripMembersKeys.list(tripId!)], qc)
       throw e
     }
   }
@@ -64,8 +64,11 @@ export function TripSettingsPage() {
       await addTripMember(tripId!, addEmail.trim(), addRole)
       toast(`Added ${addEmail} to trip`, "success")
       setAddEmail("")
-      qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
-      qc.invalidateQueries({ queryKey: tripKeys.all })
+      scheduleTripInvalidations(
+        tripId!,
+        [tripMembersKeys.list(tripId!), tripKeys.detail(tripId!)],
+        qc,
+      )
     } catch (err: any) {
       const msg = String(err?.message ?? err)
       if (msg.includes("ALREADY_MEMBER")) {
@@ -179,6 +182,7 @@ export function TripSettingsPage() {
                             role === "owner" ? "member" : "owner",
                           ),
                         "Role updated",
+                        [tripMembersKeys.list(tripId!), tripKeys.detail(tripId!)],
                       )
                     }
                     className="min-h-11 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
@@ -212,7 +216,11 @@ export function TripSettingsPage() {
             onConfirm={async () => {
               setPendingConfirm(true); setConfirmError(null)
               try {
-                await act(() => removeMember(tripId!, confirm), "Member removed")
+                await act(
+                  () => removeMember(tripId!, confirm),
+                  "Member removed",
+                  [tripMembersKeys.list(tripId!), tripKeys.detail(tripId!)],
+                )
                 setConfirm(null)
               } catch (e: any) {
                 const { toUserMessage } = await import("@/lib/errors")
@@ -229,21 +237,36 @@ export function TripSettingsPage() {
         <section className="flex flex-wrap gap-2">
           {trip?.status === "settled" ? (
             <button
-              onClick={() => act(() => reopenTrip(tripId!), "Trip reopened")}
+              onClick={() =>
+                act(() => reopenTrip(tripId!), "Trip reopened", [
+                  tripKeys.detail(tripId!),
+                  tripKeys.list(),
+                ])
+              }
               className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
               Reopen trip
             </button>
           ) : (
             <button
-              onClick={() => act(() => markSettled(tripId!), "Marked settled")}
+              onClick={() =>
+                act(() => markSettled(tripId!), "Marked settled", [
+                  tripKeys.detail(tripId!),
+                  tripKeys.list(),
+                ])
+              }
               className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
               Mark settled
             </button>
           )}
           <button
-            onClick={() => act(() => archiveTrip(tripId!), "Archived")}
+            onClick={() =>
+              act(() => archiveTrip(tripId!), "Archived", [
+                tripKeys.detail(tripId!),
+                tripKeys.list(),
+              ])
+            }
             className="min-h-11 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
           >
             Archive trip
