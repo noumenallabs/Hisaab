@@ -15,7 +15,7 @@ import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
-import { CATEGORY_META } from "@/features/balances/categoryMath"
+import { getCategoryMeta } from "@/lib/categories"
 
 export function ExpenseDetailPage() {
   const { tripId, expenseId } = useParams()
@@ -126,9 +126,14 @@ export function ExpenseDetailPage() {
       <div className="rounded-xl border border-hair bg-surface p-6 shadow-sm">
         <h2 className="text-xl font-bold">{exp.description}</h2>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-            {CATEGORY_META[exp.category as keyof typeof CATEGORY_META]?.emoji ?? "📦"} {exp.category}
-          </span>
+          {(() => {
+            const cat = getCategoryMeta(exp.category)
+            return (
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cat.badgeClass}`}>
+                {cat.emoji} {cat.shortLabel}
+              </span>
+            )
+          })()}
           <span className="text-xs text-ink-soft">
             {exp.expense_date ? new Date(exp.expense_date).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—"}
           </span>
@@ -220,7 +225,7 @@ export function ExpenseDetailPage() {
             Edit
           </Link>
           {!exp.deleted_at ? (
-            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-owe-hover disabled:opacity-50 transition-colors">
               Delete
             </button>
           ) : isOwner ? (

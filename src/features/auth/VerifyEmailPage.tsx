@@ -44,7 +44,7 @@ export function VerifyEmailPage() {
         </p>
         {error && <p role="alert" className="mt-3 text-owe">{error}</p>}
         {resent && (
-          <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <p role="status" className="mt-3 rounded-xl bg-owed-soft p-2.5 text-xs font-semibold text-owed-fg">
             ✓ Confirmation email resent!
           </p>
         )}

@@ -95,7 +95,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
           onClick={() => create.mutate()}
           disabled={create.isPending}
           aria-busy={create.isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-50 transition-colors shadow-2xs"
         >
           <Plus size={16} /> {create.isPending ? "Generating…" : "Generate new"}
         </button>
@@ -112,7 +112,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
               key={inv.id}
               className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 shadow-2xs transition-all ${
                 inv.is_active
-                  ? "border-emerald-500/20 bg-emerald-500/10 dark:border-emerald-500/20 dark:bg-emerald-950/40"
+                  ? "border-owed/20 bg-owed-soft"
                   : "border-hair bg-canvas opacity-70"
               }`}
               title={
@@ -129,7 +129,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                 <p className="flex items-center gap-2 font-mono text-sm font-bold tracking-[.16em]">
                   {inv.code}
                   {inv.is_active ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-owed/20 bg-owed-soft px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-owed-fg">
                       <Check size={12} /> Active
                     </span>
                   ) : (

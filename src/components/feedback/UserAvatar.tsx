@@ -1,11 +1,11 @@
 const AVATAR_PALETTES = [
-  "bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/60",
-  "bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200/60 dark:border-purple-800/60",
-  "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/60",
-  "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200/60 dark:border-amber-800/60",
-  "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/60",
-  "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60",
-  "bg-teal-100 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300 border-teal-200/60 dark:border-teal-800/60",
+  "bg-avatar-1-bg text-avatar-1-fg border-avatar-1-border",
+  "bg-avatar-2-bg text-avatar-2-fg border-avatar-2-border",
+  "bg-avatar-3-bg text-avatar-3-fg border-avatar-3-border",
+  "bg-avatar-4-bg text-avatar-4-fg border-avatar-4-border",
+  "bg-avatar-5-bg text-avatar-5-fg border-avatar-5-border",
+  "bg-avatar-6-bg text-avatar-6-fg border-avatar-6-border",
+  "bg-avatar-7-bg text-avatar-7-fg border-avatar-7-border",
 ]
 
 function hashString(str: string): number {
