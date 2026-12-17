@@ -9,6 +9,10 @@ import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage"
 import { ProfilePage } from "@/features/profile/ProfilePage"
 
 // Supabase and Auth mocks
+vi.mock("@/lib/env", () => ({
+  isSupabaseConfigured: true,
+}))
+
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
     rpc: vi.fn().mockResolvedValue({ data: { id: "test-trip" }, error: null }),
@@ -27,6 +31,11 @@ const mockSignUp = vi.fn().mockResolvedValue({})
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: mockAuthUser,
+    session: { user: { id: mockAuthUser.id } },
+    recoveryUserId: mockAuthUser.id,
+    loading: false,
+    clearRecovery: vi.fn(),
+    signOut: vi.fn(),
     setCustomUser: mockSetCustomUser,
     signUp: mockSignUp,
     signInWithGoogle: vi.fn(),

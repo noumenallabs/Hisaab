@@ -6,7 +6,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
 
 vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => null,
+  getSupabase: () => ({
+    rpc: vi.fn().mockResolvedValue({ data: { id: "s1" }, error: null }),
+  }),
 }))
 
 const mockAuthUser = {

@@ -243,7 +243,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       // Balances matrix link in hero banner
       const balancesLink = screen.getByRole("link", {
-        name: /Balances matrix/i,
+        name: /View balances/i,
       })
       expect(balancesLink).toHaveAttribute("href", "/trips/t_goa/balances")
 
