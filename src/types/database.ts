@@ -157,6 +157,27 @@ export interface Database {
         Args: { p_trip_id: string; p_include_deleted?: boolean }
         Returns: Json
       }
+      get_trip_expenses_page: {
+        Args: {
+          p_trip_id: string
+          p_include_deleted?: boolean
+          p_limit?: number
+          p_cursor_date?: string | null
+          p_cursor_created_at?: string | null
+          p_cursor_id?: string | null
+          p_category?: string | null
+          p_payer_id?: string | null
+          p_date_from?: string | null
+          p_date_to?: string | null
+          p_search?: string | null
+          p_sort_by?: string | null
+        }
+        Returns: Json
+      }
+      get_trip_expense_detail: {
+        Args: { p_trip_id: string; p_expense_id: string }
+        Returns: Json
+      }
       get_trip_balances: {
         Args: { p_trip_id: string }
         Returns: {

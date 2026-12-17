@@ -47,6 +47,15 @@ let mockExpensesData: any[] = []
 let mockExpensesLoading = false
 vi.mock("@/features/expenses/hooks", () => ({
   useExpenses: vi.fn(() => ({ data: mockExpensesData, isLoading: mockExpensesLoading })),
+  useInfiniteExpenses: vi.fn(() => ({
+    data: mockExpensesLoading ? undefined : { pages: [mockExpensesData] },
+    isLoading: mockExpensesLoading,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+    isError: false,
+    refetch: vi.fn(),
+  })),
   useExpense: vi.fn(() => ({ data: null, isLoading: false })),
 }))
 

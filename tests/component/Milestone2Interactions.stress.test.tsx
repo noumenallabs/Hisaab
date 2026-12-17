@@ -257,6 +257,21 @@ vi.mock("@/features/expenses/hooks", () => ({
       : currentExpensesMock.filter((e) => !e.deleted_at),
     isLoading: false,
   })),
+  useInfiniteExpenses: vi.fn((_tripId: string, opts?: { includeDeleted?: boolean }) => ({
+    data: {
+      pages: [
+        opts?.includeDeleted
+          ? currentExpensesMock
+          : currentExpensesMock.filter((e) => !e.deleted_at),
+      ],
+    },
+    isLoading: false,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+    isError: false,
+    refetch: vi.fn(),
+  })),
   useExpense: vi.fn((_tripId: string, expenseId: string) => ({
     data: currentExpensesMock.find((e) => e.id === expenseId),
     isLoading: false,
