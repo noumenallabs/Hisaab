@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { History, ChevronDown, ChevronUp, CheckCircle2, ArrowRight } from "lucide-react"
 
 export function SettlementHistory({
@@ -24,14 +24,14 @@ export function SettlementHistory({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-ink text-balance">
                 Payment history
               </h2>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                 {activeSettlements.length} confirmed
               </span>
             </div>
-            <p className="text-xs text-ink-soft">
+            <p className="text-xs text-ink-soft text-pretty">
               Record of direct settlements paid between group members
             </p>
           </div>
@@ -70,12 +70,12 @@ export function SettlementHistory({
                     <span className="font-bold text-ink">
                       {toName}
                     </span>
-                    <span className="rounded-md border border-hair bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-soft uppercase">
+                    <span className="rounded-md border border-hair bg-surface px-1.5 py-0.5 font-mono text-xs font-semibold text-ink-soft uppercase">
                       {s.payment_method || "Payment"}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-ink-faint pl-6">
+                  <p className="text-xs text-ink-faint pl-6 text-pretty">
                     {new Date(s.settled_at || s.created_at).toLocaleString(undefined, {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -83,14 +83,20 @@ export function SettlementHistory({
                     {s.reference && ` · Ref: ${s.reference}`}
                   </p>
                   {s.note && (
-                    <p className="text-[11px] text-ink-soft italic pl-6">
+                    <p className="text-xs text-ink-soft italic pl-6 text-pretty">
                       "{s.note}"
                     </p>
                   )}
                 </div>
 
-                <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 pl-6 sm:pl-0">
-                  {formatMinor(s.amount_minor, baseCurrency)}
+                <div className="pl-6 sm:pl-0">
+                  <CurrencyAmount
+                    minor={s.amount_minor}
+                    currency={baseCurrency}
+                    tone="inherit"
+                    size="sm"
+                    className="font-bold text-emerald-600 dark:text-emerald-400"
+                  />
                 </div>
               </li>
             )

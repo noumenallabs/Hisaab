@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 
 export type Slice = {
   label: string
@@ -156,9 +157,11 @@ export function Donut({
         >
           {shown ? shown.label : "Total"}
         </span>
-        <span className="tnum font-mono text-base sm:text-lg font-bold text-ink leading-tight tracking-tight mt-0.5">
-          {formatMinor(shown ? shown.value : total, currency)}
-        </span>
+        <CurrencyAmount
+          minor={shown ? shown.value : total}
+          currency={currency}
+          className="text-base sm:text-lg font-bold leading-tight tracking-tight mt-0.5"
+        />
         {shown ? (
           <span className="text-[10px] tnum font-semibold text-brand mt-0.5 flex items-center gap-0.5">
             <span
@@ -246,9 +249,13 @@ export function DailyBars({
           className="absolute inset-x-2 border-t border-dashed border-brand/35 dark:border-brand/45 pointer-events-none z-0 flex items-center justify-end"
           style={{ bottom: `calc(${avgHeightPct}% * 0.72 + 28px)` }}
         >
-          <span className="bg-surface text-brand px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
-            avg {formatMinor(computedAvg, currency)}
-          </span>
+          <CurrencyAmount
+            minor={computedAvg}
+            currency={currency}
+            tone="brand"
+            prefix="avg "
+            className="bg-surface px-1.5 py-0.5 text-[9px] font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5"
+          />
         </div>
       )}
 
@@ -286,9 +293,7 @@ export function DailyBars({
                     <span className="font-semibold text-ink-soft">
                       {d.label}
                     </span>
-                    <span className="tnum font-mono font-bold text-ink">
-                      {formatMinor(d.value, currency)}
-                    </span>
+                    <CurrencyAmount minor={d.value} currency={currency} className="font-bold" />
                   </div>
                   {isItemPeak && (
                     <span className="text-[9px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
