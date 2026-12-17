@@ -461,7 +461,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
   })
 
   // 9. Unknown / Unmapped Categories
-  it("falls back gracefully for unknown expense categories in charts and summaries", () => {
+  it("falls back gracefully for unknown expense categories in charts and summaries", async () => {
     mockTripData = {
       id: "t_cat",
       name: "Custom Category Trip",
@@ -484,9 +484,14 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     mockBalances = []
 
     const { container } = renderTripOverview("t_cat")
+    const details = container.querySelector("details")
+    if (details) {
+      details.open = true
+      details.dispatchEvent(new Event("toggle"))
+    }
 
     expect(screen.getByText("Spending by Category")).toBeInTheDocument()
-    expect(screen.getByText(/Other/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Other/i)).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
