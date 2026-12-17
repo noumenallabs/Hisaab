@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { formatMinor } from "@/lib/currency"
 import { computePairwiseLedger } from "./categoryMath"
-import { X, Receipt } from "lucide-react"
+import { X, Receipt, Lightbulb } from "lucide-react"
 
 export function PairwiseBreakdownDialog({
   open,
@@ -109,7 +109,7 @@ export function PairwiseBreakdownDialog({
             className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close dialog"
           >
-            <X size={18} />
+            <X size={16} strokeWidth={1.8} />
           </button>
         </div>
 
@@ -127,8 +127,9 @@ export function PairwiseBreakdownDialog({
               {formatMinor(Math.abs(ledger.netPairwiseMinor), baseCurrency)}
             </span>
           </div>
-          <p className="text-[11px] text-ink-faint leading-4">
-            💡 <span className="font-semibold text-ink">Note:</span> Hissaab simplifies group debts so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.
+          <p className="flex items-start gap-1.5 text-[11px] text-ink-faint leading-4">
+            <Lightbulb size={14} strokeWidth={1.8} className="text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+            <span><span className="font-semibold text-ink">Note:</span> Hissaab simplifies group debts so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.</span>
           </p>
         </div>
 

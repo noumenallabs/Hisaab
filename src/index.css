@@ -125,24 +125,8 @@ body {
 }
 
 /* ==========================================================================
-   Apple HIG Frosted Glass, Hairlines & Tactile Spring Utilities
+   Apple HIG Frosted Glass & Tactile Spring Utilities
    ========================================================================== */
-
-/* Hairline borders (0.5px / retina crisp) */
-.hairline-b {
-  border-bottom: 0.5px solid var(--color-hair);
-}
-.hairline-t {
-  border-top: 0.5px solid var(--color-hair);
-}
-.hairline-x {
-  border-left: 0.5px solid var(--color-hair);
-  border-right: 0.5px solid var(--color-hair);
-}
-.hairline-y {
-  border-top: 0.5px solid var(--color-hair);
-  border-bottom: 0.5px solid var(--color-hair);
-}
 
 /* Frosted Glass Navigation Header */
 .glass-header {
@@ -152,29 +136,12 @@ body {
   border-bottom: 0.5px solid var(--hair);
 }
 
-/* Frosted Glass Surface / Card */
-.glass-surface {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 0.5px solid var(--hair);
-}
-
 /* Frosted Glass Mobile Bottom Dock / Ribbon */
 .glass-dock {
   background-color: var(--surface-glass);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-top: 0.5px solid var(--hair);
-}
-
-/* Tactile Spring Press Micro-Interactions */
-.tactile-press {
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
-  will-change: transform;
-}
-.tactile-press:active {
-  transform: scale(0.97);
 }
 
 .tactile-card {
@@ -275,7 +242,6 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .tactile-press:active,
   .tactile-card:active {
     transform: none !important;
   }

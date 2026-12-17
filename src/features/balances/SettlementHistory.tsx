@@ -20,7 +20,7 @@ export function SettlementHistory({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <History size={18} />
+            <History size={16} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -62,11 +62,11 @@ export function SettlementHistory({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
                     <span className="font-bold text-ink">
                       {fromName}
                     </span>
-                    <ArrowRight size={13} className="text-ink-faint" />
+                    <ArrowRight size={14} className="text-ink-faint" />
                     <span className="font-bold text-ink">
                       {toName}
                     </span>

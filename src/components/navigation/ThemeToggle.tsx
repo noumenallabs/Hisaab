@@ -3,7 +3,7 @@ import { useTheme } from "@/lib/theme"
 
 interface ThemeToggleProps {
   className?: string
-  size?: number
+  size?: 14 | 16 | 20
 }
 
 export function ThemeToggle({ className = "", size = 16 }: ThemeToggleProps) {

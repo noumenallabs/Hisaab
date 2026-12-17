@@ -144,7 +144,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(screen.getByText("Settled Up")).toBeInTheDocument()
     const amounts = screen.getAllByText("$45.00")
     expect(amounts.length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
+    expect(screen.getByText("Group is 100% settled up!")).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
@@ -197,7 +197,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(
       screen.getByText("Personal Balance · You're all settled"),
     ).toBeInTheDocument()
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
+    expect(screen.getByText("Group is 100% settled up!")).toBeInTheDocument()
     const settledBadges = screen.getAllByText("Settled")
     expect(settledBadges.length).toBeGreaterThan(0)
     expect(container.textContent).not.toMatch(/\bNaN\b/)

@@ -112,13 +112,13 @@ export function CreateTripPage() {
         <label htmlFor="baseCurrency" className="block text-xs font-semibold text-ink-soft">
           BASE CURRENCY
           <select id="baseCurrency" {...register("baseCurrency")} className={input}>
-            <option value="INR">🇮🇳 INR — Indian Rupee</option>
-            <option value="USD">🇺🇸 USD — US Dollar</option>
-            <option value="EUR">🇪🇺 EUR — Euro</option>
-            <option value="GBP">🇬🇧 GBP — British Pound</option>
-            <option value="JPY">🇯🇵 JPY — Japanese Yen</option>
-            <option value="AED">🇦🇪 AED — UAE Dirham</option>
-            <option value="SGD">🇸🇬 SGD — Singapore Dollar</option>
+            <option value="INR">INR — Indian Rupee</option>
+            <option value="USD">USD — US Dollar</option>
+            <option value="EUR">EUR — Euro</option>
+            <option value="GBP">GBP — British Pound</option>
+            <option value="JPY">JPY — Japanese Yen</option>
+            <option value="AED">AED — UAE Dirham</option>
+            <option value="SGD">SGD — Singapore Dollar</option>
           </select>
           {errors.baseCurrency && (
             <span className="text-xs text-owe">
@@ -132,7 +132,7 @@ export function CreateTripPage() {
           aria-busy={isSubmitting || create.isPending}
           className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
         >
-          {create.isPending ? "Creating trip…" : <>Create trip <ArrowRight size={17} /></>}
+          {create.isPending ? "Creating trip…" : <>Create trip <ArrowRight size={16} /></>}
         </button>
       </form>
     </FlowShell>
@@ -156,7 +156,7 @@ function FlowShell({
           to="/trips"
           className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-all"
         >
-          <ArrowLeft size={17} /> All trips
+          <ArrowLeft size={16} /> All trips
         </Link>
         <div className="mt-6 overflow-hidden rounded-2xl border border-hair bg-surface shadow-xs">
           <div className="border-b border-hair bg-canvas/40 p-7">

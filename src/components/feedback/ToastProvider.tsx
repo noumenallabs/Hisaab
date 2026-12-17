@@ -51,11 +51,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 }`}
               >
                 {t.kind === "error" ? (
-                  <AlertCircle className="h-4 w-4" />
+                  <AlertCircle size={16} />
                 ) : t.kind === "success" ? (
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 size={16} />
                 ) : (
-                  <Info className="h-4 w-4" />
+                  <Info size={16} />
                 )}
               </span>
               <span className="truncate text-ink">{t.message}</span>
@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-all cursor-pointer"
               aria-label="Dismiss toast"
             >
-              <X className="h-4 w-4 opacity-70 hover:opacity-100" />
+              <X size={16} className="opacity-70 hover:opacity-100" />
             </button>
           </div>
         ))}

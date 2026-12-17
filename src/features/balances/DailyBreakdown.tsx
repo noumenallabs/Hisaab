@@ -37,7 +37,7 @@ export function DailyBreakdown({
   if (timeline.length === 0) {
     return (
       <div className="rounded-2xl border border-hair bg-surface p-8 text-center text-sm text-ink-soft">
-        <Calendar className="mx-auto mb-2 text-ink-faint" size={24} />
+        <Calendar className="mx-auto mb-2 text-ink-faint" size={20} strokeWidth={1.8} />
         No daily expense data available yet.
       </div>
     )
@@ -48,7 +48,7 @@ export function DailyBreakdown({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold tracking-tight text-ink flex items-center gap-2">
-            <Calendar size={18} className="text-brand" />
+            <Calendar size={16} strokeWidth={1.8} className="text-brand" />
             Spending breakdown by day
           </h2>
           <p className="text-xs text-ink-soft">
@@ -108,11 +108,11 @@ export function DailyBreakdown({
                       <h3 className="font-bold text-sm text-ink">{day.label}</h3>
                       {day.isSettled ? (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 size={11} /> Balanced
+                          <CheckCircle2 size={14} strokeWidth={1.8} /> Balanced
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                          <Sparkles size={11} /> {day.transfers.length} {day.transfers.length === 1 ? "share" : "shares"}
+                          <Sparkles size={14} strokeWidth={1.8} /> {day.transfers.length} {day.transfers.length === 1 ? "share" : "shares"}
                         </span>
                       )}
                     </div>
@@ -127,7 +127,8 @@ export function DailyBreakdown({
                     {formatMinor(day.totalMinor, currency)}
                   </span>
                   <ChevronDown
-                    size={18}
+                    size={16}
+                    strokeWidth={1.8}
                     className={`text-ink-soft transition-transform duration-200 ease-spring ${
                       isExpanded ? "rotate-180" : "rotate-0"
                     }`}
@@ -185,8 +186,9 @@ export function DailyBreakdown({
                       </h4>
 
                       {day.transfers.length === 0 ? (
-                        <p className="rounded-xl border border-hair/40 bg-surface p-3 text-xs text-ink-soft">
-                          ✨ All expenses for this day are equally balanced. See trip balances for current payments.
+                        <p className="flex items-start gap-1.5 rounded-xl border border-hair/40 bg-surface p-3 text-xs text-ink-soft">
+                          <Sparkles size={14} strokeWidth={1.8} className="text-brand shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>All expenses for this day are equally balanced. See trip balances for current payments.</span>
                         </p>
                       ) : (
                         <ul className="space-y-2">
@@ -207,7 +209,7 @@ export function DailyBreakdown({
                                     {fromName} {isFromMe && "(You)"}
                                   </span>
                                   <span className="text-ink-soft text-[11px]">pays</span>
-                                  <ArrowRight size={11} className="text-ink-faint shrink-0" />
+                                  <ArrowRight size={14} strokeWidth={1.8} className="text-ink-faint shrink-0" />
                                   <UserAvatar id={t.toId} name={toName} size="xs" />
                                   <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
                                     {toName} {isToMe && "(You)"}

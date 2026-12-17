@@ -20,7 +20,10 @@ import {
   CheckCircle2,
   PieChart,
   ChevronRight,
+  MapPin,
+  Plane,
 } from "lucide-react"
+import { CategoryIcon } from "@/components/CategoryIcon"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { useAuth } from "@/lib/auth"
 import { useState } from "react"
@@ -125,18 +128,8 @@ export function TripOverviewPage() {
   const donutSegments = activeCategories.map((c) => ({
     label: c.label,
     value: c.totalMinor,
-    color:
-      c.category === "food"
-        ? "#007aff"
-        : c.category === "transport"
-        ? "#f59e0b"
-        : c.category === "accommodation"
-        ? "#8b5cf6"
-        : c.category === "tickets"
-        ? "#ec4899"
-        : c.category === "shopping"
-        ? "#34c759"
-        : "#8e8e93",
+    color: c.hex,
+    id: c.category,
   }))
 
   const summaryCardOptions = {
@@ -154,7 +147,7 @@ export function TripOverviewPage() {
     })),
     categories: groupCategorySummary.categories.map((c) => ({
       label: c.label,
-      emoji: c.emoji,
+      hex: c.hex,
       totalMinor: c.totalMinor,
       percentage: c.percentage,
     })),
@@ -186,8 +179,9 @@ export function TripOverviewPage() {
               {t.name}
             </h1>
             {t.destination && (
-              <p className="mt-1 text-sm text-ink-soft break-words">
-                📍 {t.destination} {t.start_date ? `· ${t.start_date} → ${t.end_date}` : ""}
+              <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-soft break-words">
+                <MapPin size={14} strokeWidth={1.8} className="text-ink-faint shrink-0" aria-hidden="true" />
+                <span>{t.destination} {t.start_date ? `· ${t.start_date} → ${t.end_date}` : ""}</span>
               </p>
             )}
           </div>
@@ -200,7 +194,7 @@ export function TripOverviewPage() {
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
                   aria-label="Add new expense"
                 >
-                  <Plus size={16} /> Add expense
+                  <Plus size={16} strokeWidth={1.8} /> Add expense
                 </Link>
               )}
               <button
@@ -209,7 +203,7 @@ export function TripOverviewPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
                 aria-label="Invite traveler"
               >
-                <UserPlus size={15} className="text-brand" /> Invite
+                <UserPlus size={16} strokeWidth={1.8} className="text-brand" /> Invite
               </button>
               <button
                 type="button"
@@ -217,7 +211,7 @@ export function TripOverviewPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
                 aria-label="Share trip summary"
               >
-                <Share2 size={15} className="text-brand" /> Share
+                <Share2 size={16} strokeWidth={1.8} className="text-brand" /> Share
               </button>
             </div>
           )}
@@ -259,7 +253,7 @@ export function TripOverviewPage() {
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                      <CheckCircle2 size={14} strokeWidth={1.8} className="text-emerald-500 shrink-0" />
                       Personal Balance · You're all settled
                     </>
                   )}
@@ -352,8 +346,8 @@ export function TripOverviewPage() {
       {/* Zero-Expense State or Main Content */}
       {!expensesError && !expensesLoading && (expenseCount === 0 ? (
         <div className="rounded-2xl border border-hair bg-surface p-6 sm:p-8 shadow-2xs text-center space-y-6">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-2xl border border-brand/20">
-            ✈️
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand border border-brand/20">
+            <Plane size={20} strokeWidth={1.8} aria-hidden="true" />
           </div>
           <div>
             <h2 className="text-xl font-bold tracking-tight text-ink">
@@ -380,7 +374,7 @@ export function TripOverviewPage() {
                 onClick={() => setIsInviteModalOpen(true)}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1 cursor-pointer"
               >
-                <UserPlus size={13} /> Invite travelers →
+                <UserPlus size={14} strokeWidth={1.8} /> Invite travelers →
               </button>
             </div>
 
@@ -399,7 +393,7 @@ export function TripOverviewPage() {
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1"
                 aria-label="Add first expense"
               >
-                <Plus size={13} /> Add first expense →
+                <Plus size={14} strokeWidth={1.8} /> Add first expense →
               </Link>
             </div>
 
@@ -418,42 +412,48 @@ export function TripOverviewPage() {
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline pt-1"
                 aria-label="Explore Balances"
               >
-                <HandCoins size={13} /> Explore Balances →
+                <HandCoins size={14} strokeWidth={1.8} /> Explore Balances →
               </Link>
             </div>
           </div>
         </div>
       ) : (
         <>
-          <details><summary className="cursor-pointer font-semibold text-ink">Spending breakdown</summary>
-          {/* Spending Trajectory & Category Donut Row */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Spending Trajectory & Category Donut Row (expanded by default) */}
+          <section
+            aria-label="Spending breakdown"
+            className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+          >
             {/* Daily Trajectory Widget (7 cols on lg) */}
-            <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs lg:col-span-7 space-y-4 min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <TrendingUp size={18} className="text-brand shrink-0" />
-                    Spending Trajectory
-                  </h2>
-                  <p className="text-xs text-ink-soft">
-                    Day-by-day burn rate across {dayTimeline.length} travel days
-                  </p>
+            <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs lg:col-span-7 flex flex-col justify-between gap-4 min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand border border-brand/15">
+                    <TrendingUp size={20} strokeWidth={1.8} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold tracking-tight text-ink">
+                      Spending Trajectory
+                    </h2>
+                    <p className="text-xs text-ink-soft">
+                      Day-by-day burn rate across {dayTimeline.length} travel days
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {peakDay && (
-                    <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-ink-soft border border-hair">
+                    <span className="rounded-full bg-canvas px-2.5 py-1 font-mono tnum font-semibold text-ink-soft border border-hair">
                       Peak: Day {peakDay.dayNumber} ({formatMinor(peakDay.totalMinor, baseCurrency)})
                     </span>
                   )}
-                  <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-brand border border-hair">
+                  <span className="rounded-full bg-brand-soft px-2.5 py-1 font-mono tnum font-semibold text-brand border border-brand/20">
                     Avg: {formatMinor(avgDailySpend, baseCurrency)}/day
                   </span>
                 </div>
               </div>
 
               {/* SVG Daily Bars */}
-              <div className="pt-2">
+              <div className="pt-1">
                 <DailyBars
                   data={dayTimeline.map((d) => ({
                     label: `D${d.dayNumber}`,
@@ -468,21 +468,25 @@ export function TripOverviewPage() {
             </div>
 
             {/* Interactive Category Donut (5 cols on lg) */}
-            <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-5 space-y-4 min-w-0">
-              <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <PieChart size={18} className="text-brand shrink-0" />
-                    Spending by Category
-                  </h2>
-                  <p className="text-xs text-ink-soft">Where your group budget went</p>
+            <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs lg:col-span-5 flex flex-col justify-between gap-4 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand border border-brand/15">
+                    <PieChart size={20} strokeWidth={1.8} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold tracking-tight text-ink">
+                      Spending by Category
+                    </h2>
+                    <p className="text-xs text-ink-soft">Where your group budget went</p>
+                  </div>
                 </div>
                 <Link
                   to={`/trips/${tripId}/balances`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 mt-1"
                   aria-label="Detailed breakdown"
                 >
-                  Details <ArrowRight size={13} />
+                  Details <ArrowRight size={14} strokeWidth={1.8} />
                 </Link>
               </div>
 
@@ -490,13 +494,13 @@ export function TripOverviewPage() {
                 <Donut
                   data={donutSegments}
                   currency={baseCurrency}
-                  size={140}
+                  size={176}
                   activeCategory={hoveredCategory}
                   onHoverCategory={setHoveredCategory}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 {activeCategories.map((c) => {
                   const isHovered = hoveredCategory === c.label
                   return (
@@ -504,17 +508,27 @@ export function TripOverviewPage() {
                       key={c.category}
                       onMouseEnter={() => setHoveredCategory(c.label)}
                       onMouseLeave={() => setHoveredCategory(null)}
-                      className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-all duration-150 cursor-pointer min-w-0 ${
+                      className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 border transition-all duration-150 cursor-pointer min-w-0 ${
                         isHovered
-                          ? "border-brand/40 bg-brand/10 shadow-2xs"
-                          : "border-hair bg-canvas/40 hover:bg-canvas/80"
+                          ? "border-brand/40 bg-brand-soft shadow-2xs"
+                          : "border-hair bg-canvas/50 hover:bg-canvas"
                       }`}
                     >
-                      <span className="font-semibold text-ink truncate flex items-center gap-1.5 min-w-0">
-                        <span>{c.emoji}</span>
+                      <span className="font-semibold text-ink truncate flex items-center gap-2 min-w-0">
+                        <span
+                          data-testid={`legend-swatch-${c.category}`}
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                          aria-hidden="true"
+                        />
+                        <CategoryIcon
+                          category={c.category}
+                          size={14}
+                          className="text-ink-soft shrink-0"
+                        />
                         <span className="truncate">{c.label}</span>
                       </span>
-                      <span className="font-mono font-bold text-ink-soft ml-1 tnum shrink-0">
+                      <span className="font-mono font-bold text-ink ml-1 tnum shrink-0">
                         {c.percentage.toFixed(0)}%
                       </span>
                     </div>
@@ -522,9 +536,7 @@ export function TripOverviewPage() {
                 })}
               </div>
             </div>
-          </div>
-
-          </details>
+          </section>
           {/* 2-Column Section: Member Breakdown & Recent Activity */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left: Member Financial Spend Breakdown */}
@@ -635,7 +647,7 @@ export function TripOverviewPage() {
                 <div className="flex items-center justify-between border-b border-hair pb-3">
                   <div>
                     <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                      <HandCoins size={17} className="text-brand" />
+                      <HandCoins size={16} strokeWidth={1.8} className="text-brand" />
                       Quick Settlements
                     </h2>
                     <p className="text-xs text-ink-soft">Minimum transfers to clear debts</p>
@@ -651,8 +663,9 @@ export function TripOverviewPage() {
 
                 {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
                   <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                      🎉 Group is 100% settled up!
+                    <p className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 size={14} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+                      Group is 100% settled up!
                     </p>
                   </div>
                 ) : (

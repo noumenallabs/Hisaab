@@ -1,11 +1,11 @@
 import { useState } from "react"
+import { Crown } from "lucide-react"
 import { formatMinor } from "@/lib/currency"
 
 export type Slice = {
   label: string
   value: number
   color: string
-  emoji?: string
   percentage?: number
   id?: string
 }
@@ -28,18 +28,20 @@ export interface DonutProps {
 export function Donut({
   data,
   currency = "INR",
-  size = 140,
-  stroke = 18,
+  size = 176,
+  stroke = 16,
   activeCategory,
   onHoverCategory,
   ariaLabel = "Category spending distribution",
 }: DonutProps) {
   const [internalActive, setInternalActive] = useState<number | null>(null)
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
 
   const total = data.reduce((s, d) => s + (d.value || 0), 0)
+  const activeCount = data.filter((d) => d.value > 0).length
   const r = Math.max((size - stroke - 4) / 2, 10)
   const c = 2 * Math.PI * r
-  const gap = total > 0 && data.filter((d) => d.value > 0).length > 1 ? 2.5 : 0
+  const gap = total > 0 && activeCount > 1 ? 2.5 : 0
 
   // Resolve external or internal active segment
   const activeIndex =
@@ -92,7 +94,6 @@ export function Donut({
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         className="-rotate-90 transform-gpu overflow-visible"
-        aria-hidden="true"
       >
         {/* Background track circle */}
         <circle
@@ -104,6 +105,24 @@ export function Donut({
           strokeWidth={stroke}
           className="opacity-40 dark:opacity-30 transition-colors"
         />
+
+        {/* Keyboard focus halo for focused arc */}
+        {total > 0 &&
+          focusedIndex !== null &&
+          arcs[focusedIndex] && (
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              fill="none"
+              stroke="var(--color-brand)"
+              strokeWidth={stroke + 8}
+              strokeDasharray={arcs[focusedIndex].dash}
+              strokeDashoffset={arcs[focusedIndex].dashoffset}
+              strokeLinecap="butt"
+              className="opacity-30 pointer-events-none"
+            />
+          )}
 
         {/* Dynamic arc segments */}
         {total > 0 &&
@@ -127,17 +146,22 @@ export function Donut({
                 strokeLinecap="butt"
                 onMouseEnter={() => handleSetActive(a.i)}
                 onMouseLeave={() => handleSetActive(null)}
-                onFocus={() => handleSetActive(a.i)}
-                onBlur={() => handleSetActive(null)}
+                onFocus={() => {
+                  setFocusedIndex(a.i)
+                  handleSetActive(a.i)
+                }}
+                onBlur={() => {
+                  setFocusedIndex(null)
+                  handleSetActive(null)
+                }}
                 tabIndex={0}
                 role="graphics-symbol"
                 aria-label={`${a.d.label}: ${formatMinor(a.d.value, currency)} (${Math.round(a.frac * 100)}%)`}
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
                 style={{
-                  cursor: "pointer",
                   opacity: currentOpacity,
                   transition:
                     "stroke-width 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease",
-                  outline: "none",
                 }}
               />
             )
@@ -146,21 +170,21 @@ export function Donut({
 
       {/* Center Readout */}
       <div
-        className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none p-2"
+        className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4"
         aria-live="polite"
       >
         <span
-          className={`text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 truncate max-w-[85%] ${
+          className={`text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 truncate max-w-full ${
             shown ? "text-brand" : "text-ink-faint"
           }`}
         >
           {shown ? shown.label : "Total"}
         </span>
-        <span className="tnum font-mono text-base sm:text-lg font-bold text-ink leading-tight tracking-tight mt-0.5">
+        <span className="tnum font-mono text-base sm:text-lg font-bold text-ink leading-tight tracking-tight mt-0.5 whitespace-nowrap">
           {formatMinor(shown ? shown.value : total, currency)}
         </span>
         {shown ? (
-          <span className="text-[10px] tnum font-semibold text-brand mt-0.5 flex items-center gap-0.5">
+          <span className="text-[10px] tnum font-semibold text-brand mt-0.5 flex items-center gap-1">
             <span
               className="inline-block w-1.5 h-1.5 rounded-full"
               style={{ backgroundColor: shown.color }}
@@ -168,9 +192,8 @@ export function Donut({
             {shownPct}%
           </span>
         ) : (
-          <span className="text-[10px] tnum font-medium text-ink-faint mt-0.5">
-            {data.filter((d) => d.value > 0).length}{" "}
-            {data.filter((d) => d.value > 0).length === 1 ? "cat" : "cats"}
+          <span className="text-[11px] tnum font-medium text-ink-faint mt-0.5">
+            {activeCount} {activeCount === 1 ? "category" : "categories"}
           </span>
         )}
       </div>
@@ -195,17 +218,19 @@ export interface DailyBarsProps {
   ariaLabel?: string
 }
 
+const BAR_TRACK_HEIGHT = 72
+
 /**
  * Interactive SVG/HTML Daily Spending Trajectory Bars.
  * Apple HIG Inset style: relative percentage heights, peak-day markers,
- * average daily spend dashed reference line, and tactile popover tooltips.
+ * average daily spend dashed reference line anchored directly to the 72px bar track,
+ * and edge-clamped tactile popover tooltips.
  */
 export function DailyBars({
   data,
   days,
   avgMinor,
   currency = "INR",
-  height = 104,
   ariaLabel = "Daily spending trajectory chart",
 }: DailyBarsProps) {
   const [active, setActive] = useState<number | null>(null)
@@ -236,27 +261,32 @@ export function DailyBars({
 
   return (
     <div
-      className="relative w-full px-1 pt-6 select-none"
+      className="relative w-full px-1 pt-12 select-none"
       role="region"
       aria-label={ariaLabel}
     >
-      {/* Average Daily Spend Dashed Reference Line */}
-      {avgHeightPct !== null && items.length > 1 && (
+      {/* Bar Columns + Track Wrapper */}
+      <div className="relative flex items-end justify-between gap-1.5 sm:gap-2.5">
+        {/* Exact 72px Bar-Track Reference Overlay */}
         <div
-          className="absolute inset-x-2 border-t border-dashed border-brand/35 dark:border-brand/45 pointer-events-none z-0 flex items-center justify-end"
-          style={{ bottom: `calc(${avgHeightPct}% * 0.72 + 28px)` }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-0"
+          style={{ height: `${BAR_TRACK_HEIGHT}px` }}
+          aria-hidden="true"
         >
-          <span className="bg-surface text-brand px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
-            avg {formatMinor(computedAvg, currency)}
-          </span>
+          <div className="absolute inset-x-0 bottom-0 h-px bg-hair" />
+          {avgHeightPct !== null && items.length > 1 && (
+            <div
+              data-testid="daily-bars-avg-line"
+              className="absolute inset-x-0 h-0 border-t border-dashed border-brand/45 dark:border-brand/55 flex items-center justify-end"
+              style={{ bottom: `${avgHeightPct}%` }}
+            >
+              <span className="bg-surface text-brand px-1.5 py-0.5 text-[10px] font-mono tnum font-bold tracking-tight rounded-md shadow-2xs border border-hair -translate-y-1/2">
+                avg {formatMinor(computedAvg, currency)}
+              </span>
+            </div>
+          )}
         </div>
-      )}
 
-      {/* Bar Columns Container */}
-      <div
-        className="relative flex items-end justify-between gap-1.5 sm:gap-2.5 z-10"
-        style={{ height: `${height}px` }}
-      >
         {items.map((d, i) => {
           const isItemPeak =
             d.isPeak ?? (d.value === max && max > 0 && items.length > 1)
@@ -265,10 +295,23 @@ export function DailyBars({
           const isActive = active === i
           const hasActive = active !== null
 
+          const isFirst = i === 0 && items.length > 1
+          const isLast = i === items.length - 1 && items.length > 1
+          const tooltipPositionClass = isFirst
+            ? "left-0 items-start"
+            : isLast
+              ? "right-0 items-end"
+              : "left-1/2 -translate-x-1/2 items-center"
+          const arrowPositionClass = isFirst
+            ? "ml-3"
+            : isLast
+              ? "mr-3"
+              : ""
+
           return (
             <div
               key={i}
-              className="relative grow flex flex-col items-center justify-end h-full group outline-none"
+              className="relative z-10 grow flex flex-col items-center group rounded-lg focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
               onMouseEnter={() => setActive(i)}
               onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(i)}
@@ -279,9 +322,12 @@ export function DailyBars({
                 isItemPeak ? " (Peak Day)" : ""
               }`}
             >
-              {/* Tooltip Popover */}
+              {/* Tooltip Popover (edge-clamped for first/last columns) */}
               {isActive && (
-                <div className="absolute -top-10 z-30 whitespace-nowrap rounded-xl border border-hair bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-ink shadow-lg animate-badge-pop backdrop-blur-md flex flex-col items-center pointer-events-none">
+                <div
+                  data-testid="daily-bars-tooltip"
+                  className={`absolute -top-11 z-30 whitespace-nowrap rounded-xl border border-hair bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-ink shadow-lg animate-badge-pop backdrop-blur-md flex flex-col pointer-events-none ${tooltipPositionClass}`}
+                >
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-ink-soft">
                       {d.label}
@@ -291,25 +337,36 @@ export function DailyBars({
                     </span>
                   </div>
                   {isItemPeak && (
-                    <span className="text-[9px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
-                      👑 Peak Day
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
+                      <Crown size={14} strokeWidth={1.8} aria-hidden="true" />
+                      Peak Day
                     </span>
                   )}
                   {/* Tooltip Arrow */}
-                  <div className="w-1.5 h-1.5 bg-surface border-r border-b border-hair rotate-45 -mb-1 mt-0.5" />
+                  <div
+                    className={`w-1.5 h-1.5 bg-surface border-r border-b border-hair rotate-45 -mb-1 mt-0.5 ${arrowPositionClass}`}
+                  />
                 </div>
               )}
 
               {/* Peak Marker Badge */}
               {isItemPeak && !isActive && (
-                <div className="absolute -top-4 text-[9px] font-bold text-amber-500 dark:text-amber-400 pointer-events-none">
-                  👑
+                <div
+                  data-testid="daily-bars-peak-marker"
+                  className="absolute -top-5 text-amber-500 dark:text-amber-400 pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <Crown size={14} strokeWidth={1.8} />
                 </div>
               )}
 
-              {/* Bar track and fill */}
-              <div className="w-full flex items-end justify-center h-[72px] pb-1">
+              {/* Exact 72px Bar Track and Fill */}
+              <div
+                className="w-full flex items-end justify-center"
+                style={{ height: `${BAR_TRACK_HEIGHT}px` }}
+              >
                 <div
+                  data-testid={`daily-bar-fill-${i}`}
                   className={`w-full max-w-[28px] rounded-[5px_5px_1px_1px] transition-all duration-200 ${
                     isItemPeak
                       ? isActive
@@ -318,8 +375,8 @@ export function DailyBars({
                       : isActive
                         ? "bg-brand scale-y-105"
                         : hasActive
-                          ? "bg-slate-200 dark:bg-slate-700 opacity-40"
-                          : "bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600"
+                          ? "bg-surface-inset opacity-60"
+                          : "bg-hair-opaque hover:bg-surface-inset"
                   }`}
                   style={{
                     height: `${h}%`,
@@ -330,7 +387,7 @@ export function DailyBars({
 
               {/* Day Label */}
               <span
-                className={`text-[10px] font-semibold transition-colors mt-1 ${
+                className={`text-[10px] leading-4 font-semibold transition-colors mt-1.5 ${
                   isActive
                     ? "text-brand font-bold"
                     : isItemPeak

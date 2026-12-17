@@ -26,7 +26,8 @@ import { useState, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
-import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
+import { Share2, Info, Check, Filter, Calendar, Globe, Tag, CheckCircle2 } from "lucide-react"
+import { CategoryIcon } from "@/components/CategoryIcon"
 
 export function BalancesPage() {
   const { tripId } = useParams()
@@ -162,7 +163,7 @@ export function BalancesPage() {
       })),
       categories: groupCategorySummary.categories.map((c) => ({
         label: c.label,
-        emoji: c.emoji,
+        hex: c.hex,
         totalMinor: c.totalMinor,
         percentage: c.percentage,
       })),
@@ -222,7 +223,7 @@ export function BalancesPage() {
           className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface border border-hair px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
           aria-label="Share trip settlement summary"
         >
-          <Share2 size={15} className="text-brand" /> Share summary
+          <Share2 size={16} strokeWidth={1.8} className="text-brand" /> Share summary
         </button>
       </div>
 
@@ -309,7 +310,7 @@ export function BalancesPage() {
                         </>
                       ) : (
                         <>
-                          <Check size={10} className="text-ink-soft" />
+                          <Check size={14} strokeWidth={1.8} className="text-ink-soft" />
                           Settled
                         </>
                       )}
@@ -382,7 +383,7 @@ export function BalancesPage() {
                       : `Expense-only shares for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}; payments are excluded.`
                     : settleCategory === "all"
                     ? "Expense-only shares across categories; payments are excluded."
-                    : `Expense-only shares for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}; payments are excluded.`}
+                    : `Expense-only shares for ${CATEGORY_META[settleCategory]?.label ?? settleCategory}; payments are excluded.`}
                 </p>
               </div>
 
@@ -443,35 +444,38 @@ export function BalancesPage() {
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("total")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "total"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
                   }`}
                 >
-                  🌐 Overall
+                  <Globe size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Overall</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("day")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "day"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
                   }`}
                 >
-                  📅 By Day ({dayTimeline.length})
+                  <Calendar size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <span>By Day ({dayTimeline.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSettleViewMode("category")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  className={`relative z-10 flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     settleViewMode === "category"
                       ? "text-brand font-bold"
                       : "text-ink-soft hover:text-ink"
                   }`}
                 >
-                  🏷️ By Category
+                  <Tag size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <span>By Category</span>
                 </button>
               </div>
             </div>
@@ -489,7 +493,7 @@ export function BalancesPage() {
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
-                    <span>🌐</span> All Days
+                    <Globe size={14} strokeWidth={1.8} aria-hidden="true" /> All Days
                   </button>
                   {dayTimeline.map((day) => {
                     const isSelected = settleDate === day.date
@@ -526,7 +530,7 @@ export function BalancesPage() {
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
-                    <span>🌐</span> All
+                    <Globe size={14} strokeWidth={1.8} aria-hidden="true" /> All
                   </button>
                   {activeCategories.map((cat) => {
                     const meta = CATEGORY_META[cat]
@@ -542,8 +546,8 @@ export function BalancesPage() {
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                         }`}
                       >
-                        <span>{meta.emoji}</span>
-                        <span>{meta.label.split(" ")[0]}</span>
+                        <CategoryIcon category={cat} size={14} />
+                        <span>{meta.shortLabel}</span>
                       </button>
                     )
                   })}
@@ -555,8 +559,9 @@ export function BalancesPage() {
               <p role="status" className="mt-4 text-sm text-ink-soft">{expensesError ? "Spending breakdown unavailable." : "Loading spending breakdown…"}</p>
             ) : currentTransfers.length === 0 ? (
               <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-800/60 dark:bg-emerald-950/40">
-                <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                  🎉 All settled up!
+                <p className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden="true" />
+                  All settled up!
                 </p>
                 <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
                   {settleViewMode === "total" ? "No outstanding transfers required in this trip." : "This breakdown excludes payments. See Total for current balances."}
@@ -623,7 +628,7 @@ export function BalancesPage() {
                           }
                           className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-brand transition-colors cursor-pointer"
                         >
-                          <Info size={12} /> Why this amount?
+                          <Info size={14} strokeWidth={1.8} /> Why this amount?
                         </button>
                       </div>
                       {canSettle && (
@@ -691,7 +696,7 @@ export function BalancesPage() {
           outstandingMinor={settle.amount}
           currency={baseCurrency}
           onSuccess={() => {
-            toast("🎉 Settlement recorded successfully!", "success")
+            toast("Settlement recorded successfully!", "success")
             queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
             queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
             queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })

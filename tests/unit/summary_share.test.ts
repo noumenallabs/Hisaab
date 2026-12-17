@@ -17,8 +17,8 @@ describe("generateTripShareText", () => {
 
     expect(text).toContain("Goa Weekend 2026")
     expect(text).toContain("Total Spent: ₹48,500.00 (18 expenses)")
-    expect(text).toContain("👉 *Rahul* pays *Viru*: ₹3,450.00")
-    expect(text).toContain("👉 *Akhil* pays *Viru*: ₹1,200.00")
+    expect(text).toContain("- *Rahul* pays *Viru*: ₹3,450.00")
+    expect(text).toContain("- *Akhil* pays *Viru*: ₹1,200.00")
     expect(text).toContain("https://hissaab.app/trips/goa-2026/balances")
   })
 
@@ -33,6 +33,6 @@ describe("generateTripShareText", () => {
     })
 
     expect(text).toContain("Tokyo 2026")
-    expect(text).toContain("🎉 All balances are settled up!")
+    expect(text).toContain("All balances are settled up!")
   })
 })
