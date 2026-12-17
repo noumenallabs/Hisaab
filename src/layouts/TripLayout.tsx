@@ -3,12 +3,18 @@ import { TripNavigation } from "@/components/navigation/TripNavigation"
 import { tripKeys, useTrip } from "@/features/trips/hooks"
 import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { getSupabase } from "@/lib/supabase"
-import { queryClient } from "@/lib/queryClient"
 import { useOnline } from "@/lib/network"
+import {
+  cancelTripInvalidations,
+  scheduleTripInvalidations,
+  setTripLiveSync,
+} from "@/lib/invalidationCoalescer"
 
 export function TripLayout() {
   const { tripId } = useParams()
+  const qc = useQueryClient()
   const { data: trip, isError: tripError } = useTrip(tripId!)
   const [syncStatus, setSyncStatus] = useState<"connecting" | "live" | "unavailable">("connecting")
   const [moreOpen, setMoreOpen] = useState(false)
@@ -18,8 +24,15 @@ export function TripLayout() {
   const base = `/trips/${tripId}`
   useEffect(() => {
     setSyncStatus("connecting")
+    if (!tripId) return
+    setTripLiveSync(tripId, false, qc)
     const supabase = getSupabase()
-    if (!supabase || !tripId) return
+    if (!supabase) {
+      return () => {
+        cancelTripInvalidations(tripId, qc)
+        setTripLiveSync(tripId, false, qc)
+      }
+    }
     const channel = supabase
       .channel(`trip:${tripId}`)
       .on(
@@ -31,9 +44,14 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
+          scheduleTripInvalidations(
+            tripId,
+            [
+              ["expenses", tripId],
+              ["balances", tripId],
+            ],
+            qc,
+          )
         },
       )
       .on(
@@ -45,10 +63,15 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-          queryClient.invalidateQueries({ queryKey: tripKeys.all })
+          scheduleTripInvalidations(
+            tripId,
+            [
+              ["balances", tripId],
+              ["settlements", tripId],
+              tripKeys.detail(tripId),
+            ],
+            qc,
+          )
         },
       )
       .on(
@@ -60,32 +83,52 @@ export function TripLayout() {
           filter: `trip_id=eq.${tripId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
+          scheduleTripInvalidations(tripId, [["activity", tripId]], qc)
         },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trips", filter: `id=eq.${tripId}` },
-        () => queryClient.invalidateQueries({ queryKey: tripKeys.all }),
+        () =>
+          scheduleTripInvalidations(
+            tripId,
+            [tripKeys.detail(tripId), tripKeys.list()],
+            qc,
+          ),
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trip_members", filter: `trip_id=eq.${tripId}` },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })
-          queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) })
+          scheduleTripInvalidations(
+            tripId,
+            [["trip_members", tripId], tripKeys.detail(tripId)],
+            qc,
+          )
         },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trip_invites", filter: `trip_id=eq.${tripId}` },
-        () => queryClient.invalidateQueries({ queryKey: ["invites", tripId] }),
+        () => scheduleTripInvalidations(tripId, [["invites", tripId]], qc),
       )
-      .subscribe((status) => setSyncStatus(status === "SUBSCRIBED" ? "live" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "unavailable" : "connecting"))
+      .subscribe((status) => {
+        const isLive = status === "SUBSCRIBED"
+        setTripLiveSync(tripId, isLive, qc)
+        setSyncStatus(
+          isLive
+            ? "live"
+            : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED"
+              ? "unavailable"
+              : "connecting",
+        )
+      })
     return () => {
+      cancelTripInvalidations(tripId, qc)
+      setTripLiveSync(tripId, false, qc)
       supabase.removeChannel(channel)
     }
-  }, [tripId])
+  }, [tripId, qc])
   const bottomTabs = [
     { to: base, end: true, label: "Overview", Icon: Home },
     { to: `${base}/expenses`, label: "Expenses", Icon: Receipt },
