@@ -6,6 +6,7 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
+import { SegmentedControl } from "@/components/navigation/SegmentedControl"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
 import { CategoryBreakdown } from "./CategoryBreakdown"
@@ -388,92 +389,37 @@ export function BalancesPage() {
 
               {/* My Debts vs All Filter */}
               {user?.id && currentTransfers.length > 0 && (
-                <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
-                  <div
-                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
-                    style={{
-                      width: "calc((100% - 4px) / 2)",
-                      transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("all")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "all"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("mine")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "mine"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    My debts
-                  </button>
-                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "mine", label: "My debts" },
+                  ]}
+                  value={debtFilter}
+                  onChange={setDebtFilter}
+                  ariaLabel="Filter suggested payments"
+                  variant="surface"
+                  size="sm"
+                  layout="auto"
+                />
               )}
             </div>
 
             {/* View Mode Switcher: Total / By Day / By Category */}
             <div className="pt-3 pb-2 border-b border-hair/40">
-              <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold">
-                <div
-                  className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-surface shadow-2xs border border-hair/60 transition-all duration-300 ease-spring"
-                  style={{
-                    width: "calc((100% - 8px) / 3)",
-                    transform: `translateX(${
-                      settleViewMode === "total"
-                        ? "0%"
-                        : settleViewMode === "day"
-                        ? "100%"
-                        : "200%"
-                    })`,
-                  }}
-                  aria-hidden="true"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("total")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "total"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  🌐 Overall
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("day")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "day"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  📅 By Day ({dayTimeline.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("category")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "category"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  🏷️ By Category
-                </button>
-              </div>
+              <SegmentedControl
+                options={[
+                  { value: "total", label: "🌐 Overall" },
+                  { value: "day", label: `📅 By Day (${dayTimeline.length})` },
+                  { value: "category", label: "🏷️ By Category" },
+                ]}
+                value={settleViewMode}
+                onChange={setSettleViewMode}
+                ariaLabel="Balance breakdown view"
+                variant="surface"
+                size="md"
+                layout="auto"
+                fullWidth
+              />
             </div>
 
             {/* Day Filter Pills Ribbon (when in Day mode) */}
