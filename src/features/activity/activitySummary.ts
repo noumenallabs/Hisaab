@@ -8,12 +8,42 @@ export function formatActivitySummary(
   baseCurrency = "INR"
 ): string {
   if (a.action === "settle" || a.entity_type === "settlement") {
-    const fromId = a.new_values?.from_user_id ?? a.diff?.from_user_id ?? a.from_user_id
-    const toId = a.new_values?.to_user_id ?? a.diff?.to_user_id ?? a.to_user_id
+    const fromId =
+      a.new_values?.from_user_id ??
+      a.new_values?.fromUserId ??
+      a.previous_values?.from_user_id ??
+      a.previous_values?.fromUserId ??
+      a.diff?.from_user_id ??
+      a.from_user_id
+    const toId =
+      a.new_values?.to_user_id ??
+      a.new_values?.toUserId ??
+      a.previous_values?.to_user_id ??
+      a.previous_values?.toUserId ??
+      a.diff?.to_user_id ??
+      a.to_user_id
     const fromName = fromId ? memberMap.get(fromId) ?? fromId.slice(0, 8) : null
     const toName = toId ? memberMap.get(toId) ?? toId.slice(0, 8) : null
-    const amountMinor = Number(a.new_values?.amount_minor ?? a.diff?.amount_minor ?? a.amount_minor ?? 0)
+    const amountMinor = Number(
+      a.new_values?.amount_minor ??
+        a.new_values?.amountMinor ??
+        a.previous_values?.amount_minor ??
+        a.previous_values?.amountMinor ??
+        a.diff?.amount_minor ??
+        a.amount_minor ??
+        0
+    )
     const formattedAmount = amountMinor > 0 ? formatMinor(amountMinor, baseCurrency) : ""
+
+    if (a.action === "soft_delete") {
+      if (fromName && toName && formattedAmount) {
+        return `${actorName} voided ${formattedAmount} payment from ${fromName} to ${toName}`
+      }
+      if (fromName && toName) {
+        return `${actorName} voided payment from ${fromName} to ${toName}`
+      }
+      return `${actorName} voided a settlement`
+    }
 
     if (fromName && toName) {
       return `${fromName} paid ${formattedAmount} to ${toName} (settlement recorded by ${actorName})`

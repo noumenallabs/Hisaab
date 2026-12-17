@@ -71,9 +71,10 @@ export function ActivityPage() {
   const filteredPages = useMemo(() => {
     if (filter === "all") return pages
     return pages.filter((a: any) => {
-      if (filter === "expenses") return ["create", "update", "soft_delete", "restore"].includes(a.action)
+      const isSettlement = a.entity_type === "settlement" || a.action === "settle"
+      if (filter === "settlements") return isSettlement
+      if (filter === "expenses") return !isSettlement && ["create", "update", "soft_delete", "restore"].includes(a.action)
       if (filter === "members") return ["join", "role_change", "remove"].includes(a.action)
-      if (filter === "settlements") return a.action === "settle"
       return true
     })
   }, [pages, filter])
@@ -155,7 +156,7 @@ export function ActivityPage() {
                     </div>
                   </div>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${actionColor(a.action)}`}>
-                    {a.action.replace("_", " ")}
+                    {a.entity_type === "settlement" && a.action === "soft_delete" ? "voided" : a.action.replace("_", " ")}
                   </span>
                 </div>
                 {a.entity_type === "expense" && expensesMap.has(a.entity_id) && !expensesMap.get(a.entity_id)?.deleted_at && <Link className="ml-12 text-xs font-semibold text-brand underline" to={`/trips/${tripId}/expenses/${a.entity_id}`}>View expense</Link>}

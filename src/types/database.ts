@@ -151,6 +151,10 @@ export interface Database {
         Returns: void
       }
       record_settlement: { Args: { p_payload: Json }; Returns: Json }
+      void_settlement: {
+        Args: { p_settlement_id: string; p_request_id: string }
+        Returns: void
+      }
       get_trip_details: { Args: { p_trip_id: string }; Returns: Json }
       get_trip_members_list: { Args: { p_trip_id: string }; Returns: Json }
       get_trip_expenses_list: {

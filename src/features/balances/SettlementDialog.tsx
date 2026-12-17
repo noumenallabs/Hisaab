@@ -56,7 +56,7 @@ export function SettlementDialog({
   outstandingMinor: number
   currency?: string
   defaultNote?: string
-  onSuccess?: () => void
+  onSuccess?: (settlementId?: string) => void
   balanceAvailable?: boolean
   actorId?: string
 }) {
@@ -138,7 +138,7 @@ export function SettlementDialog({
       const pending = readPending(requestKey) ?? { requestId: crypto.randomUUID(), settledAt: new Date().toISOString() }
       savePending(requestKey, pending)
 
-      const { error } = await supabase.rpc("record_settlement", {
+      const { data, error } = await supabase.rpc("record_settlement", {
         p_payload: {
           tripId,
           fromUserId: fromId,
@@ -153,7 +153,8 @@ export function SettlementDialog({
       })
       if (error) throw error
       clearPending(requestKey)
-      onSuccess?.()
+      const settlementId = typeof (data as any)?.id === "string" ? (data as any).id : undefined
+      onSuccess?.(settlementId)
       onClose()
     } catch (e: any) {
       // preserve reference/note on BALANCE_CHANGED — don't clear, just surface error

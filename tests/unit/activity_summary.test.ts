@@ -100,4 +100,37 @@ describe("formatActivitySummary", () => {
     const summary = formatActivitySummary(auditLog, "viruhemanth", memberMap, expensesMap, "INR")
     expect(summary).toBe('viruhemanth recorded "Villa Booking" (₹10,000.00 split paid by qa.akhil, qa.meghana)')
   })
+
+  it("formats recorded and voided settlements with distinct summaries", () => {
+    const recorded = {
+      action: "settle",
+      entity_type: "settlement",
+      actor_user_id: "user-viru",
+      entity_id: "s-1",
+      new_values: {
+        fromUserId: "user-akhil",
+        toUserId: "user-viru",
+        amountMinor: 50000,
+      },
+    }
+    const voided = {
+      action: "soft_delete",
+      entity_type: "settlement",
+      actor_user_id: "user-viru",
+      entity_id: "s-1",
+      new_values: {
+        from_user_id: "user-akhil",
+        to_user_id: "user-viru",
+        amount_minor: 50000,
+        deleted_at: "2026-04-02T12:00:00Z",
+      },
+    }
+
+    expect(formatActivitySummary(recorded, "viruhemanth", memberMap, new Map(), "INR")).toBe(
+      "qa.akhil paid ₹500.00 to viruhemanth (settlement recorded by viruhemanth)"
+    )
+    expect(formatActivitySummary(voided, "viruhemanth", memberMap, new Map(), "INR")).toBe(
+      "viruhemanth voided ₹500.00 payment from qa.akhil to viruhemanth"
+    )
+  })
 })

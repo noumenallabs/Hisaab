@@ -5,10 +5,12 @@ import { formatMinor } from "@/lib/currency"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
-import { useTrip } from "@/features/trips/hooks"
+import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
-import { useExpense } from "./hooks"
+import { useExpense, expenseKeys } from "./hooks"
 import { useActivity } from "@/features/activity/hooks"
+import { queryClient } from "@/lib/queryClient"
+import { useOnline } from "@/lib/network"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
@@ -32,6 +34,7 @@ export function ExpenseDetailPage() {
   const [signedUrl, setSignedUrl] = useState<string | null>(null)
   const [showLightbox, setShowLightbox] = useState(false)
   const supabase = getSupabase()
+  const online = useOnline()
   const { data: trip } = useTrip(tripId ?? "")
   const { data: realMembers } = useTripMembers(tripId ?? "")
   const { data: realExp, isLoading, isError, refetch } = useExpense(tripId ?? "", expenseId ?? "")
@@ -85,19 +88,47 @@ export function ExpenseDetailPage() {
     )
 
   const isOwner = !!session?.user.id && (realMembers ?? []).some((m: any) => m.user_id === session.user.id && m.role === "owner")
-  const canEdit = !!supabase && !isArchived && (trip as any)?.status === "active" && (isOwner || exp.created_by === session?.user.id)
+  const isCreator = !!session?.user.id && exp.created_by === session.user.id
+  const canEdit = !!supabase && !isArchived && (trip as any)?.status === "active" && (isOwner || isCreator)
   const payers = exp.expense_payers ?? exp.payers ?? []
   const splits = exp.expense_splits ?? exp.splits ?? []
   const amountMinor = exp.amount_minor ?? exp.amount ?? 0
   const currency = (exp.currency ?? (trip as any)?.base_currency ?? "INR") as string
 
   async function del() {
+    if (!online) {
+      const msg = "You're offline — that action isn't available right now."
+      setDelError(msg)
+      toast(msg, "error")
+      return
+    }
     setPendingDel(true); setDelError(null)
     try {
-      if (supabase) await softDeleteExpense(expenseId!, crypto.randomUUID())
-      toast("Expense deleted", "success")
+      const deletedExpenseId = expenseId!
+      const currentTripId = tripId!
+      if (supabase) await softDeleteExpense(deletedExpenseId, crypto.randomUUID())
+      queryClient.invalidateQueries({ queryKey: expenseKeys.list(currentTripId) })
+      queryClient.invalidateQueries({ queryKey: ["balances", currentTripId] })
+      queryClient.invalidateQueries({ queryKey: ["activity", currentTripId] })
+      queryClient.invalidateQueries({ queryKey: tripKeys.detail(currentTripId) })
       setConfirm(false)
-      navigate(`/trips/${tripId}/expenses`)
+      navigate(expensesUrl)
+      toast("Expense deleted", "success", {
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            if (typeof navigator !== "undefined" && !navigator.onLine) {
+              throw new Error("You're offline — that action isn't available right now.")
+            }
+            await restoreExpense(deletedExpenseId, crypto.randomUUID())
+            queryClient.invalidateQueries({ queryKey: expenseKeys.list(currentTripId) })
+            queryClient.invalidateQueries({ queryKey: ["balances", currentTripId] })
+            queryClient.invalidateQueries({ queryKey: ["activity", currentTripId] })
+            queryClient.invalidateQueries({ queryKey: tripKeys.detail(currentTripId) })
+            toast("Expense restored", "success")
+          },
+        },
+      })
     } catch (e: any) {
       const msg = toUserMessage(e.message ?? e)
       setDelError(msg)
@@ -106,11 +137,21 @@ export function ExpenseDetailPage() {
     } finally { setPendingDel(false) }
   }
   async function restore() {
+    if (!online) {
+      const msg = "You're offline — that action isn't available right now."
+      setDelError(msg)
+      toast(msg, "error")
+      return
+    }
     setPendingRestore(true); setDelError(null)
     try {
       if (supabase) await restoreExpense(expenseId!, crypto.randomUUID())
+      queryClient.invalidateQueries({ queryKey: expenseKeys.list(tripId!) })
+      queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
+      queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
+      queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
       toast("Expense restored", "success")
-      navigate(`/trips/${tripId}/expenses`)
+      navigate(expensesUrl)
     } catch (e: any) {
       const msg = toUserMessage(e.message ?? e)
       setDelError(msg)
@@ -220,11 +261,11 @@ export function ExpenseDetailPage() {
             Edit
           </Link>
           {!exp.deleted_at ? (
-            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <button onClick={() => setConfirm(true)} disabled={!!isArchived || !online} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
               Delete
             </button>
-          ) : isOwner ? (
-            <button onClick={restore} disabled={pendingRestore || !!isArchived} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
+          ) : (isOwner || isCreator) ? (
+            <button onClick={restore} disabled={pendingRestore || !!isArchived || !online} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
               {pendingRestore ? "Restoring…" : "Restore"}
             </button>
           ) : null}
@@ -274,7 +315,7 @@ export function ExpenseDetailPage() {
         document.body
       )}
 
-      <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This soft-deletes the expense. An owner can restore it later." danger confirmLabel="Delete" />
+      <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This soft-deletes the expense. You or a trip owner can restore it later." danger confirmLabel="Delete" />
     </div>
   )
 }
