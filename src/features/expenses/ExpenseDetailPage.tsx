@@ -10,7 +10,7 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpense } from "./hooks"
 import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
-import { createPortal } from "react-dom"
+import { Modal, ModalCloseButton } from "@/components/ui/Modal"
 import { toUserMessage } from "@/lib/errors"
 import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
@@ -41,15 +41,6 @@ export function ExpenseDetailPage() {
   const memberMap = new Map<string, string>((realMembers ?? []).map((m: any): [string, string] => [String(m.user_id ?? m.id ?? ""), String(m.name ?? m.email ?? String(m.user_id ?? m.id ?? "").slice(0, 8))]))
   const isLoadingDetail = isLoading
   const receiptPath = (realExp as any)?.receipt_path
-
-  useEffect(() => {
-    if (!showLightbox) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowLightbox(false)
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [showLightbox])
 
   useEffect(() => {
     if (!receiptPath || !supabase) return
@@ -233,46 +224,38 @@ export function ExpenseDetailPage() {
       </div>
 
       {/* Fullscreen Receipt Lightbox */}
-      {showLightbox && signedUrl && typeof document !== "undefined" && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Receipt preview lightbox"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-          onClick={() => setShowLightbox(false)}
-        >
-          <div
-            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl bg-surface p-2 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-hair px-3 py-2">
-              <span className="text-xs font-bold text-ink-soft">Receipt: {exp.description}</span>
-              <div className="flex gap-2">
-                <a
-                  href={signedUrl}
-                  download="receipt"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-md bg-canvas px-2.5 py-1 text-xs font-semibold text-brand hover:bg-hair"
-                >
-                  Download
-                </a>
-                <button
-                  onClick={() => setShowLightbox(false)}
-                  className="flex h-6 w-6 items-center justify-center rounded-md bg-canvas text-xs font-bold text-ink-soft hover:text-ink"
-                  aria-label="Close lightbox"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-            <div className="p-2 flex items-center justify-center max-h-[80vh] overflow-auto">
-              <img src={signedUrl} alt={`Full receipt for ${exp.description}`} className="max-h-[75vh] w-auto rounded-lg object-contain" />
-            </div>
+      <Modal
+        open={Boolean(showLightbox && signedUrl)}
+        onClose={() => setShowLightbox(false)}
+        variant="lightbox"
+        ariaLabel="Receipt preview lightbox"
+        panelId="receipt-lightbox"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-hair px-3 py-2">
+          <span className="text-xs font-bold text-ink-soft truncate">Receipt: {exp.description}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={signedUrl ?? undefined}
+              download="receipt"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center rounded-xl bg-canvas px-3 text-xs font-semibold text-brand hover:bg-hair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              Download
+            </a>
+            <ModalCloseButton
+              onClick={() => setShowLightbox(false)}
+              ariaLabel="Close lightbox"
+              className="bg-canvas"
+            />
           </div>
-        </div>,
-        document.body
-      )}
+        </div>
+        <div className="p-2 flex items-center justify-center max-h-[80vh] overflow-auto">
+          {signedUrl && (
+            <img src={signedUrl} alt={`Full receipt for ${exp.description}`} className="max-h-[75vh] w-auto rounded-lg object-contain" />
+          )}
+        </div>
+      </Modal>
 
       <ConfirmDialog open={confirm} pending={pendingDel} error={delError} onClose={() => { if (!pendingDel) { setConfirm(false); setDelError(null) } }} onConfirm={del} title="Delete expense?" description="This soft-deletes the expense. An owner can restore it later." danger confirmLabel="Delete" />
     </div>
