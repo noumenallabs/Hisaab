@@ -179,7 +179,7 @@ export function TripOverviewPage() {
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                   t.status === "active"
-                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                     : "border border-hair bg-canvas text-ink-soft"
                 }`}
               >
@@ -607,9 +607,9 @@ export function TripOverviewPage() {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
                               isPositive
-                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                                 : isNegative
-                                ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                ? "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-400"
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
