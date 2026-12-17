@@ -1,7 +1,7 @@
 import { useParams, Link, useSearchParams } from "react-router"
 import { useExpenses } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
-import { formatMinor } from "@/lib/currency"
+import { formatMinor, formatFxRate } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
@@ -384,8 +384,14 @@ export function ExpensesPage() {
 
                         <div className="text-right shrink-0 ml-3">
                           <p className="font-mono text-base font-bold text-ink tnum">
-                            {formatMinor(e.amount_minor ?? e.amount ?? 0, (trip as any)?.base_currency ?? "INR")}
+                            {formatMinor(e.amount_minor ?? e.amount ?? 0, e.currency ?? (trip as any)?.base_currency ?? "INR")}
                           </p>
+                          {e.original_currency && e.original_currency !== (e.currency ?? (trip as any)?.base_currency ?? "INR") && e.original_amount_minor != null && (
+                            <p className="font-mono text-[11px] font-medium text-ink-soft tnum">
+                              {formatMinor(e.original_amount_minor, e.original_currency)}
+                              {e.fx_rate ? ` @ ${formatFxRate(Number(e.fx_rate))}` : ""}
+                            </p>
+                          )}
                           <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
                             View details <ArrowRight size={12} />
                           </span>

@@ -11,10 +11,12 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useTrip } from "@/features/trips/hooks"
 import { useState, useRef, useEffect } from "react"
 import { allocateEqual, allocatePercent, allocateShares } from "./money"
-import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
+import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor, convertMinorAmount, formatFxRate, isSupportedCurrency } from "@/lib/currency"
+import { fetchFxRate, FxLookupError, getLastExpenseCurrency, saveLastExpenseCurrency, getLastUsedFxRate, saveLastUsedFxRate, parseFxRateInput } from "@/lib/fx"
+import CurrencySelector from "@/components/forms/CurrencySelector"
 import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, RefreshCw } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
 type Form = z.infer<typeof expenseSchema>
@@ -43,7 +45,7 @@ export function ExpenseFormPage() {
   const members: any[] = (tripMembers ?? []).map((m) => ({ id: m.user_id, name: m.name, email: m.email }))
   const membersLoading = !tripMembers
   const isArchived = trip?.status === "archived" || trip?.status === "settled"
-  const baseCurrency = (trip as any)?.base_currency ?? "INR"
+  const baseCurrency = ((trip as any)?.base_currency ?? "INR").toUpperCase()
   const dec = decimalsFor(baseCurrency)
   const defaultAmountStr = ""
   const defaultAmountMinor = 0
@@ -62,6 +64,15 @@ export function ExpenseFormPage() {
   }, [pendingKey])
   const [splitMode, setSplitMode] = useState<"equal" | "exact" | "percent" | "shares">("equal")
   const [amountStr, setAmountStr] = useState(defaultAmountStr)
+  const [originalCurrency, setOriginalCurrency] = useState<string>(baseCurrency)
+  const [fxRateStr, setFxRateStr] = useState<string>("1")
+  const [fxRateSource, setFxRateSource] = useState<"auto" | "manual">("auto")
+  const [autoFxRate, setAutoFxRate] = useState<number | null>(null)
+  const [fxRateDate, setFxRateDate] = useState<string | null>(null)
+  const [fxLoading, setFxLoading] = useState(false)
+  const [fxError, setFxError] = useState<string | null>(null)
+  const fxLookupSeqRef = useRef(0)
+  const skipNextFxLookupRef = useRef(false)
   const [percentInputs, setPercentInputs] = useState<number[]>([])
   const [shareInputs, setShareInputs] = useState<number[]>([])
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -88,10 +99,35 @@ export function ExpenseFormPage() {
       if (rawDraft) restoredDraft = JSON.parse(rawDraft)
     } catch {}
 
-    const curDec = decimalsFor(baseCurrency)
+    const draftOrigCur = typeof restoredDraft?.originalCurrency === "string" && isSupportedCurrency(restoredDraft.originalCurrency)
+      ? restoredDraft.originalCurrency.toUpperCase()
+      : null
+    const rememberedCur = getLastExpenseCurrency(tripId ?? "")
+    const initOrigCur = draftOrigCur ?? rememberedCur ?? baseCurrency
+    setOriginalCurrency(initOrigCur)
+
+    const initFxSource: "auto" | "manual" = restoredDraft?.fxRateSource === "manual" ? "manual" : "auto"
+    const initFxStr = typeof restoredDraft?.fxRateStr === "string" && restoredDraft.fxRateStr !== ""
+      ? restoredDraft.fxRateStr
+      : initOrigCur === baseCurrency ? "1" : ""
+    if (initOrigCur !== baseCurrency) {
+      setFxRateStr(initFxStr)
+      setFxRateSource(initFxSource)
+      if (initFxSource === "manual" && initFxStr) {
+        skipNextFxLookupRef.current = true
+      }
+    } else {
+      setFxRateStr("1")
+      setFxRateSource("auto")
+    }
+
     const fallbackAmount = ""
     const initAmount = restoredDraft?.amountStr || fallbackAmount
-    const initMinor = parseCurrencyInput(initAmount, baseCurrency) ?? 0
+    const initOrigMinor = parseCurrencyInput(initAmount, initOrigCur) ?? 0
+    const parsedInitRate = initOrigCur === baseCurrency ? 1 : parseFxRateInput(initFxStr)
+    const initMinor = initOrigCur === baseCurrency
+      ? initOrigMinor
+      : (initOrigMinor > 0 && parsedInitRate !== null ? convertMinorAmount(initOrigMinor, initOrigCur, baseCurrency, parsedInitRate) : 0)
     setAmountStr(initAmount)
     setPayerInputs([{ userId: firstId, amountMinor: initMinor }])
     setPercentInputs(ids.map(() => 0))
@@ -115,7 +151,7 @@ export function ExpenseFormPage() {
       if (restoredDraft.receiptPath) setValue("receiptPath", restoredDraft.receiptPath)
       if (restoredDraft.newExpenseId) newExpenseIdRef.current = restoredDraft.newExpenseId
     }
-  }, [membersLoading, members.length, expenseId, draftKey, baseCurrency])
+  }, [membersLoading, members.length, expenseId, draftKey, baseCurrency, tripId])
 
   const {
     register,
@@ -149,8 +185,17 @@ export function ExpenseFormPage() {
     initializedRef.current = true
     setSplitMode("exact")
     const amt = (existing as any).amount_minor ?? 1000
-    const curDec = baseCurrency === "JPY" ? 0 : 2
-    setAmountStr((amt / Math.pow(10, curDec)).toFixed(curDec))
+    const savedCurrency = String((existing as any).currency ?? baseCurrency).toUpperCase()
+    const savedOrigCurrency = String((existing as any).original_currency ?? savedCurrency).toUpperCase()
+    const savedOrigAmt = Number((existing as any).original_amount_minor ?? amt)
+    const savedFxRate = Number((existing as any).fx_rate ?? 1)
+    const savedFxSource: "auto" | "manual" = (existing as any).fx_rate_source === "manual" ? "manual" : "auto"
+    const curDec = decimalsFor(savedOrigCurrency)
+    skipNextFxLookupRef.current = true
+    setOriginalCurrency(savedOrigCurrency)
+    setFxRateStr(savedOrigCurrency === savedCurrency ? "1" : formatFxRate(savedFxRate))
+    setFxRateSource(savedFxSource)
+    setAmountStr((savedOrigAmt / Math.pow(10, curDec)).toFixed(curDec))
     const payers = ((existing as any).expense_payers ?? []).map((p: any) => ({ userId: p.user_id, amountPaidMinor: p.amount_paid_minor }))
     const splits = ((existing as any).expense_splits ?? []).map((s: any) => ({ userId: s.user_id, amountOwedMinor: s.amount_owed_minor }))
     setSelectedIds(splits.map((s: any) => s.userId))
@@ -158,7 +203,11 @@ export function ExpenseFormPage() {
     reset({
       description: (existing as any).description,
       amountMinor: amt,
-      currency: (existing as any).currency ?? baseCurrency,
+      currency: savedCurrency,
+      originalCurrency: savedOrigCurrency,
+      originalAmountMinor: savedOrigAmt,
+      fxRate: savedFxRate,
+      fxRateSource: savedFxSource,
       category: (existing as any).category ?? "food",
       expenseDate: (existing as any).expense_date ?? new Date().toISOString().slice(0, 10),
       notes: (existing as any).notes ?? "",
@@ -174,11 +223,33 @@ export function ExpenseFormPage() {
       const raw = localStorage.getItem(draftKey)
       if (raw) {
         const draft = JSON.parse(raw)
+        const restoredOrigCur = typeof draft.originalCurrency === "string" && isSupportedCurrency(draft.originalCurrency)
+          ? draft.originalCurrency.toUpperCase()
+          : savedOrigCurrency
+        if (draft.originalCurrency && isSupportedCurrency(draft.originalCurrency)) {
+          skipNextFxLookupRef.current = true
+          setOriginalCurrency(restoredOrigCur)
+        }
+        if (draft.fxRateStr != null) {
+          skipNextFxLookupRef.current = true
+          setFxRateStr(String(draft.fxRateStr))
+        }
+        if (draft.fxRateSource === "manual" || draft.fxRateSource === "auto") {
+          setFxRateSource(draft.fxRateSource)
+        }
         if (draft.description != null) setValue("description", draft.description, { shouldDirty: true })
         if (draft.notes != null) setValue("notes", draft.notes, { shouldDirty: true })
         if (draft.category) setValue("category", draft.category, { shouldDirty: true })
         if (draft.expenseDate) setValue("expenseDate", draft.expenseDate, { shouldDirty: true })
-        if (draft.amountStr != null) { setAmountStr(draft.amountStr); setValue("amountMinor", parseCurrencyInput(draft.amountStr, baseCurrency) ?? 0, { shouldDirty: true }) }
+        if (draft.amountStr != null) {
+          setAmountStr(draft.amountStr)
+          const origMinor = parseCurrencyInput(draft.amountStr, restoredOrigCur) ?? 0
+          const rate = restoredOrigCur === baseCurrency ? 1 : parseFxRateInput(String(draft.fxRateStr ?? savedFxRate))
+          const baseMinor = restoredOrigCur === baseCurrency
+            ? origMinor
+            : (origMinor > 0 && rate !== null ? convertMinorAmount(origMinor, restoredOrigCur, baseCurrency, rate) : 0)
+          setValue("amountMinor", baseMinor, { shouldDirty: true })
+        }
         if (draft.selectedIds) setSelectedIds(draft.selectedIds)
         if (draft.payerInputs) { setPayerInputs(draft.payerInputs); setValue("payers", draft.payerInputs.map((p: any) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })), { shouldDirty: true }) }
         if (draft.splits) setValue("splits", draft.splits, { shouldDirty: true })
@@ -191,10 +262,15 @@ export function ExpenseFormPage() {
     } catch {}
   }, [existing, expenseId, reloadVersion])
 
-  // keep currency in sync with trip
+  // keep base currency in sync with trip (also sync default originalCurrency before user interacts)
   useEffect(() => {
-    if (baseCurrency) setValue("currency", baseCurrency as any)
-  }, [baseCurrency])
+    if (baseCurrency) {
+      setValue("currency", baseCurrency as any)
+      if (!initializedRef.current && !expenseId) {
+        setOriginalCurrency(getLastExpenseCurrency(tripId ?? "") ?? baseCurrency)
+      }
+    }
+  }, [baseCurrency, expenseId, tripId])
 
   // warn on leave when dirty — spec §7.6
   useEffect(() => {
@@ -220,10 +296,140 @@ export function ExpenseFormPage() {
   }, [blocker])
 
   const watchedSplits = watch("splits") as any[] | undefined
-  const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
+  const currentDate = watch("expenseDate")
+  const upperOrigCurrency = originalCurrency.toUpperCase()
+  const isForeignCurrency = upperOrigCurrency !== baseCurrency
+  const origDec = decimalsFor(upperOrigCurrency)
+  const originalAmountMinor = parseCurrencyInput(amountStr, upperOrigCurrency) ?? 0
+  const parsedFxRate = isForeignCurrency ? parseFxRateInput(fxRateStr) : 1
+  const amountMinor = isForeignCurrency
+    ? (originalAmountMinor > 0 && parsedFxRate !== null
+      ? convertMinorAmount(originalAmountMinor, upperOrigCurrency, baseCurrency, parsedFxRate)
+      : 0)
+    : originalAmountMinor
   const invalidMembers = !!tripMembers && [...selectedIds, ...payerInputs.map((p) => p.userId)].some((id) => !!id && !members.some((m) => m.id === id))
   const totalPaid = payerInputs.reduce((s, p) => s + p.amountMinor, 0)
   const totalAllocatedMinor = (watchedSplits ?? []).reduce((s: number, v: any) => s + (Number(v.amountOwedMinor) || 0), 0)
+
+  async function runFxLookup(fromCur: string, toCur: string, date: string) {
+    const seq = ++fxLookupSeqRef.current
+    setFxLoading(true)
+    setFxError(null)
+    try {
+      const res = await fetchFxRate(fromCur, toCur, date)
+      if (fxLookupSeqRef.current !== seq) return
+      setFxRateStr(formatFxRate(res.rate))
+      setAutoFxRate(res.rate)
+      setFxRateDate(res.rateDate)
+      setFxRateSource("auto")
+      setFxError(null)
+    } catch (e) {
+      if (fxLookupSeqRef.current !== seq) return
+      const fallback = e instanceof FxLookupError ? e.fallbackRate : getLastUsedFxRate(fromCur, toCur)
+      setAutoFxRate(null)
+      setFxRateDate(null)
+      setFxRateSource("manual")
+      if (fallback !== null) {
+        setFxRateStr(formatFxRate(fallback))
+        setFxError(`Automatic rates are unavailable. Pre-filled last used rate (${formatFxRate(fallback)}); edit above if needed.`)
+      } else {
+        setFxRateStr("")
+        setFxError("Automatic exchange rates are unavailable. Enter a rate manually to continue.")
+      }
+    } finally {
+      if (fxLookupSeqRef.current === seq) {
+        setFxLoading(false)
+      }
+    }
+  }
+
+  // Fetch cached FX rate whenever foreign currency or expense date changes (unless manual or edit-hydrated)
+  useEffect(() => {
+    if (!isForeignCurrency) {
+      fxLookupSeqRef.current += 1
+      setFxLoading(false)
+      setFxError(null)
+      setAutoFxRate(null)
+      setFxRateDate(null)
+      if (fxRateStr !== "1") setFxRateStr("1")
+      if (fxRateSource !== "auto") setFxRateSource("auto")
+      return
+    }
+    if (skipNextFxLookupRef.current) {
+      skipNextFxLookupRef.current = false
+      return
+    }
+    if (fxRateSource === "manual") return
+    void runFxLookup(upperOrigCurrency, baseCurrency, currentDate)
+  }, [isForeignCurrency, upperOrigCurrency, baseCurrency, currentDate, fxRateSource])
+
+  // Sync derived base-currency amountMinor into form state & allocations
+  useEffect(() => {
+    setValue("amountMinor", amountMinor as any, { shouldValidate: true })
+  }, [amountMinor, setValue])
+
+  function recalculateAllocations(nextBaseMinor: number) {
+    if (payerInputs.length === 1) {
+      const nextPayers = [{ userId: payerInputs[0].userId, amountMinor: nextBaseMinor }]
+      setPayerInputs(nextPayers)
+      setValue("payers", nextPayers.map((x) => ({ userId: x.userId, amountPaidMinor: x.amountMinor })) as any, { shouldValidate: true, shouldDirty: true })
+      clearErrors("payers")
+    }
+    if (splitMode === "equal") {
+      const alloc = allocateEqual(nextBaseMinor, selectedIds.length)
+      syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] ?? 0 })))
+    } else if (splitMode === "percent") {
+      const alloc = allocatePercent(nextBaseMinor, percentInputs)
+      if (alloc) {
+        syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
+      } else {
+        const raw = percentInputs.map((p) => Math.round((nextBaseMinor * (p || 0)) / 100))
+        syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: raw[i] })))
+      }
+    } else if (splitMode === "shares") {
+      const alloc = allocateShares(nextBaseMinor, shareInputs)
+      if (alloc) {
+        syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
+      } else {
+        syncSplitsToForm(selectedIds.map((id) => ({ userId: id, amountOwedMinor: 0 })))
+      }
+    }
+  }
+
+  function handleCurrencyChange(nextCode: string) {
+    const upper = nextCode.toUpperCase()
+    setOriginalCurrency(upper)
+    if (tripId) saveLastExpenseCurrency(tripId, upper)
+    skipNextFxLookupRef.current = false
+    setFxError(null)
+    if (upper === baseCurrency) {
+      fxLookupSeqRef.current += 1
+      setFxLoading(false)
+      setFxRateStr("1")
+      setFxRateSource("auto")
+      setAutoFxRate(null)
+      setFxRateDate(null)
+      const nextBaseMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
+      setValue("amountMinor", nextBaseMinor as any, { shouldValidate: true, shouldDirty: true })
+      recalculateAllocations(nextBaseMinor)
+    } else {
+      setFxRateSource("auto")
+      setFxRateStr("")
+    }
+  }
+
+  function handleFxRateChange(nextRateStr: string) {
+    fxLookupSeqRef.current += 1
+    setFxLoading(false)
+    setFxRateStr(nextRateStr)
+    setFxRateSource("manual")
+    const rate = parseFxRateInput(nextRateStr)
+    const nextBaseMinor = originalAmountMinor > 0 && rate !== null
+      ? convertMinorAmount(originalAmountMinor, upperOrigCurrency, baseCurrency, rate)
+      : 0
+    setValue("amountMinor", nextBaseMinor as any, { shouldValidate: true, shouldDirty: true })
+    recalculateAllocations(nextBaseMinor)
+  }
 
   function syncSplitsToForm(next: { userId: string; amountOwedMinor: number }[]) {
     setValue("splits", next as any, { shouldDirty: true, shouldValidate: true })
@@ -370,9 +576,22 @@ export function ExpenseFormPage() {
     applyParticipantSelection(inverted)
   }
 
-  // init percent/shares when amount changes in equal mode
+  // recalculate splits when amountMinor changes (including async FX rate arrival)
   useEffect(() => {
-    if (splitMode === "equal" && selectedIds.length && !expenseId && amountMinor > 0) equalize()
+    if (!selectedIds.length || amountMinor <= 0) return
+    if (splitMode === "equal") {
+      if (!expenseId || isForeignCurrency) equalize()
+    } else if (splitMode === "percent") {
+      const alloc = allocatePercent(amountMinor, percentInputs)
+      if (alloc) {
+        syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
+      }
+    } else if (splitMode === "shares") {
+      const alloc = allocateShares(amountMinor, shareInputs)
+      if (alloc) {
+        syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
+      }
+    }
   }, [amountMinor, selectedIds.length, splitMode])
 
   // sync single payer amount with total amount
@@ -400,10 +619,9 @@ export function ExpenseFormPage() {
   // auto-save draft on input change
   const currentDesc = watch("description")
   const currentNotes = watch("notes")
-  const currentDate = watch("expenseDate")
   useEffect(() => {
     if (!initializedRef.current) return
-    if (!currentDesc && !currentNotes && amountStr === "") return
+    if (!currentDesc && !currentNotes && amountStr === "" && !isForeignCurrency) return
     try {
       localStorage.setItem(
         draftKey,
@@ -412,11 +630,15 @@ export function ExpenseFormPage() {
           notes: currentNotes,
           category: currentCategory,
           expenseDate: currentDate,
-          amountStr, selectedIds, payerInputs, splits: watchedSplits, splitMode, percentInputs, shareInputs, receiptPath: watch("receiptPath"), expectedUpdatedAt: watch("expectedUpdatedAt"), newExpenseId: newExpenseIdRef.current,
+          amountStr,
+          originalCurrency: upperOrigCurrency,
+          fxRateStr,
+          fxRateSource,
+          selectedIds, payerInputs, splits: watchedSplits, splitMode, percentInputs, shareInputs, receiptPath: watch("receiptPath"), expectedUpdatedAt: watch("expectedUpdatedAt"), newExpenseId: newExpenseIdRef.current,
         })
       )
     } catch {}
-  }, [currentDesc, currentNotes, currentCategory, currentDate, amountStr, expenseId, draftKey, baseCurrency, selectedIds, payerInputs, watchedSplits, splitMode, percentInputs, shareInputs, watch("receiptPath")])
+  }, [currentDesc, currentNotes, currentCategory, currentDate, amountStr, upperOrigCurrency, fxRateStr, fxRateSource, isForeignCurrency, expenseId, draftKey, baseCurrency, selectedIds, payerInputs, watchedSplits, splitMode, percentInputs, shareInputs, watch("receiptPath")])
 
   async function onSubmit(v: Form) {
     try {
@@ -424,7 +646,9 @@ export function ExpenseFormPage() {
       if (invalidMembers) throw new Error("A saved participant or payer is no longer a trip member. Update the allocation before saving.")
       if (!getSupabase()) throw new Error("Demo mode is read-only.")
       if (isUploadingReceipt) throw new Error("Wait for the receipt upload to finish.")
-      if (parseCurrencyInput(amountStr, baseCurrency) === null) throw new Error("Enter a valid amount.")
+      if (parseCurrencyInput(amountStr, upperOrigCurrency) === null || originalAmountMinor <= 0) throw new Error("Enter a valid amount.")
+      if (isForeignCurrency && (parsedFxRate === null || parsedFxRate <= 0)) throw new Error("Enter a valid positive exchange rate.")
+      if (amountMinor <= 0) throw new Error("Converted amount must be greater than zero.")
       if (splitMode === "percent" && Math.abs(percentInputs.reduce((a, b) => a + b, 0) - 100) > 0.001) throw new Error("Percent total must equal 100%")
       if (splitMode === "shares" && shareInputs.reduce((a, b) => a + b, 0) <= 0) throw new Error("Shares must have at least one positive")
       const submitted = snapshotExpense({
@@ -433,7 +657,11 @@ export function ExpenseFormPage() {
         expenseId,
         newExpenseId: expenseId ? undefined : newExpenseIdRef.current,
         amountMinor,
-        currency: v.currency.toUpperCase(),
+        currency: baseCurrency,
+        originalCurrency: upperOrigCurrency,
+        originalAmountMinor: isForeignCurrency ? originalAmountMinor : amountMinor,
+        fxRate: isForeignCurrency ? parsedFxRate! : 1,
+        fxRateSource: isForeignCurrency ? fxRateSource : "auto",
         payers: payerInputs.map((p) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })),
         splits: (watch("splits") as any) ?? [],
         requestId: requestIdRef.current,
@@ -449,6 +677,9 @@ export function ExpenseFormPage() {
         throw failure
       }
       try { localStorage.removeItem(pendingKey) } catch {}
+
+      if (tripId) saveLastExpenseCurrency(tripId, upperOrigCurrency)
+      if (isForeignCurrency && parsedFxRate) saveLastUsedFxRate(upperOrigCurrency, baseCurrency, parsedFxRate)
 
       try {
         localStorage.removeItem(draftKey)
@@ -475,7 +706,12 @@ export function ExpenseFormPage() {
     <h1 className="text-xl font-bold">Confirm your expense was saved</h1>
     {storageUnavailable && <p>Browser storage is unavailable. Keep this page open to retry; recovery will not survive a refresh.</p>}
     <p>The save response was interrupted. The expense may already be saved. Retry the same request before changing it to avoid recording a different amount.</p>
-    <p className="font-semibold">{pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}</p>
+    <p className="font-semibold">
+      {pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}
+      {pendingSave.originalCurrency && pendingSave.originalCurrency !== pendingSave.currency && pendingSave.originalAmountMinor
+        ? ` (${formatMinor(pendingSave.originalAmountMinor, pendingSave.originalCurrency)})`
+        : ""}
+    </p>
     {err && <p>{err}</p>}
     <button type="button" disabled={save.isPending} onClick={async () => {
       setErr(null)
@@ -545,58 +781,128 @@ export function ExpenseFormPage() {
           {errors.description && <span className="mt-1 block text-xs text-owe font-semibold" role="alert">{errors.description.message}</span>}
         </label>
 
-        <div className="grid grid-cols-2 gap-3">
-          <label htmlFor="exp-amount" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Amount ({baseCurrency})
-            <input
-              id="exp-amount"
-              value={amountStr}
-              onChange={(e) => {
-                const newStr = e.target.value
-                setAmountStr(newStr)
-                const minor = parseCurrencyInput(newStr, baseCurrency)
-                if (minor !== null) {
-                  setValue("amountMinor", minor as any, { shouldValidate: true, shouldDirty: true })
-                  if (payerInputs.length === 1) {
-                    const nextPayers = [{ userId: payerInputs[0].userId, amountMinor: minor }]
-                    setPayerInputs(nextPayers)
-                    setValue("payers", nextPayers.map((x) => ({ userId: x.userId, amountPaidMinor: x.amountMinor })) as any, { shouldValidate: true, shouldDirty: true })
-                    clearErrors("payers")
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="exp-amount" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
+              Amount ({upperOrigCurrency})
+            </label>
+            <div className="mt-1 flex items-center gap-1.5">
+              <CurrencySelector
+                id="exp-currency"
+                value={upperOrigCurrency}
+                baseCurrency={baseCurrency}
+                onChange={handleCurrencyChange}
+                disabled={isArchived}
+                aria-label="Expense currency"
+              />
+              <input
+                id="exp-amount"
+                value={amountStr}
+                onChange={(e) => {
+                  const newStr = e.target.value
+                  setAmountStr(newStr)
+                  const origMinor = parseCurrencyInput(newStr, upperOrigCurrency)
+                  if (origMinor !== null) {
+                    const nextBaseMinor = isForeignCurrency
+                      ? (parsedFxRate !== null && origMinor > 0 ? convertMinorAmount(origMinor, upperOrigCurrency, baseCurrency, parsedFxRate) : 0)
+                      : origMinor
+                    setValue("amountMinor", nextBaseMinor as any, { shouldValidate: true, shouldDirty: true })
+                    recalculateAllocations(nextBaseMinor)
                   }
-                  if (splitMode === "equal") {
-                    const alloc = allocateEqual(minor, selectedIds.length)
-                    syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] ?? 0 })))
-                  } else if (splitMode === "percent") {
-                    const alloc = allocatePercent(minor, percentInputs)
-                    if (alloc) {
-                      syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
-                    } else {
-                      const raw = percentInputs.map((p) => Math.round((minor * (p || 0)) / 100))
-                      syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: raw[i] })))
-                    }
-                  } else if (splitMode === "shares") {
-                    const alloc = allocateShares(minor, shareInputs)
-                    if (alloc) {
-                      syncSplitsToForm(selectedIds.map((id, i) => ({ userId: id, amountOwedMinor: alloc[i] })))
-                    } else {
-                      syncSplitsToForm(selectedIds.map((id) => ({ userId: id, amountOwedMinor: 0 })))
-                    }
-                  }
-                }
-              }}
-              placeholder={dec === 0 ? "1200" : "1250.50"}
-              className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-base font-semibold font-mono tabular-nums tnum focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint"
-              aria-describedby="exp-amount-hint"
-              inputMode="decimal"
-            />
-            <span id="exp-amount-hint" className="mt-1 block text-[11px] font-mono tnum text-ink-faint">Preview: {formatMinor(amountMinor, baseCurrency)}</span>
+                }}
+                placeholder={origDec === 0 ? "1200" : origDec === 3 ? "12.500" : "1250.50"}
+                className="w-full min-w-0 min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-base font-semibold font-mono tabular-nums tnum focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint"
+                aria-describedby="exp-amount-hint"
+                inputMode="decimal"
+              />
+            </div>
+            <span id="exp-amount-hint" className="mt-1 block text-[11px] font-mono tnum text-ink-faint">
+              {isForeignCurrency
+                ? `Preview: ${formatMinor(originalAmountMinor, upperOrigCurrency)} → ${formatMinor(amountMinor, baseCurrency)}`
+                : `Preview: ${formatMinor(amountMinor, baseCurrency)}`}
+            </span>
             {errors.amountMinor && <span className="text-xs text-owe font-semibold" role="alert">{errors.amountMinor.message}</span>}
-          </label>
+          </div>
           <input type="hidden" {...register("amountMinor", { valueAsNumber: true })} />
+          <input type="hidden" {...register("currency")} />
           <label htmlFor="exp-date" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Expense Date
             <input id="exp-date" type="date" {...register("expenseDate")} className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all text-ink" />
           </label>
-          <input id="exp-currency" {...register("currency")} readOnly className="sr-only" aria-hidden="true" tabIndex={-1} />
         </div>
+
+        {isForeignCurrency && (
+          <div className="rounded-xl border border-hair bg-canvas/40 p-3.5 space-y-2.5" aria-label="Exchange rate conversion">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <label htmlFor="exp-fx-rate" className="text-xs font-bold uppercase tracking-wider text-ink-soft">
+                  Exchange Rate
+                </label>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                  fxRateSource === "manual"
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    : "bg-brand-soft text-brand"
+                }`}>
+                  {fxLoading ? "Loading…" : fxRateSource === "manual" ? "Manual" : "Auto"}
+                </span>
+              </div>
+              {fxRateSource === "manual" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (autoFxRate !== null) {
+                      const nextStr = formatFxRate(autoFxRate)
+                      setFxRateStr(nextStr)
+                      setFxRateSource("auto")
+                      setFxError(null)
+                      const nextBaseMinor = originalAmountMinor > 0
+                        ? convertMinorAmount(originalAmountMinor, upperOrigCurrency, baseCurrency, autoFxRate)
+                        : 0
+                      setValue("amountMinor", nextBaseMinor as any, { shouldValidate: true, shouldDirty: true })
+                      recalculateAllocations(nextBaseMinor)
+                    } else {
+                      setFxRateSource("auto")
+                      void runFxLookup(upperOrigCurrency, baseCurrency, currentDate)
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-brand hover:underline cursor-pointer"
+                >
+                  <RefreshCw size={11} /> Use auto rate
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-semibold text-ink-soft">1 {upperOrigCurrency} =</span>
+              <input
+                id="exp-fx-rate"
+                type="text"
+                inputMode="decimal"
+                value={fxRateStr}
+                disabled={isArchived}
+                onChange={(e) => handleFxRateChange(e.target.value)}
+                placeholder="e.g. 90.50"
+                aria-label={`Exchange rate from ${upperOrigCurrency} to ${baseCurrency}`}
+                className="w-32 min-h-10 rounded-lg border border-hair bg-surface px-3 text-sm font-semibold font-mono tabular-nums tnum text-ink outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-ink-faint"
+              />
+              <span className="font-mono text-xs font-semibold text-ink-soft">{baseCurrency}</span>
+              <span className="ml-auto font-mono text-sm font-bold text-ink tnum" data-testid="fx-converted-total">
+                = {formatMinor(amountMinor, baseCurrency)}
+              </span>
+            </div>
+
+            {fxRateDate && fxRateSource === "auto" && !fxLoading && !fxError && (
+              <p className="text-[11px] text-ink-faint">
+                Cached reference rate for {fxRateDate}. Edit rate above to override with your card statement rate.
+              </p>
+            )}
+
+            {fxError && (
+              <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200">
+                {fxError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Section 2: Visual Category Selector */}

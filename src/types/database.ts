@@ -54,15 +54,15 @@ export interface Database {
       }
       expenses: {
         Row: {
-          id: string; trip_id: string; description: string; amount_minor: number; currency: string; category: ExpenseCategory
+          id: string; trip_id: string; description: string; amount_minor: number; currency: string; original_currency: string; original_amount_minor: number; fx_rate: number; fx_rate_source: "auto" | "manual"; category: ExpenseCategory
           expense_date: string; notes: string | null; receipt_path: string | null; created_by: string; created_at: string; updated_by: string; updated_at: string; deleted_by: string | null; deleted_at: string | null
         }
         Insert: {
-          trip_id: string; description: string; amount_minor: number; currency: string; category: ExpenseCategory
+          trip_id: string; description: string; amount_minor: number; currency: string; original_currency?: string; original_amount_minor?: number; fx_rate?: number; fx_rate_source?: "auto" | "manual"; category: ExpenseCategory
           expense_date: string; notes?: string | null; receipt_path?: string | null; created_by: string; updated_by: string
         }
         Update: {
-          description?: string; amount_minor?: number; category?: ExpenseCategory
+          description?: string; amount_minor?: number; original_currency?: string; original_amount_minor?: number; fx_rate?: number; fx_rate_source?: "auto" | "manual"; category?: ExpenseCategory
           expense_date?: string; notes?: string | null; receipt_path?: string | null; updated_by?: string
         }
       }
@@ -117,6 +117,11 @@ export interface Database {
         Row: { code: string; decimals: number; symbol: string }
         Insert: { code: string; decimals: number; symbol: string }
         Update: { decimals?: number; symbol?: string }
+      }
+      fx_rates: {
+        Row: { base_currency: string; quote_currency: string; rate_date: string; rate: number; source: string; fetched_at: string }
+        Insert: { base_currency: string; quote_currency: string; rate_date: string; rate: number; source?: string; fetched_at?: string }
+        Update: { rate?: number; source?: string; fetched_at?: string }
       }
     }
     Views: { [_ in never]: never }
@@ -198,6 +203,18 @@ export interface Database {
           p_request_id?: string
         }
         Returns: { userId: string; name: string; email: string }
+      }
+      get_fx_rate: {
+        Args: {
+          p_from_currency: string
+          p_to_currency: string
+          p_rate_date?: string
+        }
+        Returns: { rate: number; rate_date: string; source: string; is_exact_date: boolean }[]
+      }
+      upsert_fx_rates: {
+        Args: { p_rates: Json }
+        Returns: number
       }
 
     }
