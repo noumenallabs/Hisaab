@@ -6,11 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState, useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { isSupabaseConfigured } from "@/lib/env"
+import { isSupabaseConfigured, getSupportConfig } from "@/lib/env"
 import { toUserMessage } from "@/lib/errors"
 
 import { Link } from "react-router"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, LifeBuoy, ExternalLink, Mail } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
 const profileSchema = z.object({
@@ -23,6 +23,7 @@ export function ProfilePage() {
   const { user } = useAuth()
   const { theme, setTheme } = useTheme()
   const qc = useQueryClient()
+  const support = getSupportConfig()
   const [msg, setMsg] = useState<{ text: string; kind: "success" | "error" | "info" } | null>(null)
   const {
     register,
@@ -189,6 +190,47 @@ export function ProfilePage() {
           </button>
         </form>
       </div>
+
+      <section
+        aria-labelledby="help-support-heading"
+        className="rounded-2xl border border-hair bg-surface p-6 sm:p-8 shadow-xs"
+      >
+        <h2
+          id="help-support-heading"
+          className="flex items-center gap-2 text-base font-bold tracking-tight text-ink"
+        >
+          <LifeBuoy size={18} className="text-brand" /> Help &amp; Support
+        </h2>
+        <p className="mt-1 text-xs text-ink-soft">
+          Need help with a trip, split, or your account? Reach out using the support options below.
+        </p>
+        {support.url || support.email ? (
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {support.url && (
+              <a
+                href={support.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas transition-colors"
+              >
+                <ExternalLink size={14} className="text-brand" /> Contact support
+              </a>
+            )}
+            {support.email && (
+              <a
+                href={`mailto:${support.email}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-xs font-bold text-ink shadow-2xs hover:bg-canvas transition-colors"
+              >
+                <Mail size={14} className="text-brand" /> {support.email}
+              </a>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-ink-faint">
+            Support contact links are not configured for this environment yet.
+          </p>
+        )}
+      </section>
     </div>
   )
 }
