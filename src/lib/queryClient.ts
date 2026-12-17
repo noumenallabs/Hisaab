@@ -33,10 +33,7 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
       gcTime: 24 * 60 * 60 * 1000,
       networkMode: "offlineFirst",
-      retry: (failureCount) => {
-        if (typeof navigator !== "undefined" && !navigator.onLine) return false
-        return failureCount < 2
-      },
+      retry: 2,
       refetchOnWindowFocus: false,
     },
     mutations: {

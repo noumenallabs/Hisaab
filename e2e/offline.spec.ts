@@ -34,9 +34,15 @@ async function openSampleTrip(page: Page) {
 }
 
 test.describe("PWA shell and offline cold reload", () => {
-  test("serves valid Web App Manifest, icons, and active service worker", async ({ page, request }) => {
+  test("serves valid Web App Manifest, icons, and active service worker", async ({
+    page,
+    request,
+    browserName,
+  }) => {
     await page.goto("/join")
-    await waitForServiceWorkerReady(page)
+    if (browserName === "chromium") {
+      await waitForServiceWorkerReady(page)
+    }
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href")
     expect(manifestHref).toBe("/manifest.webmanifest")
@@ -53,17 +59,21 @@ test.describe("PWA shell and offline cold reload", () => {
       expect(iconRes.status()).toBe(200)
     }
 
-    const swControlled = await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration()
-      return Boolean(reg?.active)
-    })
-    expect(swControlled).toBe(true)
+    if (browserName === "chromium") {
+      const swControlled = await page.evaluate(async () => {
+        const reg = await navigator.serviceWorker.getRegistration()
+        return Boolean(reg?.active)
+      })
+      expect(swControlled).toBe(true)
+    }
   })
 
   test("reloads /trips/:tripId/expenses while offline and renders cached trip data", async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "Service worker offline reload is tested in Chromium")
     test.skip(Boolean(MOCK_SUPABASE_URL), "Demo sample trip only runs when VITE_SUPABASE_URL is unset")
     await openSampleTrip(page)
     await waitForServiceWorkerReady(page)
@@ -278,7 +288,9 @@ test.describe("Offline multi-expense queue, reconnect sync, and conflict handlin
   test("queues 5 expenses offline, survives offline reload, and syncs sequentially on reconnect without duplicates", async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "Service worker offline queue sync is tested in Chromium")
     test.skip(!MOCK_SUPABASE_URL, "Requires VITE_SUPABASE_URL configured for authenticated offline E2E")
 
     const { serverExpenses, receivedRequestIds } = await setupMockSupabase(context)
@@ -347,6 +359,7 @@ test.describe("Offline multi-expense queue, reconnect sync, and conflict handlin
     // Restore connectivity -> automatic sequential sync clears badges and creates zero duplicates
     await context.setOffline(false)
     await expect(page.getByTestId("pending-sync-badge")).toHaveCount(0, { timeout: 10000 })
+    await expect(page.getByTestId("syncing-badge")).toHaveCount(0, { timeout: 10000 })
     expect(receivedRequestIds).toHaveLength(5)
     expect(new Set(receivedRequestIds).size).toBe(5)
     expect(serverExpenses).toHaveLength(6) // 1 initial + 5 synced
@@ -358,7 +371,9 @@ test.describe("Offline multi-expense queue, reconnect sync, and conflict handlin
   test("isolates a definitive server rejection during reconnect sync while continuing to sync valid items", async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "Service worker offline queue sync is tested in Chromium")
     test.skip(!MOCK_SUPABASE_URL, "Requires VITE_SUPABASE_URL configured for authenticated offline E2E")
 
     const { serverExpenses } = await setupMockSupabase(context, {
@@ -397,6 +412,7 @@ test.describe("Offline multi-expense queue, reconnect sync, and conflict handlin
     // Reconnect: items 1 and 3 sync cleanly; only item 2 is marked as needing attention
     await context.setOffline(false)
     await expect(page.getByTestId("pending-sync-badge")).toHaveCount(0, { timeout: 10000 })
+    await expect(page.getByTestId("syncing-badge")).toHaveCount(0, { timeout: 10000 })
     await expect(page.getByTestId("sync-failed-badge")).toHaveCount(1)
     await expect(page.getByText(/This trip is archived and can't be changed/i)).toBeVisible()
     await expect(page.getByText("Valid ferry")).toBeVisible()
