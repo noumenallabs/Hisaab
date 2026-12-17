@@ -6,7 +6,8 @@ begin
  ('public.get_trip_details(uuid)'),('public.get_trip_members_list(uuid)'),
  ('public.get_trip_expenses_list(uuid,boolean)'),('public.get_trip_balances(uuid)'),
  ('public.list_trip_invites(uuid)'),('public.create_trip_invite(uuid,integer,integer)'),
- ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.record_settlement(jsonb)')) x(sig)
+ ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.record_settlement(jsonb)'),
+ ('public.void_settlement(uuid,uuid)'),('public.restore_expense(uuid,uuid)')) x(sig)
  loop
   if has_function_privilege('anon', r.sig, 'execute') then raise exception 'anon can execute %',r.sig; end if;
   if not has_function_privilege('authenticated', r.sig, 'execute') then raise exception 'authenticated lacks %',r.sig; end if;
@@ -65,6 +66,108 @@ begin
  select use_count into v_uses from public.trip_invites where trip_id=v_trip;
  perform public.join_trip_by_code(v_code);
  if (select use_count from public.trip_invites where trip_id=v_trip) <> v_uses then raise exception 'repeated claim consumed invite'; end if;
+end $$;
+-- void_settlement authorization, idempotency, balance restoration, audit log, and non-active trip protection.
+do $$
+declare
+  v_a uuid := '00000000-0000-0000-0000-000000000a01';
+  v_b uuid := '00000000-0000-0000-0000-000000000b02';
+  v_c uuid := '00000000-0000-0000-0000-000000000c03';
+  v_trip uuid;
+  v_exp jsonb;
+  v_settle jsonb;
+  v_sid uuid;
+  v_req uuid;
+  v_bal bigint;
+begin
+  perform set_config('request.jwt.claim.sub', v_a::text, true);
+  v_trip := public.create_trip('Void test', 'Goa', '2026-04-01', '2026-04-05', 'INR', array['member_b@test.local', 'nonmember_c@test.local']);
+  v_exp := public.save_expense(jsonb_build_object(
+    'tripId', v_trip, 'description', 'Dinner', 'amountMinor', 10000, 'currency', 'INR', 'category', 'food', 'expenseDate', '2026-04-02',
+    'payers', jsonb_build_array(jsonb_build_object('userId', v_a, 'amountPaidMinor', 10000)),
+    'splits', jsonb_build_array(jsonb_build_object('userId', v_a, 'amountOwedMinor', 5000), jsonb_build_object('userId', v_b, 'amountOwedMinor', 5000)),
+    'requestId', gen_random_uuid()
+  ));
+  -- Debtor B records a 5000 settlement to A
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  v_settle := public.record_settlement(jsonb_build_object(
+    'tripId', v_trip, 'fromUserId', v_b, 'toUserId', v_a, 'amountMinor', 5000, 'paymentMethod', 'UPI', 'requestId', gen_random_uuid()
+  ));
+  v_sid := (v_settle->>'id')::uuid;
+  -- Unrelated member C cannot void the settlement
+  perform set_config('request.jwt.claim.sub', v_c::text, true);
+  begin
+    perform public.void_settlement(v_sid, gen_random_uuid());
+    raise exception 'unrelated member voided settlement';
+  exception when raise_exception then
+    if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+  end;
+  -- Debtor B voids the settlement (idempotent on duplicate request_id)
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  v_req := gen_random_uuid();
+  perform public.void_settlement(v_sid, v_req);
+  perform public.void_settlement(v_sid, v_req);
+  if not exists(select 1 from public.settlements where id = v_sid and deleted_at is not null and deleted_by = v_b) then
+    raise exception 'settlement not soft-deleted by debtor';
+  end if;
+  if not exists(select 1 from public.audit_logs where trip_id = v_trip and entity_type = 'settlement' and entity_id = v_sid and action = 'soft_delete' and actor_user_id = v_b) then
+    raise exception 'void_settlement audit log missing';
+  end if;
+  select net_minor into v_bal from public.get_trip_balances(v_trip) where user_id = v_b;
+  if v_bal <> -5000 then raise exception 'balance not restored after void: %', v_bal; end if;
+  -- Settled/archived trip rejects void_settlement with TRIP_NOT_ACTIVE
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  v_settle := public.record_settlement(jsonb_build_object(
+    'tripId', v_trip, 'fromUserId', v_b, 'toUserId', v_a, 'amountMinor', 5000, 'paymentMethod', 'UPI', 'requestId', gen_random_uuid()
+  ));
+  v_sid := (v_settle->>'id')::uuid;
+  perform set_config('request.jwt.claim.sub', v_a::text, true);
+  perform public.mark_trip_settled(v_trip, gen_random_uuid());
+  begin
+    perform public.void_settlement(v_sid, gen_random_uuid());
+    raise exception 'void_settlement succeeded on settled trip';
+  exception when raise_exception then
+    if sqlerrm <> 'TRIP_NOT_ACTIVE' then raise; end if;
+  end;
+end $$;
+-- Non-owner expense creator can soft-delete, view via get_trip_expenses_list, and restore their own expense.
+do $$
+declare
+  v_a uuid := '00000000-0000-0000-0000-000000000a01';
+  v_b uuid := '00000000-0000-0000-0000-000000000b02';
+  v_c uuid := '00000000-0000-0000-0000-000000000c03';
+  v_trip uuid;
+  v_exp_id uuid;
+  v_list jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', v_a::text, true);
+  v_trip := public.create_trip('Restore test', 'Goa', '2026-04-01', '2026-04-05', 'INR', array['member_b@test.local', 'nonmember_c@test.local']);
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  v_exp_id := (public.save_expense(jsonb_build_object(
+    'tripId', v_trip, 'description', 'Cab', 'amountMinor', 2000, 'currency', 'INR', 'category', 'transport', 'expenseDate', '2026-04-02',
+    'payers', jsonb_build_array(jsonb_build_object('userId', v_b, 'amountPaidMinor', 2000)),
+    'splits', jsonb_build_array(jsonb_build_object('userId', v_a, 'amountOwedMinor', 1000), jsonb_build_object('userId', v_b, 'amountOwedMinor', 1000)),
+    'requestId', gen_random_uuid()
+  ))->>'id')::uuid;
+  perform public.soft_delete_expense(v_exp_id, gen_random_uuid());
+  -- Unrelated member C cannot see B's deleted expense or restore it
+  perform set_config('request.jwt.claim.sub', v_c::text, true);
+  v_list := public.get_trip_expenses_list(v_trip, true);
+  if jsonb_array_length(v_list) <> 0 then raise exception 'unrelated member saw deleted expense'; end if;
+  begin
+    perform public.restore_expense(v_exp_id, gen_random_uuid());
+    raise exception 'unrelated member restored expense';
+  exception when raise_exception then
+    if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+  end;
+  -- Creator B can see their deleted expense and restore it
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  v_list := public.get_trip_expenses_list(v_trip, true);
+  if jsonb_array_length(v_list) <> 1 then raise exception 'creator could not see own deleted expense'; end if;
+  perform public.restore_expense(v_exp_id, gen_random_uuid());
+  if exists(select 1 from public.expenses where id = v_exp_id and deleted_at is not null) then
+    raise exception 'expense not restored by creator';
+  end if;
 end $$;
 -- An auth-backed member with the same address is never rewritten.
 do $$

@@ -29,7 +29,8 @@ export function ExpensesPage() {
   const isOwner = !!(user?.id && (members as any[])?.some((m) => (m.user_id === user.id || m.id === user.id) && m.role === "owner"))
   const [showDeleted, setShowDeleted] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-  const effectiveIncludeDeleted = isOwner && showDeleted
+  const canShowDeleted = !!user?.id
+  const effectiveIncludeDeleted = canShowDeleted && showDeleted
   const q = useExpenses(tripId!, { includeDeleted: effectiveIncludeDeleted })
   const supabase = getSupabase()
   const [query, setQuery] = useState(params.get("q") ?? "")
@@ -48,7 +49,10 @@ export function ExpensesPage() {
   const filtered = useMemo(
     () =>
       list.filter((e: any) => {
-        if (!showDeleted && e.deleted_at) return false
+        if (e.deleted_at) {
+          if (!showDeleted) return false
+          if (!isOwner && e.created_by !== user?.id) return false
+        }
         const q = query.toLowerCase()
         const desc = String(e.description ?? "").toLowerCase()
         const notes = String(e.notes ?? "").toLowerCase()
@@ -61,7 +65,7 @@ export function ExpensesPage() {
         const matchesPayer = payer === "all" || payers.some((p: any) => (p.user_id ?? p.userId) === payer)
         return matchesQuery && matchesCategory && matchesFrom && matchesTo && matchesPayer
       }),
-    [list, query, category, payer, dateFrom, dateTo, showDeleted],
+    [list, query, category, payer, dateFrom, dateTo, showDeleted, isOwner, user?.id],
   )
   const sorted = useMemo(() => {
     const arr = [...filtered]
@@ -261,7 +265,7 @@ export function ExpensesPage() {
             </button>
           )}
 
-          {isOwner && (
+          {canShowDeleted && (
             <label className="flex items-center gap-1.5 font-semibold text-ink-soft cursor-pointer ml-auto">
               <input
                 type="checkbox"

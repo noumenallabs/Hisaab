@@ -1,5 +1,7 @@
 import { useParams } from "react-router"
 import { useBalances, useSettlements } from "./hooks"
+import { voidSettlement } from "./api"
+import { useOnline } from "@/lib/network"
 import { simplifyDebts } from "./balanceMath"
 import { getSupabase } from "@/lib/supabase"
 import { useTripMembers } from "@/features/trips/useMembers"
@@ -38,10 +40,25 @@ export function BalancesPage() {
   const { user } = useAuth()
   const { data: trip } = useTrip(tripId!)
   const supabase = getSupabase()
+  const online = useOnline()
 
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
+  const isTripActive = (trip as any)?.status === "active"
+  const isOwner =
+    !!user?.id &&
+    ((membersData as any[]) ?? []).some(
+      (m: any) => (m.user_id === user.id || m.id === user.id) && m.role === "owner"
+    )
   const baseCurrency = (trip as any)?.base_currency ?? "INR"
+
+  function invalidateSettlementQueries(targetTripId: string) {
+    queryClient.invalidateQueries({ queryKey: ["balances", targetTripId] })
+    queryClient.invalidateQueries({ queryKey: ["expenses", targetTripId] })
+    queryClient.invalidateQueries({ queryKey: ["settlements", targetTripId] })
+    queryClient.invalidateQueries({ queryKey: ["activity", targetTripId] })
+    queryClient.invalidateQueries({ queryKey: tripKeys.detail(targetTripId) })
+  }
 
   const [settle, setSettle] = useState<{
     fromId: string
@@ -674,6 +691,19 @@ export function BalancesPage() {
         settlements={settlementsData ?? []}
         memberMap={memberMap}
         baseCurrency={baseCurrency}
+        currentUserId={user?.id}
+        isOwner={isOwner}
+        isTripActive={isTripActive}
+        canMutate={!!supabase && online}
+        onVoid={
+          supabase
+            ? async (settlement) => {
+                await voidSettlement(settlement.id, crypto.randomUUID())
+                invalidateSettlementQueries(tripId!)
+                toast("Payment voided", "success")
+              }
+            : undefined
+        }
       />}
 
       {/* Settlement Dialog */}
@@ -690,13 +720,27 @@ export function BalancesPage() {
           toName={memberMap.get(settle.toId)}
           outstandingMinor={settle.amount}
           currency={baseCurrency}
-          onSuccess={() => {
-            toast("🎉 Settlement recorded successfully!", "success")
-            queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["expenses", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["settlements", tripId] })
-            queryClient.invalidateQueries({ queryKey: ["activity", tripId] })
-            queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId!) })
+          onSuccess={(settlementId) => {
+            const currentTripId = tripId!
+            invalidateSettlementQueries(currentTripId)
+            if (settlementId) {
+              toast("Payment recorded", "success", {
+                action: {
+                  label: "Undo",
+                  onClick: async () => {
+                    await voidSettlement(settlementId, crypto.randomUUID())
+                    queryClient.invalidateQueries({ queryKey: ["balances", currentTripId] })
+                    queryClient.invalidateQueries({ queryKey: ["expenses", currentTripId] })
+                    queryClient.invalidateQueries({ queryKey: ["settlements", currentTripId] })
+                    queryClient.invalidateQueries({ queryKey: ["activity", currentTripId] })
+                    queryClient.invalidateQueries({ queryKey: tripKeys.detail(currentTripId) })
+                    toast("Payment voided", "success")
+                  },
+                },
+              })
+            } else {
+              toast("Payment recorded", "success")
+            }
           }}
         />
       )}
