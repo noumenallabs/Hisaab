@@ -377,10 +377,10 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       fireEvent.keyDown(window, { key: "Escape" })
       expect(onClose).not.toHaveBeenCalled()
 
-      // Backdrop click should NOT trigger onClose
-      const backdrop = document.querySelector(".bg-black\\/70") as HTMLElement
-      expect(backdrop).not.toBeNull()
-      fireEvent.click(backdrop)
+      // Backdrop click on native <dialog> should NOT trigger onClose
+      const dialog = document.getElementById("confirm-dialog") as HTMLElement
+      expect(dialog).not.toBeNull()
+      fireEvent.click(dialog)
       expect(onClose).not.toHaveBeenCalled()
     })
 

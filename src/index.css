@@ -234,6 +234,129 @@ body {
   animation: badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* ==========================================================================
+   Native <dialog>, @starting-style, and View Transitions
+   ========================================================================== */
+
+@layer components {
+  dialog.hissaab-dialog {
+    padding: 0;
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+    opacity: 0;
+    transition:
+      opacity 220ms var(--ease-spring),
+      transform 260ms var(--ease-spring),
+      overlay 260ms var(--ease-spring) allow-discrete,
+      display 260ms var(--ease-spring) allow-discrete;
+  }
+
+  dialog.hissaab-dialog--sheet {
+    transform: translateY(100%);
+  }
+
+  @media (min-width: 640px) {
+    dialog.hissaab-dialog--sheet {
+      margin: auto;
+      transform: scale(0.95) translateY(8px);
+    }
+  }
+
+  dialog.hissaab-dialog--lightbox {
+    margin: auto;
+    transform: scale(0.96);
+  }
+
+  dialog.hissaab-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+
+  @media (min-width: 640px) {
+    dialog.hissaab-dialog--sheet[open] {
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+      }
+    }
+  }
+
+  dialog.hissaab-dialog--lightbox[open] {
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  dialog.hissaab-dialog::backdrop {
+    opacity: 0;
+    background-color: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    transition:
+      opacity 220ms var(--ease-spring-snappy),
+      background-color 220ms var(--ease-spring-snappy),
+      backdrop-filter 220ms var(--ease-spring-snappy),
+      overlay 260ms var(--ease-spring-snappy) allow-discrete,
+      display 260ms var(--ease-spring-snappy) allow-discrete;
+  }
+
+  dialog.hissaab-dialog--sheet[open]::backdrop {
+    opacity: 1;
+    background-color: rgb(0 0 0 / 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    @starting-style {
+      opacity: 0;
+      background-color: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+  }
+
+  dialog.hissaab-dialog--lightbox[open]::backdrop {
+    opacity: 1;
+    background-color: rgb(0 0 0 / 0.8);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+
+    @starting-style {
+      opacity: 0;
+      background-color: rgb(0 0 0 / 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+  }
+
+  /* Smooth entry for conditionally revealed form sections */
+  .reveal-fade {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 200ms var(--ease-spring),
+      transform 220ms var(--ease-spring),
+      display 200ms allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+/* Lightweight View Transitions for route tab switches */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-spring);
+}
+
 /* Visible scrollbars — macOS/iOS styled thin */
 * {
   scrollbar-width: thin;
@@ -274,6 +397,13 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  dialog::backdrop,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
   .tactile-press:active,
   .tactile-card:active {

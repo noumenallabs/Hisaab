@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
+import { ModalDialog } from "@/components/feedback/ModalDialog"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
 import { ArrowRight } from "lucide-react"
@@ -69,11 +69,6 @@ export function SettlementDialog({
   const [note, setNote] = useState(defaultNote ?? "")
   const [submitting, setSubmitting] = useState(false)
   const amountInputRef = useRef<HTMLInputElement>(null)
-  const prevFocus = useRef<HTMLElement | null>(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-  const submittingRef = useRef(submitting)
-  submittingRef.current = submitting
   const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
 
   useEffect(() => {
@@ -81,45 +76,6 @@ export function SettlementDialog({
       setAmountStr(String(fromMinor(outstandingMinor, dec)))
       setErr(null)
       setNote(defaultNote ?? "")
-      prevFocus.current = document.activeElement as HTMLElement | null
-      setTimeout(() => amountInputRef.current?.focus(), 0)
-    }
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !submittingRef.current) onCloseRef.current()
-      if (e.key === "Tab") {
-        const dialog = document.getElementById("settle-dialog")
-        if (!dialog) return
-        const nodes = Array.from(
-          dialog.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-          )
-        ).filter((el) => !el.hasAttribute("disabled"))
-        if (!nodes.length) return
-        const first = nodes[0],
-          last = nodes[nodes.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    window.addEventListener("keydown", h)
-    document.body.style.overflow = "hidden"
-    const appRoot = document.getElementById("root")
-    if (appRoot) appRoot.setAttribute("aria-hidden", "true")
-
-    return () => {
-      window.removeEventListener("keydown", h)
-      document.body.style.overflow = ""
-      if (appRoot) appRoot.removeAttribute("aria-hidden")
-      prevFocus.current?.focus()
     }
   }, [open])
 
@@ -161,32 +117,17 @@ export function SettlementDialog({
       setErr(toUserMessage(e.message ?? e))
     } finally { setSubmitting(false) }
   }
-  if (!open) return null
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settle-title"
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      preventClose={submitting}
+      ariaLabelledBy="settle-title"
+      initialFocusRef={amountInputRef}
+      id="settle-dialog"
+      size="md"
     >
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
-        onClick={() => {
-          if (!submitting) onClose()
-        }}
-        aria-hidden="true"
-      />
-      <form
-        id="settle-dialog"
-        onSubmit={submit}
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
-      >
-        {/* Mobile Grab Bar */}
-        <div className="sm:hidden -mt-2 mb-4 flex justify-center" aria-hidden="true">
-          <div className="h-1.5 w-12 rounded-full bg-hair" />
-        </div>
-
+      <form onSubmit={submit}>
         <h2 id="settle-title" className="text-lg font-bold text-ink">
           Record payment
         </h2>
@@ -280,8 +221,11 @@ export function SettlementDialog({
         <div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
           <button
             type="button"
-            onClick={onClose}
-            className="min-h-11 rounded-xl border border-hair px-5 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            onClick={() => {
+              if (!submitting) onClose()
+            }}
+            disabled={submitting}
+            className="min-h-11 rounded-xl border border-hair px-5 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Cancel
           </button>
@@ -293,7 +237,6 @@ export function SettlementDialog({
           </button>
         </div>
       </form>
-    </div>,
-    document.body
+    </ModalDialog>
   )
 }
