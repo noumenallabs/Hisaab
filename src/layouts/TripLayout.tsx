@@ -152,6 +152,7 @@ export function TripLayout() {
               key={t.label}
               to={t.to}
               end={"end" in t && t.end}
+              viewTransition
               className={({ isActive }) =>
                 `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
                   isActive ? "text-brand font-semibold" : "text-ink-soft hover:text-ink"
@@ -177,8 +178,8 @@ export function TripLayout() {
             </button>
             {moreOpen && (
               <div id="trip-more-menu" className="absolute bottom-full right-2 mb-2 min-w-44 rounded-xl border border-hair bg-surface p-1 shadow-lg">
-                <Link to={`${base}/activity`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Activity</Link>
-                <Link to={`${base}/settings`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Trip settings</Link>
+                <Link to={`${base}/activity`} viewTransition onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Activity</Link>
+                <Link to={`${base}/settings`} viewTransition onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Trip settings</Link>
               </div>
             )}
           </div>
