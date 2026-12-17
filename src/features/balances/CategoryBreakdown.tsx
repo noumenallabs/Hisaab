@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { formatMinor } from "@/lib/currency"
 import {
   computeCategoryBreakdown,
@@ -26,14 +26,25 @@ export function CategoryBreakdown({
   const [isExpanded, setIsExpanded] = useState(true)
 
   const isGroup = selectedMemberId === "group"
-  const memberBreakdown = computeCategoryBreakdown(expenses, selectedMemberId)
-  const groupSummary = computeGroupCategorySummary(expenses)
+
+  const memberBreakdown = useMemo(
+    () => (isGroup ? [] : computeCategoryBreakdown(expenses, selectedMemberId)),
+    [expenses, selectedMemberId, isGroup]
+  )
+  const groupSummary = useMemo(
+    () => (isGroup ? computeGroupCategorySummary(expenses) : null),
+    [expenses, isGroup]
+  )
 
   // Active items
-  const nonZeroMemberItems = memberBreakdown.filter(
-    (c) => c.paidMinor > 0 || c.shareMinor > 0
+  const nonZeroMemberItems = useMemo(
+    () => memberBreakdown.filter((c) => c.paidMinor > 0 || c.shareMinor > 0),
+    [memberBreakdown]
   )
-  const nonZeroGroupItems = groupSummary.categories.filter((c) => c.totalMinor > 0)
+  const nonZeroGroupItems = useMemo(
+    () => (groupSummary ? groupSummary.categories.filter((c) => c.totalMinor > 0) : []),
+    [groupSummary]
+  )
 
   const selectedMemberName =
     members.find((m) => m.id === selectedMemberId)?.name ?? "Your"
@@ -103,7 +114,7 @@ export function CategoryBreakdown({
         <div className="min-h-0 overflow-hidden">
           <div className="pt-5 space-y-4">
             {/* Multi-color Group Distribution Bar */}
-            {isGroup && groupSummary.totalTripMinor > 0 && (
+            {isGroup && groupSummary && groupSummary.totalTripMinor > 0 && (
               <div className="space-y-1.5">
                 <div className="flex h-3 w-full overflow-hidden rounded-full bg-canvas border border-hair/50">
                   {nonZeroGroupItems.map((c) => (

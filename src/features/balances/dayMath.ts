@@ -12,6 +12,12 @@ export type DayTimelineItem = {
   isSettled: boolean
 }
 
+export type DailySpendTotal = {
+  date: string
+  dayNumber: number
+  totalMinor: number
+}
+
 export type MemberDayBreakdownItem = {
   date: string
   dayNumber: number
@@ -86,6 +92,44 @@ export function computeDayDebts(
 
   const transfers = simplifyDebts(net)
   return { transfers, net }
+}
+
+/**
+ * Computes lightweight chronological daily spend totals without per-day debt simplification or date formatting.
+ */
+export function computeDailySpendTotals(
+  expenses: any[],
+  tripStartDate?: string
+): DailySpendTotal[] {
+  const activeExpenses = (expenses ?? []).filter((e) => !e.deleted_at && !e.deleted)
+  if (activeExpenses.length === 0) return []
+
+  const dateTotals = new Map<string, number>()
+  for (const exp of activeExpenses) {
+    const d = exp.expense_date ?? exp.date ?? exp.created_at?.slice(0, 10) ?? "Unknown Date"
+    dateTotals.set(d, (dateTotals.get(d) ?? 0) + Number(exp.amount_minor ?? exp.amount ?? 0))
+  }
+
+  const sortedDates = Array.from(dateTotals.keys()).sort((a, b) => a.localeCompare(b))
+  const hasValidStart = !!tripStartDate && /^\d{4}-\d{2}-\d{2}$/.test(tripStartDate)
+  const tStart = hasValidStart ? new Date(tripStartDate + "T00:00:00").getTime() : 0
+
+  return sortedDates.map((dateStr, index) => {
+    let dayNumber = index + 1
+    if (hasValidStart && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      const tCur = new Date(dateStr + "T00:00:00").getTime()
+      const diffDays = Math.round((tCur - tStart) / (1000 * 60 * 60 * 24))
+      if (diffDays >= 0) {
+        dayNumber = diffDays + 1
+      }
+    }
+
+    return {
+      date: dateStr,
+      dayNumber,
+      totalMinor: dateTotals.get(dateStr)!,
+    }
+  })
 }
 
 /**

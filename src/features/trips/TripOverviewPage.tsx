@@ -6,8 +6,11 @@ import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
-import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
-import { computeDayTimeline } from "@/features/balances/dayMath"
+import {
+  computeGroupCategorySummary,
+  type GroupCategorySummaryItem,
+} from "@/features/balances/categoryMath"
+import { computeDailySpendTotals } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
 import { Donut, DailyBars } from "@/charts"
 import {
@@ -23,7 +26,7 @@ import {
 } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { useAuth } from "@/lib/auth"
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { SettlementDialog } from "@/features/balances/SettlementDialog"
 import { ShareSummaryModal } from "@/features/balances/ShareSummaryModal"
 import { InviteTravelerModal } from "./InviteTravelerModal"
@@ -46,62 +49,79 @@ export function TripOverviewPage() {
     toId: string
     amount: number
   } | null>(null)
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
-
-  if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
-  if (!trip)
-    return (
-      <div className="p-6 text-center text-sm text-ink-soft" role="alert">
-        Trip not found or you lack access.
-      </div>
-    )
 
   const t = trip as any
-  const isArchived = t.status === "archived"
-  const isSettled = t.status === "settled"
-  const baseCurrency = t.base_currency ?? "INR"
+  const isArchived = t?.status === "archived"
+  const isSettled = t?.status === "settled"
+  const baseCurrency = t?.base_currency ?? "INR"
+  const tripStartDate = t?.start_date as string | undefined
 
-  const memberList = (membersData as any[]) ?? []
+  const memberList = useMemo(() => (membersData as any[]) ?? [], [membersData])
   const memberCount = memberList.length
-  const memberMap = new Map<string, string>(
-    memberList.map((m: any) => [
-      String(m.user_id ?? m.id),
-      String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
-    ])
+  const memberMap = useMemo(
+    () =>
+      new Map<string, string>(
+        memberList.map((m: any) => [
+          String(m.user_id ?? m.id),
+          String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
+        ])
+      ),
+    [memberList]
   )
 
-  const expenseList = (expensesData as any[]) ?? []
-  const activeExpenses = expenseList.filter((e: any) => !e.deleted_at && !e.deleted)
+  const activeExpenses = useMemo(() => {
+    const expenseList = (expensesData as any[]) ?? []
+    return expenseList.filter((e: any) => !e.deleted_at && !e.deleted)
+  }, [expensesData])
   const expenseCount = activeExpenses.length
-  const totalMinor = activeExpenses.reduce(
-    (s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0),
-    0
+  const totalMinor = useMemo(
+    () =>
+      activeExpenses.reduce(
+        (s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0),
+        0
+      ),
+    [activeExpenses]
   )
   const avgMinor = memberCount > 0 ? Math.round(totalMinor / memberCount) : 0
-  const recentExpenses = activeExpenses.slice(0, 5)
+  const recentExpenses = useMemo(() => activeExpenses.slice(0, 5), [activeExpenses])
 
-  const balanceRows: Record<
-    string,
-    { paid: number; owed: number; sent: number; received: number; net: number }
-  > = {}
-  let netBalances: Record<string, number> = {}
+  const { balanceRows, netBalances } = useMemo(() => {
+    const rows: Record<
+      string,
+      { paid: number; owed: number; sent: number; received: number; net: number }
+    > = {}
+    const net: Record<string, number> = {}
 
-  if (balancesData && (balancesData as any[]).length > 0) {
-    const list = balancesData as any[]
-    for (const r of list) {
-      balanceRows[r.user_id] = {
-        paid: r.paid_minor ?? 0,
-        owed: r.owed_minor ?? 0,
-        sent: r.sent_minor ?? 0,
-        received: r.received_minor ?? 0,
-        net: r.net_minor ?? 0,
+    if (balancesData && (balancesData as any[]).length > 0) {
+      const list = balancesData as any[]
+      for (const r of list) {
+        rows[r.user_id] = {
+          paid: r.paid_minor ?? 0,
+          owed: r.owed_minor ?? 0,
+          sent: r.sent_minor ?? 0,
+          received: r.received_minor ?? 0,
+          net: r.net_minor ?? 0,
+        }
+        net[r.user_id] = r.net_minor ?? 0
       }
-      netBalances[r.user_id] = r.net_minor ?? 0
     }
-  }
 
-  const balancesComplete = !!balancesData && !!membersData && !membersError && !balancesError && memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id])
-  const simplifiedTransfers = balancesComplete ? simplifyDebts(netBalances) : []
+    return { balanceRows: rows, netBalances: net }
+  }, [balancesData])
+
+  const balancesComplete = useMemo(
+    () =>
+      !!balancesData &&
+      !!membersData &&
+      !membersError &&
+      !balancesError &&
+      memberList.every((m: any) => !!balanceRows[m.user_id ?? m.id]),
+    [balancesData, membersData, membersError, balancesError, memberList, balanceRows]
+  )
+  const simplifiedTransfers = useMemo(
+    () => (balancesComplete ? simplifyDebts(netBalances) : []),
+    [balancesComplete, netBalances]
+  )
 
   // Personal standing of current user
   const currentUserId = user?.id
@@ -111,54 +131,107 @@ export function TripOverviewPage() {
   const isUserOwing = currentUserNetMinor < 0
 
   // Category and day timelines
-  const groupCategorySummary = computeGroupCategorySummary(activeExpenses)
-  const activeCategories = groupCategorySummary.categories.filter((c) => c.totalMinor > 0)
-  const dayTimeline = computeDayTimeline(activeExpenses, t.start_date)
+  const groupCategorySummary = useMemo(
+    () => computeGroupCategorySummary(activeExpenses),
+    [activeExpenses]
+  )
+  const activeCategories = useMemo(
+    () => groupCategorySummary.categories.filter((c) => c.totalMinor > 0),
+    [groupCategorySummary]
+  )
+  const dailyTotals = useMemo(
+    () => computeDailySpendTotals(activeExpenses, tripStartDate),
+    [activeExpenses, tripStartDate]
+  )
 
   const avgDailySpend =
-    dayTimeline.length > 0 ? Math.round(totalMinor / dayTimeline.length) : 0
-  const peakDay =
-    dayTimeline.length > 0
-      ? dayTimeline.reduce((prev, cur) => (cur.totalMinor > prev.totalMinor ? cur : prev), dayTimeline[0])
-      : null
+    dailyTotals.length > 0 ? Math.round(totalMinor / dailyTotals.length) : 0
+  const peakDay = useMemo(
+    () =>
+      dailyTotals.length > 0
+        ? dailyTotals.reduce(
+            (prev, cur) => (cur.totalMinor > prev.totalMinor ? cur : prev),
+            dailyTotals[0]
+          )
+        : null,
+    [dailyTotals]
+  )
+  const dailyBarData = useMemo(
+    () =>
+      dailyTotals.map((d) => ({
+        label: `D${d.dayNumber}`,
+        value: d.totalMinor,
+        date: d.date,
+        isPeak: peakDay ? d.dayNumber === peakDay.dayNumber && d.totalMinor > 0 : false,
+      })),
+    [dailyTotals, peakDay]
+  )
 
-  const donutSegments = activeCategories.map((c) => ({
-    label: c.label,
-    value: c.totalMinor,
-    color:
-      c.category === "food"
-        ? "#007aff"
-        : c.category === "transport"
-        ? "#f59e0b"
-        : c.category === "accommodation"
-        ? "#8b5cf6"
-        : c.category === "tickets"
-        ? "#ec4899"
-        : c.category === "shopping"
-        ? "#34c759"
-        : "#8e8e93",
-  }))
+  const donutSegments = useMemo(
+    () =>
+      activeCategories.map((c) => ({
+        label: c.label,
+        value: c.totalMinor,
+        color:
+          c.category === "food"
+            ? "#007aff"
+            : c.category === "transport"
+            ? "#f59e0b"
+            : c.category === "accommodation"
+            ? "#8b5cf6"
+            : c.category === "tickets"
+            ? "#ec4899"
+            : c.category === "shopping"
+            ? "#34c759"
+            : "#8e8e93",
+      })),
+    [activeCategories]
+  )
 
-  const summaryCardOptions = {
-    tripName: t.name ?? "Trip",
-    currency: baseCurrency,
-    totalMinor,
-    expenseCount,
-    memberCount,
-    destination: t.destination,
-    dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : undefined,
-    transfers: simplifiedTransfers.map((tr) => ({
-      fromName: memberMap.get(tr.fromId) ?? "Member",
-      toName: memberMap.get(tr.toId) ?? "Member",
-      amountMinor: tr.amount,
-    })),
-    categories: groupCategorySummary.categories.map((c) => ({
-      label: c.label,
-      emoji: c.emoji,
-      totalMinor: c.totalMinor,
-      percentage: c.percentage,
-    })),
-  }
+  const summaryCardOptions = useMemo(
+    () => ({
+      tripName: t?.name ?? "Trip",
+      currency: baseCurrency,
+      totalMinor,
+      expenseCount,
+      memberCount,
+      destination: t?.destination,
+      dates:
+        t?.start_date && t?.end_date ? `${t.start_date} → ${t.end_date}` : undefined,
+      transfers: simplifiedTransfers.map((tr) => ({
+        fromName: memberMap.get(tr.fromId) ?? "Member",
+        toName: memberMap.get(tr.toId) ?? "Member",
+        amountMinor: tr.amount,
+      })),
+      categories: groupCategorySummary.categories.map((c) => ({
+        label: c.label,
+        emoji: c.emoji,
+        totalMinor: c.totalMinor,
+        percentage: c.percentage,
+      })),
+    }),
+    [
+      t?.name,
+      t?.destination,
+      t?.start_date,
+      t?.end_date,
+      baseCurrency,
+      totalMinor,
+      expenseCount,
+      memberCount,
+      simplifiedTransfers,
+      memberMap,
+      groupCategorySummary,
+    ]
+  )
+
+  if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
+  if (!trip)
+    return (
+      <div className="p-6 text-center text-sm text-ink-soft" role="alert">
+        Trip not found or you lack access.
+      </div>
+    )
 
   return (
     <div className="space-y-6">
@@ -437,7 +510,7 @@ export function TripOverviewPage() {
                     Spending Trajectory
                   </h2>
                   <p className="text-xs text-ink-soft">
-                    Day-by-day burn rate across {dayTimeline.length} travel days
+                    Day-by-day burn rate across {dailyTotals.length} travel days
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -455,12 +528,7 @@ export function TripOverviewPage() {
               {/* SVG Daily Bars */}
               <div className="pt-2">
                 <DailyBars
-                  data={dayTimeline.map((d) => ({
-                    label: `D${d.dayNumber}`,
-                    value: d.totalMinor,
-                    date: d.date,
-                    isPeak: peakDay ? d.dayNumber === peakDay.dayNumber && d.totalMinor > 0 : false,
-                  }))}
+                  data={dailyBarData}
                   avgMinor={avgDailySpend}
                   currency={baseCurrency}
                 />
@@ -468,60 +536,12 @@ export function TripOverviewPage() {
             </div>
 
             {/* Interactive Category Donut (5 cols on lg) */}
-            <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-5 space-y-4 min-w-0">
-              <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <PieChart size={18} className="text-brand shrink-0" />
-                    Spending by Category
-                  </h2>
-                  <p className="text-xs text-ink-soft">Where your group budget went</p>
-                </div>
-                <Link
-                  to={`/trips/${tripId}/balances`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
-                  aria-label="Detailed breakdown"
-                >
-                  Details <ArrowRight size={13} />
-                </Link>
-              </div>
-
-              <div className="flex items-center justify-center py-2">
-                <Donut
-                  data={donutSegments}
-                  currency={baseCurrency}
-                  size={140}
-                  activeCategory={hoveredCategory}
-                  onHoverCategory={setHoveredCategory}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {activeCategories.map((c) => {
-                  const isHovered = hoveredCategory === c.label
-                  return (
-                    <div
-                      key={c.category}
-                      onMouseEnter={() => setHoveredCategory(c.label)}
-                      onMouseLeave={() => setHoveredCategory(null)}
-                      className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-all duration-150 cursor-pointer min-w-0 ${
-                        isHovered
-                          ? "border-brand/40 bg-brand/10 shadow-2xs"
-                          : "border-hair bg-canvas/40 hover:bg-canvas/80"
-                      }`}
-                    >
-                      <span className="font-semibold text-ink truncate flex items-center gap-1.5 min-w-0">
-                        <span>{c.emoji}</span>
-                        <span className="truncate">{c.label}</span>
-                      </span>
-                      <span className="font-mono font-bold text-ink-soft ml-1 tnum shrink-0">
-                        {c.percentage.toFixed(0)}%
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
+            <CategorySpendingCard
+              tripId={tripId!}
+              baseCurrency={baseCurrency}
+              donutSegments={donutSegments}
+              activeCategories={activeCategories}
+            />
           </div>
 
           </details>
@@ -783,6 +803,77 @@ export function TripOverviewPage() {
         onClose={() => setIsShareModalOpen(false)}
         opts={summaryCardOptions}
       />
+    </div>
+  )
+}
+
+function CategorySpendingCard({
+  tripId,
+  baseCurrency,
+  donutSegments,
+  activeCategories,
+}: {
+  tripId: string
+  baseCurrency: string
+  donutSegments: { label: string; value: number; color: string }[]
+  activeCategories: GroupCategorySummaryItem[]
+}) {
+  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
+
+  return (
+    <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-5 space-y-4 min-w-0">
+      <div className="flex items-center justify-between border-b border-hair/60 pb-3">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
+            <PieChart size={18} className="text-brand shrink-0" />
+            Spending by Category
+          </h2>
+          <p className="text-xs text-ink-soft">Where your group budget went</p>
+        </div>
+        <Link
+          to={`/trips/${tripId}/balances`}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
+          aria-label="Detailed breakdown"
+        >
+          Details <ArrowRight size={13} />
+        </Link>
+      </div>
+
+      <div className="flex items-center justify-center py-2">
+        <Donut
+          data={donutSegments}
+          currency={baseCurrency}
+          size={140}
+          activeCategory={hoveredCategory}
+          onHoverCategory={setHoveredCategory}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        {activeCategories.map((c) => {
+          const isHovered = hoveredCategory === c.label
+          return (
+            <div
+              key={c.category}
+              onMouseEnter={() => setHoveredCategory(c.label)}
+              onMouseLeave={() => setHoveredCategory(null)}
+              className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-all duration-150 cursor-pointer min-w-0 ${
+                isHovered
+                  ? "border-brand/40 bg-brand/10 shadow-2xs"
+                  : "border-hair bg-canvas/40 hover:bg-canvas/80"
+              }`}
+            >
+              <span className="font-semibold text-ink truncate flex items-center gap-1.5 min-w-0">
+                <span>{c.emoji}</span>
+                <span className="truncate">{c.label}</span>
+              </span>
+              <span className="font-mono font-bold text-ink-soft ml-1 tnum shrink-0">
+                {c.percentage.toFixed(0)}%
+              </span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
