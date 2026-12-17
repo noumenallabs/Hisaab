@@ -605,12 +605,9 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
 
     const { container } = renderTripOverview("t_fallback")
 
-    // User One is owed $50.00
-    expect(
-      screen.getByText("Personal Balance · You are owed"),
-    ).toBeInTheDocument()
-    const owedAmounts = screen.getAllByText("$50.00")
-    expect(screen.getByText("+$50.00")).toBeInTheDocument()
+    // When balances RPC returns empty, TripOverviewPage shows unavailable status rather than fabricating balances
+    expect(screen.getByText(/Current balance unavailable/i)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 })

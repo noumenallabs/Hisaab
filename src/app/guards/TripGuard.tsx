@@ -1,13 +1,11 @@
 import { Outlet, useParams, Link } from "react-router"
 import { useTrip } from "@/features/trips/hooks"
-import { FullPageSkeleton } from "@/components/feedback/Skeleton"
 import { ErrorState } from "@/components/feedback/ErrorState"
 
 export function TripGuard() {
   const { tripId } = useParams()
   const { data: trip, isLoading, error, refetch } = useTrip(tripId!)
-  if (isLoading) return <FullPageSkeleton />
-  if (error)
+  if (!isLoading && error)
     return (
       <main className="grid min-h-[100dvh] place-items-center bg-canvas p-6">
         <ErrorState
@@ -16,7 +14,7 @@ export function TripGuard() {
         />
       </main>
     )
-  if (!trip)
+  if (!isLoading && !trip)
     return (
       <main className="grid min-h-[100dvh] place-items-center bg-canvas p-6 text-center">
         <h1 className="text-2xl font-bold">Trip not found</h1>
