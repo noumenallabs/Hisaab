@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Link, useNavigate } from "react-router"
 import { LockKeyhole, ArrowRight } from "lucide-react"
 import { getSupabase } from "@/lib/supabase"
+import { SERVICE_UNAVAILABLE_MESSAGE } from "@/lib/copy"
 import { useState } from "react"
 import { useAuth } from "@/lib/auth"
 import { AuthShell } from "@/components/navigation/AuthShell"
@@ -32,7 +33,7 @@ export function ResetPasswordPage() {
   async function onSubmit(v: Form) {
     try {
       const supabase = getSupabase()
-      if (!supabase) throw new Error("Supabase not configured")
+      if (!supabase) throw new Error(SERVICE_UNAVAILABLE_MESSAGE)
       const { error } = await supabase.auth.updateUser({ password: v.password })
       if (error) throw error
       clearRecovery()

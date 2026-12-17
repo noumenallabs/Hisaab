@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
+import {
+  PAYMENT_METHODS,
+  getDefaultPaymentMethod,
+  getPaymentReferencePlaceholder,
+} from "@/lib/copy"
 import { ArrowRight } from "lucide-react"
 
 type PendingPayment = { requestId: string; settledAt: string }
@@ -64,7 +69,7 @@ export function SettlementDialog({
   const dec = decimalsFor(baseCurrency)
   const [err, setErr] = useState<string | null>(null)
   const [amountStr, setAmountStr] = useState(String(fromMinor(outstandingMinor, dec)))
-  const [method, setMethod] = useState("UPI")
+  const [method, setMethod] = useState<string>(() => getDefaultPaymentMethod(baseCurrency))
   const [reference, setReference] = useState("")
   const [note, setNote] = useState(defaultNote ?? "")
   const [submitting, setSubmitting] = useState(false)
@@ -79,12 +84,13 @@ export function SettlementDialog({
   useEffect(() => {
     if (open) {
       setAmountStr(String(fromMinor(outstandingMinor, dec)))
+      setMethod(getDefaultPaymentMethod(baseCurrency))
       setErr(null)
       setNote(defaultNote ?? "")
       prevFocus.current = document.activeElement as HTMLElement | null
       setTimeout(() => amountInputRef.current?.focus(), 0)
     }
-  }, [open])
+  }, [open, baseCurrency])
 
   useEffect(() => {
     if (!open) return
@@ -144,7 +150,7 @@ export function SettlementDialog({
           fromUserId: fromId,
           toUserId: toId,
           amountMinor: minor,
-          paymentMethod: method.trim() || "UPI",
+          paymentMethod: method.trim() || getDefaultPaymentMethod(baseCurrency),
           reference: reference.trim() || null,
           note: note.trim() || null,
           settledAt: pending.settledAt,
@@ -244,7 +250,7 @@ export function SettlementDialog({
           onChange={(e) => setMethod(e.target.value)}
           className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
         >
-          {["UPI", "Cash", "Bank Transfer", "Card", "Other"].map((m) => (
+          {PAYMENT_METHODS.map((m) => (
             <option key={m} value={m}>
               {m}
             </option>
@@ -257,7 +263,7 @@ export function SettlementDialog({
           id="settle-ref"
           value={reference}
           onChange={(e) => setReference(e.target.value)}
-          placeholder="e.g. UPI / Transaction ID"
+          placeholder={getPaymentReferencePlaceholder(baseCurrency)}
           className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 text-sm text-ink outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         />
         <label htmlFor="settle-note" className="mt-3 block text-xs font-semibold text-ink-soft">

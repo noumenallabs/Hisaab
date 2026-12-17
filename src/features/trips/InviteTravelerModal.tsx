@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { useToast } from "@/components/feedback/ToastProvider"
+import { APP_NAME } from "@/lib/copy"
 
 export function InviteTravelerModal({
   open,
@@ -139,7 +140,7 @@ export function InviteTravelerModal({
 
   function handleShareWhatsApp(code: string) {
     const joinUrl = `${origin}/join/${code}`
-    const msg = `Hey! Join our trip "${tripName}" on SplitPurse to track shared expenses and balances: ${joinUrl} (Invite code: ${code})`
+    const msg = `Hey! Join our trip "${tripName}" on ${APP_NAME} to track shared expenses and balances: ${joinUrl} (Invite code: ${code})`
     const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`
     window.open(waUrl, "_blank", "noopener,noreferrer")
   }
@@ -260,7 +261,7 @@ export function InviteTravelerModal({
               <ShieldCheck size={16} className="text-brand shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Travelers joining with this code instantly gain access to view
-                expenses, log receipts, and see zero-sum balances.
+                expenses, log receipts, and see shared balances.
               </p>
             </div>
           </div>

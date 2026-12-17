@@ -6,6 +6,7 @@ import { TripGuard } from "./guards/TripGuard"
 import { AppLayout } from "@/layouts/AppLayout"
 import { TripLayout } from "@/layouts/TripLayout"
 import { FullPageSkeleton } from "@/components/feedback/Skeleton"
+import { ADMIN_ACCESS_NOTICE } from "@/lib/copy"
 
 const SignInPage = lazy(() => import("@/features/auth/SignInPage").then(m => ({ default: m.SignInPage })))
 const SignUpPage = lazy(() => import("@/features/auth/SignUpPage").then(m => ({ default: m.SignUpPage })))
@@ -39,8 +40,7 @@ function AdminStub() {
         </p>
         <h1 className="mt-3 text-3xl font-bold">Coming later</h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-ink-soft">
-          The reserved admin route will be gated by the Supabase profile’s
-          is_platform_admin claim.
+          {ADMIN_ACCESS_NOTICE}
         </p>
       </div>
     </main>
