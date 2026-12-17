@@ -64,7 +64,7 @@ export function AuthShell({
               <NavLink
                 to={`/sign-in${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex items-center justify-center rounded-xl py-2.5 transition-[background-color,border-color,color,transform] active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"
@@ -76,7 +76,7 @@ export function AuthShell({
               <NavLink
                 to={`/sign-up${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex items-center justify-center rounded-xl py-2.5 transition-[background-color,border-color,color,transform] active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"
@@ -88,7 +88,7 @@ export function AuthShell({
               <NavLink
                 to={`/join${search}`}
                 className={({ isActive }) =>
-                  `flex items-center justify-center rounded-xl py-2.5 transition-all active:scale-[0.98] ${
+                  `flex items-center justify-center rounded-xl py-2.5 transition-[background-color,border-color,color,transform] active:scale-[0.98] ${
                     isActive
                       ? "bg-surface text-brand shadow-xs"
                       : "text-ink-soft hover:text-ink"

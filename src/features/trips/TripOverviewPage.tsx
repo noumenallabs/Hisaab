@@ -197,7 +197,7 @@ export function TripOverviewPage() {
               {!isSettled && (
                 <Link
                   to={`/trips/${tripId}/expenses/new`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-[background-color,border-color,color,opacity,transform]"
                   aria-label="Add new expense"
                 >
                   <Plus size={16} /> Add expense
@@ -206,7 +206,7 @@ export function TripOverviewPage() {
               <button
                 type="button"
                 onClick={() => setIsInviteModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
                 aria-label="Invite traveler"
               >
                 <UserPlus size={15} className="text-brand" /> Invite
@@ -214,7 +214,7 @@ export function TripOverviewPage() {
               <button
                 type="button"
                 onClick={() => setIsShareModalOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
                 aria-label="Share trip summary"
               >
                 <Share2 size={15} className="text-brand" /> Share
@@ -236,7 +236,7 @@ export function TripOverviewPage() {
       {(balancesLoading || !balancesComplete) && <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">{balancesLoading ? "Loading your balance…" : <>Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button></>}</div>}
       {/* Personal Standing Hero Card */}
       {currentUserRow && balancesComplete && (
-        <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-all">
+        <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-colors">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <UserAvatar
@@ -281,7 +281,7 @@ export function TripOverviewPage() {
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 to={`/trips/${tripId}/balances`}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs"
+                className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] shadow-2xs"
                 aria-label="View balances"
               >
                 Balances matrix →
@@ -504,7 +504,7 @@ export function TripOverviewPage() {
                       key={c.category}
                       onMouseEnter={() => setHoveredCategory(c.label)}
                       onMouseLeave={() => setHoveredCategory(null)}
-                      className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-all duration-150 cursor-pointer min-w-0 ${
+                      className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 border transition-colors duration-150 cursor-pointer min-w-0 ${
                         isHovered
                           ? "border-brand/40 bg-brand/10 shadow-2xs"
                           : "border-hair bg-canvas/40 hover:bg-canvas/80"
@@ -616,7 +616,7 @@ export function TripOverviewPage() {
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas border border-hair">
                             <div
-                              className="h-full bg-brand rounded-full transition-all"
+                              className="h-full bg-brand rounded-full transition-[width]"
                               style={{ width: `${paidPct}%` }}
                             />
                           </div>
@@ -686,7 +686,7 @@ export function TripOverviewPage() {
                                   amount: tr.amount,
                                 })
                               }
-                              className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-2xs hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
+                              className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-2xs hover:opacity-90 active:scale-[0.98] transition-[background-color,border-color,color,opacity,transform] cursor-pointer"
                             >
                               Record payment
                             </button>

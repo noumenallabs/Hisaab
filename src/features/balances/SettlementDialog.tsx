@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 import { ArrowRight } from "lucide-react"
 
 type PendingPayment = { requestId: string; settledAt: string }
@@ -68,6 +69,7 @@ export function SettlementDialog({
   const [reference, setReference] = useState("")
   const [note, setNote] = useState(defaultNote ?? "")
   const [submitting, setSubmitting] = useState(false)
+  const { mounted, state } = useOverlayPresence(open)
   const amountInputRef = useRef<HTMLInputElement>(null)
   const prevFocus = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
@@ -161,17 +163,18 @@ export function SettlementDialog({
       setErr(toUserMessage(e.message ?? e))
     } finally { setSubmitting(false) }
   }
-  if (!open) return null
+  if (!mounted) return null
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto ${state === "closed" ? "pointer-events-none" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="settle-title"
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-md motion-backdrop"
+        data-state={state}
         onClick={() => {
           if (!submitting) onClose()
         }}
@@ -179,8 +182,9 @@ export function SettlementDialog({
       />
       <form
         id="settle-dialog"
+        data-state={state}
         onSubmit={submit}
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-md sm:rounded-2xl sm:my-8 motion-dialog"
       >
         {/* Mobile Grab Bar */}
         <div className="sm:hidden -mt-2 mb-4 flex justify-center" aria-hidden="true">
@@ -281,13 +285,13 @@ export function SettlementDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-xl border border-hair px-5 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="min-h-11 rounded-xl border border-hair px-5 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Cancel
           </button>
           <button
             disabled={submitting || !balanceAvailable}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Record payment
           </button>

@@ -90,7 +90,7 @@ export function ActivityPage() {
         <h2 className="text-lg font-bold">Activity log</h2>
         <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
           <div
-            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
+            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-transform duration-200 ease-spring"
             style={{
               width: "calc((100% - 8px) / 4)",
               transform: `translateX(${
@@ -110,7 +110,7 @@ export function ActivityPage() {
               key={f}
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
+              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
                 filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
               }`}
             >
@@ -143,7 +143,7 @@ export function ActivityPage() {
             const actorId = a.actor_user_id as string
             const name = (memberMap.get(actorId) as string | undefined) ?? "Member"
             return (
-              <div key={a.id} className="p-4 transition-all hover:bg-canvas/30">
+              <div key={a.id} className="p-4 transition-colors hover:bg-canvas/30">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <UserAvatar id={actorId} name={name} size="sm" />

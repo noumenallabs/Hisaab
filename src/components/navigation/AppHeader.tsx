@@ -22,7 +22,7 @@ export function AppHeader() {
           <ThemeToggle />
           <Link
             to="/profile"
-            className="flex items-center gap-2.5 rounded-xl border border-hair bg-surface px-3 py-1.5 hover:bg-canvas transition-all shadow-2xs hover:shadow-xs active:scale-[0.98]"
+            className="flex items-center gap-2.5 rounded-xl border border-hair bg-surface px-3 py-1.5 hover:bg-canvas transition-[background-color,border-color,color,transform] shadow-2xs hover:shadow-xs active:scale-[0.98]"
             aria-label="View profile"
           >
             <UserAvatar
@@ -41,7 +41,7 @@ export function AppHeader() {
               await signOut()
               navigate("/sign-in")
             }}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe transition-all shadow-2xs active:scale-[0.98]"
+            className="grid h-9 w-9 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe transition-[background-color,border-color,color,transform] shadow-2xs active:scale-[0.98]"
             aria-label="Sign out"
           >
             <LogOut size={16} />

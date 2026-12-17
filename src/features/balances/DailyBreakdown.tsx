@@ -88,7 +88,7 @@ export function DailyBreakdown({
           return (
             <div
               key={day.date}
-              className="overflow-hidden rounded-2xl border border-hair bg-surface shadow-2xs transition-all hover:border-hair/80"
+              className="overflow-hidden rounded-2xl border border-hair bg-surface shadow-2xs transition-colors hover:border-hair/80"
             >
               {/* Day Header Accordion Trigger */}
               <button

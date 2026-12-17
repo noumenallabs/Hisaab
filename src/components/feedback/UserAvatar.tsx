@@ -50,7 +50,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full font-bold border transition-all ${sizeClasses} ${palette} ${
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full font-bold border transition-colors ${sizeClasses} ${palette} ${
         isCurrentUser ? "ring-2 ring-brand ring-offset-1 ring-offset-surface shadow-2xs" : ""
       } ${className}`}
       title={titleText}

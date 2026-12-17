@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { formatMinor } from "@/lib/currency"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 import { computePairwiseLedger } from "./categoryMath"
 import { X, Receipt } from "lucide-react"
 
@@ -26,6 +27,7 @@ export function PairwiseBreakdownDialog({
   baseCurrency: string
 }) {
   const prevFocus = useRef<HTMLElement | null>(null)
+  const { mounted, state } = useOverlayPresence(open)
 
   useEffect(() => {
     if (!open) return
@@ -65,7 +67,7 @@ export function PairwiseBreakdownDialog({
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
 
   const ledger = computePairwiseLedger(expenses, toId, fromId)
   // toId = A (creditor/receiver), fromId = B (debtor/payer)
@@ -73,19 +75,21 @@ export function PairwiseBreakdownDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto ${state === "closed" ? "pointer-events-none" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pairwise-title"
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-md motion-backdrop"
+        data-state={state}
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         id="pairwise-dialog"
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-4 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-lg sm:max-h-[85vh] sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        data-state={state}
+        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-4 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-lg sm:max-h-[85vh] sm:rounded-2xl sm:my-8 motion-dialog"
       >
         {/* Mobile Grab Bar */}
         <div className="sm:hidden -mt-2 mb-2 flex justify-center" aria-hidden="true">
@@ -106,7 +110,7 @@ export function PairwiseBreakdownDialog({
           </div>
           <button
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -172,7 +176,7 @@ export function PairwiseBreakdownDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-xl bg-brand px-6 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 max-sm:w-full cursor-pointer"
+            className="min-h-11 rounded-xl bg-brand px-6 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 max-sm:w-full cursor-pointer"
           >
             Done
           </button>

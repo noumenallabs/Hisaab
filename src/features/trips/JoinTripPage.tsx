@@ -25,7 +25,7 @@ export function JoinTripPage() {
       <section className="mx-auto w-full max-w-[520px] pt-5 sm:pt-0">
         <Link
           to="/trips"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-all"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform]"
         >
           <ArrowLeft size={17} /> All trips
         </Link>
@@ -63,7 +63,7 @@ export function JoinTripPage() {
               {err && (
                 <p className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-xs font-medium text-owe">{err}</p>
               )}
-              <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
+              <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer shadow-sm">
                 Join trip <ArrowRight size={17} />
               </button>
             </form>

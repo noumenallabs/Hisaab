@@ -109,7 +109,7 @@ export function CategoryBreakdown({
                   {nonZeroGroupItems.map((c) => (
                     <div
                       key={c.category}
-                      className={`${c.color} transition-all`}
+                      className={`${c.color} transition-[width]`}
                       style={{ width: `${c.percentage}%` }}
                       title={`${c.label}: ${c.percentage.toFixed(1)}%`}
                     />

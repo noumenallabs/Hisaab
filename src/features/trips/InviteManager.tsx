@@ -110,7 +110,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
           {invites.map((inv) => (
             <li
               key={inv.id}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 shadow-2xs transition-all ${
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 shadow-2xs transition-colors ${
                 inv.is_active
                   ? "border-emerald-500/20 bg-emerald-500/10 dark:border-emerald-500/20 dark:bg-emerald-950/40"
                   : "border-hair bg-canvas opacity-70"
@@ -146,14 +146,14 @@ export function InviteManager({ tripId }: { tripId: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => copy(inv.code)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] shadow-2xs cursor-pointer"
                   aria-label={`Copy code ${inv.code}`}
                 >
                   <Copy size={13} /> {copied === inv.code ? "Copied" : "Copy"}
                 </button>
                 <button
                   onClick={() => copy(`${window.location.origin}/join/${inv.code}`)}
-                  className="inline-flex min-h-9 items-center rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+                  className="inline-flex min-h-9 items-center rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] shadow-2xs cursor-pointer"
                   aria-label={`Copy link for ${inv.code}`}
                 >
                   Copy link
@@ -162,7 +162,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                   <button
                     onClick={() => setConfirmRevoke(inv.id)}
                     disabled={revoke.isPending}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] shadow-2xs cursor-pointer"
                   >
                     <Ban size={13} /> Revoke
                   </button>

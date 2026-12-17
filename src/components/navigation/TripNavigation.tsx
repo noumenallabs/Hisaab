@@ -31,7 +31,7 @@ export function TripNavigation({
             to={to}
             end={!t.to}
             className={({ isActive }) =>
-              `inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-all duration-150 rounded-t-xl focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 active:scale-[0.98] ${
+              `inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 rounded-t-xl focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 active:scale-[0.98] ${
                 isActive
                   ? "border-brand text-brand font-bold bg-brand-soft/20"
                   : "border-transparent text-ink-soft hover:text-ink hover:bg-canvas/50 hover:border-hair/60"
