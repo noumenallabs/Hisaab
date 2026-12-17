@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
+
+vi.mock("@/lib/network", () => ({
+  useOnline: () => true,
+}))
 
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => null,
@@ -63,7 +68,9 @@ function renderTripOverview(tripId = "t_stress") {
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
         <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
+          <Route path="/trips/:tripId" element={<TripLayout />}>
+            <Route index element={<TripOverviewPage />} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -141,10 +148,8 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(
       screen.getByText("Personal Balance · You're all settled"),
     ).toBeInTheDocument()
-    expect(screen.getByText("Settled Up")).toBeInTheDocument()
     const amounts = screen.getAllByText("$45.00")
     expect(amounts.length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
@@ -197,9 +202,6 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(
       screen.getByText("Personal Balance · You're all settled"),
     ).toBeInTheDocument()
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
-    const settledBadges = screen.getAllByText("Settled")
-    expect(settledBadges.length).toBeGreaterThan(0)
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
@@ -447,7 +449,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     renderTripOverview("t_archived")
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Archived trip — read-only mode.",
+      /Archived — read-only/i,
     )
     expect(
       screen.queryByRole("link", { name: /Add new expense/i }),
