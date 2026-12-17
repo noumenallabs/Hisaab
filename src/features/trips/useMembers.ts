@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { getSupabase } from "@/lib/supabase"
 import type { TripRole } from "@/types/database"
 
-export type TripMember = { user_id: string; role: TripRole; name: string; email: string; avatar_path: string | null; joined_at: string; is_pending: boolean | null }
+export type TripMember = { user_id: string; role: TripRole; name: string; email: string; avatar_path: string | null; joined_at: string; is_pending: boolean | null; is_placeholder?: boolean }
 
 export const tripMembersKeys = {
   all: ["trip_members"] as const,
@@ -17,7 +17,7 @@ export function useTripMembers(tripId: string) {
       if (!tripId) return [] as TripMember[]
       if (!supabase) {
         const { demoMembers, demoTripId } = await import("@/lib/demo")
-        return tripId === demoTripId ? demoMembers.map((member) => ({ ...member, is_pending: false })) : []
+        return tripId === demoTripId ? demoMembers.map((member) => ({ ...member, is_pending: false, is_placeholder: false })) : []
       }
       const { data, error } = await supabase.rpc("get_trip_members_list", { p_trip_id: tripId })
       if (error) throw error

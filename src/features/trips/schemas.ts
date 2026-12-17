@@ -1,5 +1,24 @@
 import { z } from "zod"
 
+export const tripParticipantSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(80, "Name must be 80 characters or fewer"),
+  email: z
+    .string()
+    .trim()
+    .transform((s) => s.toLowerCase())
+    .refine(
+      (s) => s === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
+      "Please enter a valid email address",
+    )
+    .optional(),
+})
+
+export type TripParticipantInput = z.infer<typeof tripParticipantSchema>
+
 export const tripSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
@@ -10,6 +29,7 @@ export const tripSchema = z
       .string()
       .length(3)
       .transform((s) => s.toUpperCase()),
+    participants: z.array(tripParticipantSchema).default([]),
   })
   .refine((d) => d.endDate >= d.startDate, {
     path: ["endDate"],

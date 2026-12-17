@@ -10,6 +10,58 @@ describe("tripSchema", () => {
     const r = tripSchema.safeParse({ name: "Goa", destination: "Goa", startDate: "2026-08-14", endDate: "2026-08-19", baseCurrency: "usd" })
     expect(r.success && (r.data as any).baseCurrency).toBe("USD")
   })
+  it("accepts name-only and email participants", () => {
+    const r = tripSchema.safeParse({
+      name: "Goa",
+      destination: "Goa",
+      startDate: "2026-08-14",
+      endDate: "2026-08-19",
+      baseCurrency: "INR",
+      participants: [
+        { name: "Priya" },
+        { name: "Dev", email: "Dev@Example.com" },
+      ],
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.participants).toEqual([
+        { name: "Priya" },
+        { name: "Dev", email: "dev@example.com" },
+      ])
+    }
+  })
+  it("rejects blank or >80-char participant names and invalid emails", () => {
+    expect(
+      tripSchema.safeParse({
+        name: "Goa",
+        destination: "Goa",
+        startDate: "2026-08-14",
+        endDate: "2026-08-19",
+        baseCurrency: "INR",
+        participants: [{ name: "   " }],
+      }).success,
+    ).toBe(false)
+    expect(
+      tripSchema.safeParse({
+        name: "Goa",
+        destination: "Goa",
+        startDate: "2026-08-14",
+        endDate: "2026-08-19",
+        baseCurrency: "INR",
+        participants: [{ name: "a".repeat(81) }],
+      }).success,
+    ).toBe(false)
+    expect(
+      tripSchema.safeParse({
+        name: "Goa",
+        destination: "Goa",
+        startDate: "2026-08-14",
+        endDate: "2026-08-19",
+        baseCurrency: "INR",
+        participants: [{ name: "Priya", email: "not-an-email" }],
+      }).success,
+    ).toBe(false)
+  })
 })
 
 describe("expenseSchema", () => {
