@@ -16,6 +16,8 @@ import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipt
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { useOnline } from "@/lib/network"
+import { enqueueExpense } from "@/lib/offlineExpenseQueue"
 
 type Form = z.infer<typeof expenseSchema>
 
@@ -31,7 +33,8 @@ const CATEGORIES: { id: "food" | "transport" | "accommodation" | "tickets" | "sh
 export function ExpenseFormPage() {
   const { tripId, expenseId } = useParams()
   const navigate = useNavigate()
-  const { session } = useAuth()
+  const { session, user } = useAuth()
+  const online = useOnline()
   const save = useSaveExpense(tripId!)
   const { data: tripMembers } = useTripMembers(tripId!)
   const { data: trip } = useTrip(tripId!)
@@ -69,6 +72,7 @@ export function ExpenseFormPage() {
   const [localReceiptPreview, setLocalReceiptPreview] = useState<string | null>(null)
   const [isUploadingReceipt, setIsUploadingReceipt] = useState(false)
   const [justReset, setJustReset] = useState(false)
+  const [queuedNotice, setQueuedNotice] = useState<{ description: string; count: number } | null>(null)
 
   // initialize once when members load (avoids demo fallback leaking into real trip)
   const initializedRef = useRef(false)
@@ -418,8 +422,48 @@ export function ExpenseFormPage() {
     } catch {}
   }, [currentDesc, currentNotes, currentCategory, currentDate, amountStr, expenseId, draftKey, baseCurrency, selectedIds, payerInputs, watchedSplits, splitMode, percentInputs, shareInputs, watch("receiptPath")])
 
+  function resetFormForNextEntry() {
+    const nextRequestId = crypto.randomUUID()
+    const nextExpenseId = crypto.randomUUID()
+    requestIdRef.current = nextRequestId
+    newExpenseIdRef.current = nextExpenseId
+    saveAttemptedRef.current = false
+    uploadedReceiptRef.current = null
+    if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
+    setLocalReceiptPreview(null)
+    setReceiptError(null)
+    setErr(null)
+    setConflict(false)
+
+    const ids = members.map((m: any) => m.id)
+    const firstId = members.find((m) => m.id === (session?.user.id ?? user?.id))?.id ?? ids[0] ?? ""
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+    setSplitMode("equal")
+    setAmountStr("")
+    setSelectedIds(ids)
+    setPayerInputs([{ userId: firstId, amountMinor: 0 }])
+    setPercentInputs(ids.map(() => 0))
+    setShareInputs(ids.map(() => 1))
+    reset({
+      tripId: tripId!,
+      currency: baseCurrency,
+      category: "food",
+      description: "",
+      notes: "",
+      expenseDate: today,
+      amountMinor: 0,
+      receiptPath: null,
+      payers: [{ userId: firstId, amountPaidMinor: 0 }],
+      splits: ids.map((id) => ({ userId: id, amountOwedMinor: 0 })),
+      requestId: nextRequestId,
+    } as any)
+    setJustReset(true)
+    window.setTimeout(() => setJustReset(false), 1200)
+  }
+
   async function onSubmit(v: Form) {
     try {
+      setErr(null)
       if (isArchived) throw new Error("This trip is read-only.")
       if (invalidMembers) throw new Error("A saved participant or payer is no longer a trip member. Update the allocation before saving.")
       if (!getSupabase()) throw new Error("Demo mode is read-only.")
@@ -438,14 +482,61 @@ export function ExpenseFormPage() {
         splits: (watch("splits") as any) ?? [],
         requestId: requestIdRef.current,
       } as SaveExpenseInput)
+
+      const queueUserId = session?.user.id ?? user?.id ?? null
+
+      // When offline, append directly to the durable IndexedDB queue and reset for consecutive entries.
+      if (!online) {
+        if (!queueUserId) throw new Error("Sign in to queue expenses offline.")
+        await enqueueExpense(queueUserId, submitted)
+        try {
+          localStorage.removeItem(pendingKey)
+          localStorage.removeItem(draftKey)
+        } catch {}
+        if (!expenseId) {
+          resetFormForNextEntry()
+          setQueuedNotice((prev) => ({
+            description: submitted.description,
+            count: (prev?.count ?? 0) + 1,
+          }))
+        } else {
+          reset(v)
+          navigate(`/trips/${tripId}/expenses`)
+        }
+        return
+      }
+
       // If storage is unavailable, do not send a request that cannot be recovered after refresh.
       try { localStorage.setItem(pendingKey, JSON.stringify(submitted)) } catch { setStorageUnavailable(true) }
       saveAttemptedRef.current = true
       try {
         await save.mutateAsync(submitted)
       } catch (failure) {
-        if (isDefinitiveExpenseRejection(failure)) { try { localStorage.removeItem(pendingKey) } catch {} saveAttemptedRef.current = false }
-        else setPendingSave(submitted)
+        if (isDefinitiveExpenseRejection(failure)) {
+          try { localStorage.removeItem(pendingKey) } catch {}
+          saveAttemptedRef.current = false
+          throw failure
+        }
+        // Transient network failure while online: move to the durable offline queue so the user can continue.
+        if (queueUserId) {
+          await enqueueExpense(queueUserId, submitted)
+          try {
+            localStorage.removeItem(pendingKey)
+            localStorage.removeItem(draftKey)
+          } catch {}
+          if (!expenseId) {
+            resetFormForNextEntry()
+            setQueuedNotice((prev) => ({
+              description: submitted.description,
+              count: (prev?.count ?? 0) + 1,
+            }))
+          } else {
+            reset(v)
+            navigate(`/trips/${tripId}/expenses`)
+          }
+          return
+        }
+        setPendingSave(submitted)
         throw failure
       }
       try { localStorage.removeItem(pendingKey) } catch {}
@@ -514,6 +605,22 @@ export function ExpenseFormPage() {
           <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
         </div>
 
+      {queuedNotice && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-3 text-xs font-semibold text-amber-900 dark:text-amber-200"
+        >
+          <span>
+            Queued offline: <strong>{queuedNotice.description}</strong> ({queuedNotice.count} queued). Will sync automatically when back online.
+          </span>
+          <Link
+            to={`/trips/${tripId}/expenses`}
+            className="shrink-0 font-bold text-brand underline hover:opacity-80"
+          >
+            View expenses
+          </Link>
+        </div>
+      )}
       {isDirty && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">Unsaved changes — you will be warned on leave.</p>}
       {invalidMembers && <div role="alert" className="text-sm text-owe">A saved participant or payer is no longer a trip member. Remove them and review the allocation before saving. <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
         const validIds = new Set(members.map((m) => m.id))
@@ -912,9 +1019,10 @@ export function ExpenseFormPage() {
         <input
           id="exp-receipt-file"
           type="file"
-          disabled={isUploadingReceipt || isArchived}
+          disabled={!online || isUploadingReceipt || isArchived}
           accept="image/jpeg,image/png,image/webp,application/pdf"
           onChange={async (e) => {
+            if (!online) return
             const f = e.target.files?.[0]
             if (!f) return
             try {
@@ -968,6 +1076,11 @@ export function ExpenseFormPage() {
             </button>
           </p>
         )}
+        {!online && (
+          <p role="status" className="text-xs text-amber-700 dark:text-amber-300 font-medium">
+            Receipt uploads require an internet connection. You can still save this expense offline and attach a receipt later.
+          </p>
+        )}
         {receiptError && <p role="alert" className="text-xs text-owe">{receiptError} <button type="button" onClick={() => setReceiptError(null)}>Dismiss</button></p>}
         {isUploadingReceipt && <p role="status" className="text-xs text-brand animate-pulse font-semibold">Uploading receipt…</p>}
       </div>
@@ -991,10 +1104,16 @@ export function ExpenseFormPage() {
           className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
         >
           {isSubmitting
-            ? "Saving…"
-            : expenseId
-            ? "Save changes"
-            : "Save expense"}
+            ? online
+              ? "Saving…"
+              : "Queueing…"
+            : !online
+              ? expenseId
+                ? "Queue changes offline"
+                : "Queue expense offline"
+              : expenseId
+                ? "Save changes"
+                : "Save expense"}
         </button>
 
       </div>

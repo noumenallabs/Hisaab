@@ -21,10 +21,18 @@ export function useExpenses(tripId: string, opts?: { includeDeleted?: boolean })
   })
 }
 export function useExpense(tripId: string, expenseId: string) {
+  const qc = useQueryClient()
   return useQuery({
     queryKey: [...expenseKeys.list(tripId), "detail", expenseId],
     queryFn: () => fetchExpense(tripId, expenseId),
     enabled: !!tripId && !!expenseId,
+    initialData: () => {
+      const active = qc.getQueryData<any[]>([...expenseKeys.list(tripId), "active"])
+      const fromActive = active?.find((e) => e.id === expenseId)
+      if (fromActive) return fromActive
+      const withDeleted = qc.getQueryData<any[]>([...expenseKeys.list(tripId), "withDeleted"])
+      return withDeleted?.find((e) => e.id === expenseId)
+    },
   })
 }
 export function useSaveExpense(tripId: string) {
