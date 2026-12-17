@@ -4,7 +4,7 @@ declare r record; v_old regprocedure;
 begin
  for r in select * from (values
  ('public.get_trip_details(uuid)'),('public.get_trip_members_list(uuid)'),
- ('public.get_trip_expenses_list(uuid,boolean)'),('public.get_trip_balances(uuid)'),
+ ('public.get_trip_expenses_list(uuid,boolean)'),('public.get_expense_detail(uuid,uuid)'),('public.get_trip_balances(uuid)'),
  ('public.list_trip_invites(uuid)'),('public.create_trip_invite(uuid,integer,integer)'),
  ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.record_settlement(jsonb)')) x(sig)
  loop
@@ -104,5 +104,59 @@ do $$ begin
  exception when raise_exception then
   if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
  end;
+ begin
+  perform public.get_expense_detail('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000e001');
+  raise exception 'nonmember get_expense_detail succeeded';
+ exception when raise_exception then
+  if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+ end;
+end $$;
+-- Unauthenticated callers (null auth.uid()) are rejected by get_expense_detail.
+select set_config('request.jwt.claim.sub','',true);
+do $$ begin
+ begin
+  perform public.get_expense_detail('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000e001');
+  raise exception 'unauthenticated get_expense_detail succeeded';
+ exception when raise_exception then
+  if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+ end;
+end $$;
+-- get_expense_detail blocks cross-trip UUID access and returns soft-deleted expenses with payers and splits.
+reset role;
+do $$
+declare
+ v_a uuid := '00000000-0000-0000-0000-000000000a01';
+ v_b uuid := '00000000-0000-0000-0000-000000000b02';
+ v_trip_a uuid := '00000000-0000-0000-0000-00000000a001';
+ v_trip_b uuid := '00000000-0000-0000-0000-00000000a002';
+ v_del_exp uuid;
+ v_other_exp uuid;
+ v_detail jsonb;
+begin
+ insert into public.expenses(trip_id,description,amount_minor,currency,category,expense_date,created_by,updated_by,deleted_at,deleted_by)
+ values(v_trip_a,'Soft Deleted Detail',2500,'INR','food','2026-01-08',v_a,v_a,now(),v_a) returning id into v_del_exp;
+ insert into public.expense_payers(expense_id,user_id,amount_paid_minor) values(v_del_exp,v_a,2500);
+ insert into public.expense_splits(expense_id,user_id,amount_owed_minor) values(v_del_exp,v_a,1250),(v_del_exp,v_b,1250);
+
+ insert into public.expenses(trip_id,description,amount_minor,currency,category,expense_date,created_by,updated_by)
+ values(v_trip_b,'Other Trip Expense',5000,'INR','transport','2026-02-02',v_a,v_a) returning id into v_other_exp;
+ insert into public.expense_payers(expense_id,user_id,amount_paid_minor) values(v_other_exp,v_a,5000);
+ insert into public.expense_splits(expense_id,user_id,amount_owed_minor) values(v_other_exp,v_a,5000);
+
+ perform set_config('role','authenticated',true);
+ perform set_config('request.jwt.claim.sub',v_b::text,true);
+
+ -- Cross-trip access must return null
+ v_detail := public.get_expense_detail(v_trip_a, v_other_exp);
+ if v_detail is not null then raise exception 'cross-trip expense detail leaked'; end if;
+
+ -- Soft-deleted expense in member's trip is returned with payers and splits
+ v_detail := public.get_expense_detail(v_trip_a, v_del_exp);
+ if v_detail is null or v_detail->>'id' <> v_del_exp::text or v_detail->>'deleted_at' is null then
+  raise exception 'soft-deleted expense detail missing or malformed';
+ end if;
+ if jsonb_array_length(v_detail->'expense_payers') <> 1 or jsonb_array_length(v_detail->'expense_splits') <> 2 then
+  raise exception 'expense detail payers/splits mismatch';
+ end if;
 end $$;
 rollback;
