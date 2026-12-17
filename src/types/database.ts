@@ -157,6 +157,10 @@ export interface Database {
         Args: { p_trip_id: string; p_include_deleted?: boolean }
         Returns: Json
       }
+      get_expense_detail: {
+        Args: { p_trip_id: string; p_expense_id: string }
+        Returns: Json
+      }
       get_trip_balances: {
         Args: { p_trip_id: string }
         Returns: {

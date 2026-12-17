@@ -43,6 +43,7 @@ describe("trips api", () => {
 })
 
 describe("expenses api", () => {
+  beforeEach(() => vi.clearAllMocks())
   it("saveExpense throws when no supabase", async () => {
     (getSupabase as any).mockReturnValue(null)
     await expect(expensesApi.saveExpense({description:"a",amountMinor:100,currency:"INR",category:"food",expenseDate:"2026-08-14",payers:[{userId:"u1",amountPaidMinor:100}],splits:[{userId:"u1",amountOwedMinor:100}],requestId:"00000000-0000-0000-0000-000000000000",tripId:"t1"} as any)).rejects.toThrow()
@@ -50,6 +51,52 @@ describe("expenses api", () => {
   it("fetchExpenses returns [] when no supabase", async () => {
     (getSupabase as any).mockReturnValue(null)
     expect(await expensesApi.fetchExpenses("t1")).toEqual([])
+  })
+  it("fetchExpense calls get_expense_detail and does not invoke get_trip_expenses_list", async () => {
+    const expense = {
+      id: "exp-1",
+      trip_id: "trip-1",
+      description: "Dinner",
+      amount_minor: 5000,
+      deleted_at: "2026-08-21T00:00:00Z",
+      expense_payers: [{ user_id: "u1", amount_paid_minor: 5000 }],
+      expense_splits: [{ user_id: "u1", amount_owed_minor: 5000 }],
+    }
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: expense, error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+
+    const result = await expensesApi.fetchExpense("trip-1", "exp-1")
+    expect(mockRpc).toHaveBeenCalledTimes(1)
+    expect(mockRpc).toHaveBeenCalledWith("get_expense_detail", {
+      p_trip_id: "trip-1",
+      p_expense_id: "exp-1",
+    })
+    expect(mockRpc).not.toHaveBeenCalledWith("get_trip_expenses_list", expect.anything())
+    expect(result).toEqual(expense)
+  })
+  it("fetchExpense returns null when expense is missing or belongs to another trip", async () => {
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: null, error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+
+    const result = await expensesApi.fetchExpense("trip-1", "other-trip-exp")
+    expect(mockRpc).toHaveBeenCalledWith("get_expense_detail", {
+      p_trip_id: "trip-1",
+      p_expense_id: "other-trip-exp",
+    })
+    expect(result).toBeNull()
+  })
+  it("fetchExpense throws when get_expense_detail returns an error", async () => {
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: null, error: { message: "PERMISSION_DENIED" } }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+
+    await expect(expensesApi.fetchExpense("trip-1", "exp-1")).rejects.toEqual({ message: "PERMISSION_DENIED" })
+  })
+  it("fetchExpense preserves demo mode lookup when no supabase", async () => {
+    ;(getSupabase as any).mockReturnValue(null)
+    const found = await expensesApi.fetchExpense(demoTripId, "demo-expense-stay")
+    expect(found?.id).toBe("demo-expense-stay")
+    expect(await expensesApi.fetchExpense(demoTripId, "missing-id")).toBeNull()
+    expect(await expensesApi.fetchExpense("other-trip", "demo-expense-stay")).toBeNull()
   })
 })
 

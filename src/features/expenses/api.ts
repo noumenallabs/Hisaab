@@ -34,6 +34,19 @@ export async function fetchExpenses(tripId: string, opts?: { includeDeleted?: bo
   return data as any[]
 }
 export async function fetchExpense(tripId: string, expenseId: string) {
-  const all = await fetchExpenses(tripId, { includeDeleted: true })
-  return all.find((e) => e.id === expenseId) ?? null
+  if (!getSupabase()) {
+    return tripId === demoTripId
+      ? demoExpenses.find((e) => e.id === expenseId) ?? null
+      : null
+  }
+  const { data, error } = await client().rpc("get_expense_detail", {
+    p_trip_id: tripId,
+    p_expense_id: expenseId,
+  })
+  if (error) throw error
+  if (data == null) return null
+  if (typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Invalid expense detail response")
+  }
+  return data as any
 }
