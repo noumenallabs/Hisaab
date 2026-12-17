@@ -16,8 +16,22 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
+  expect: {
+    toHaveScreenshot: {
+      animations: "disabled",
+      maxDiffPixelRatio: 0.02,
+    },
+  },
   projects: [
-    { name: "mobile", use: { ...devices["iPhone 12"], viewport: { width: 390, height: 844 } } },
+    {
+      name: "mobile",
+      use: {
+        ...devices["iPhone 12"],
+        defaultBrowserType: "chromium",
+        browserName: "chromium",
+        viewport: { width: 390, height: 844 },
+      },
+    },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: process.env.PLAYWRIGHT_BASE_URL

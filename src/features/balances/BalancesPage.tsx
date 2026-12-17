@@ -319,9 +319,9 @@ export function BalancesPage() {
                   <p
                     className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
                       isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
+                        ? "text-owed"
                         : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
+                        ? "text-owe"
                         : "text-ink"
                     }`}
                   >
@@ -558,7 +558,7 @@ export function BalancesPage() {
                 <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
                   🎉 All settled up!
                 </p>
-                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-xs text-owed">
                   {settleViewMode === "total" ? "No outstanding transfers required in this trip." : "This breakdown excludes payments. See Total for current balances."}
                 </p>
               </div>
@@ -588,12 +588,12 @@ export function BalancesPage() {
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <UserAvatar id={t.fromId} name={fromMemberName} size="xs" />
-                          <span className="font-bold text-xs text-rose-600 dark:text-rose-400">
+                          <span className="font-bold text-xs text-owe">
                             {fromMemberName}
                           </span>
                           <span className="text-[11px] text-ink-soft font-medium">pays</span>
                           <UserAvatar id={t.toId} name={toMemberName} size="xs" />
-                          <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                          <span className="font-bold text-xs text-owed">
                             {toMemberName}
                           </span>
                           {isMyDebt && (
