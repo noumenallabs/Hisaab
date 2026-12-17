@@ -231,6 +231,9 @@ begin
   return v_count;
 end $$;
 
+revoke all on function public.upsert_fx_rates(jsonb) from public, anon;
+grant execute on function public.upsert_fx_rates(jsonb) to authenticated, service_role;
+
 -- ---------------------------------------------------------------------------
 -- 3. Extend public.expenses with original currency & FX metadata
 -- ---------------------------------------------------------------------------
@@ -273,6 +276,32 @@ alter table public.expenses
 alter table public.expenses
   drop constraint if exists expenses_fx_rate_source_check,
   add constraint expenses_fx_rate_source_check check (fx_rate_source in ('auto', 'manual'));
+
+create or replace function public.expenses_default_fx_columns()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if new.original_currency is null then
+    new.original_currency := new.currency;
+  end if;
+  if new.original_amount_minor is null then
+    new.original_amount_minor := new.amount_minor;
+  end if;
+  if new.fx_rate is null then
+    new.fx_rate := 1;
+  end if;
+  if new.fx_rate_source is null then
+    new.fx_rate_source := 'auto';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_expenses_default_fx_columns on public.expenses;
+create trigger trg_expenses_default_fx_columns
+  before insert on public.expenses
+  for each row execute function public.expenses_default_fx_columns();
 
 -- ---------------------------------------------------------------------------
 -- 4. Update public.get_trip_expenses_list to expose original currency & FX fields
@@ -327,6 +356,9 @@ begin
 
   return coalesce(v_res, '[]'::jsonb);
 end $$;
+
+revoke all on function public.get_trip_expenses_list(uuid, boolean) from public, anon;
+grant execute on function public.get_trip_expenses_list(uuid, boolean) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. Update public.save_expense to validate & persist original currency + FX
@@ -518,3 +550,6 @@ begin
   update public.mutation_requests set result = v_result where actor_user_id=auth.uid() and request_id=v_request and operation='save_expense';
   return v_result;
 end $$;
+
+revoke all on function public.save_expense(jsonb) from public, anon;
+grant execute on function public.save_expense(jsonb) to authenticated;
