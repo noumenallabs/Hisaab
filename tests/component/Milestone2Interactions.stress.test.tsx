@@ -655,7 +655,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
 
       // Switch to By Day mode
-      const dayTab = screen.getByRole("button", { name: /By Day/i })
+      const dayTab = screen.getByRole("tab", { name: /By Day/i })
       await user.click(dayTab)
 
       expect(screen.getByText(/Expense-only shares across all days/i)).toBeInTheDocument()
@@ -667,7 +667,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getByText(/Expense-only shares for/i)).toBeInTheDocument()
 
       // Switch to By Category mode
-      const catTab = screen.getByRole("button", { name: /By Category/i })
+      const catTab = screen.getByRole("tab", { name: /By Category/i })
       await user.click(catTab)
 
       expect(screen.getByText(/Expense-only shares across categories/i)).toBeInTheDocument()
@@ -679,7 +679,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getByText(/Debts calculated for/i)).toBeInTheDocument()
 
       // Switch back to Overall mode
-      const overallTab = screen.getByRole("button", { name: /Overall/i })
+      const overallTab = screen.getByRole("tab", { name: /Overall/i })
       await user.click(overallTab)
       expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
     })
@@ -693,7 +693,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
         "/trips/t_goa/balances",
       )
 
-      const myDebtsBtn = screen.getByRole("button", { name: /^My debts$/i })
+      const myDebtsBtn = screen.getByRole("tab", { name: /^My debts$/i })
       await user.click(myDebtsBtn)
 
       // Logged in user is Arun Menon (u_arun), who is owed money (receives)
@@ -710,7 +710,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       )
 
       // Switch to By Day and select D1
-      await user.click(screen.getByRole("button", { name: /By Day/i }))
+      await user.click(screen.getByRole("tab", { name: /By Day/i }))
       await user.click(screen.getAllByRole("button", { name: /^D1/i })[0])
 
       expect(screen.queryByRole("button", { name: /^Record payment/i })).not.toBeInTheDocument()
@@ -783,23 +783,23 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       )
 
       // Click "expenses" tab
-      await user.click(screen.getByRole("button", { name: /^expenses$/i }))
+      await user.click(screen.getByRole("tab", { name: /^expenses$/i }))
       expect(screen.getByText(/Beach Villa Stay/i)).toBeInTheDocument()
       expect(screen.queryByText(/joined the trip/i)).not.toBeInTheDocument()
 
       // Click "settlements" tab
-      await user.click(screen.getByRole("button", { name: /^settlements$/i }))
+      await user.click(screen.getByRole("tab", { name: /^settlements$/i }))
       expect(screen.getByText(/settlement recorded by/i)).toBeInTheDocument()
       expect(screen.queryByText(/Beach Villa Stay/i)).not.toBeInTheDocument()
 
       // Click "members" tab
-      await user.click(screen.getByRole("button", { name: /^members$/i }))
+      await user.click(screen.getByRole("tab", { name: /^members$/i }))
       expect(screen.getByText(/joined the trip/i)).toBeInTheDocument()
       expect(screen.getByText(/changed member role/i)).toBeInTheDocument()
       expect(screen.queryByText(/Beach Villa Stay/i)).not.toBeInTheDocument()
 
       // Click "all" tab
-      await user.click(screen.getByRole("button", { name: /^all$/i }))
+      await user.click(screen.getByRole("tab", { name: /^all$/i }))
       expect(screen.getByText(/Beach Villa Stay/i)).toBeInTheDocument()
       expect(screen.getByText(/joined the trip/i)).toBeInTheDocument()
     })
@@ -828,7 +828,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
         "/trips/t_goa/activity",
       )
 
-      await user.click(screen.getByRole("button", { name: /^settlements$/i }))
+      await user.click(screen.getByRole("tab", { name: /^settlements$/i }))
       expect(
         screen.getByText((_content, element) =>
           element?.tagName.toLowerCase() === "p" &&
