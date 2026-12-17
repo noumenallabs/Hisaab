@@ -8,12 +8,9 @@ import { formatMinor } from "@/lib/currency"
 import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
-import { CategoryBreakdown } from "./CategoryBreakdown"
 import { SettlementHistory } from "./SettlementHistory"
 import { PairwiseBreakdownDialog } from "./PairwiseBreakdownDialog"
 import { ShareSummaryModal } from "./ShareSummaryModal"
-import { shareTripSummary } from "./shareSummary"
-import { DailyBreakdown } from "./DailyBreakdown"
 import { computeDayDebts, computeDayTimeline } from "./dayMath"
 import {
   computeCategoryDebts,
@@ -33,7 +30,7 @@ export function BalancesPage() {
   const { toast } = useToast()
   const { data, isLoading, isError, isFetching, refetch } = useBalances(tripId!)
   const { data: membersData, isLoading: membersLoading, isError: membersError } = useTripMembers(tripId!)
-  const { data: expensesData, isError: expensesError, isLoading: expensesLoading, refetch: refetchExpenses } = useExpenses(tripId!)
+  const { data: expensesData, isError: expensesError, isLoading: expensesLoading } = useExpenses(tripId!)
   const { data: settlementsData, isError: historyError, isLoading: historyLoading, refetch: refetchHistory } = useSettlements(tripId!)
   const { user } = useAuth()
   const { data: trip } = useTrip(tripId!)
@@ -248,125 +245,11 @@ export function BalancesPage() {
         </p>
       )}
 
-      {/* 2-Column Responsive Layout */}
+      {/* 2-Column Responsive Layout: Suggested payments first in DOM on mobile, right column on lg+ */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Net Position Summary Cards */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
-              Individual Positions ({members.length})
-            </h2>
-            <span className="text-xs text-ink-faint">All active expenses</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {members.map((m) => {
-              const r = rows[m.id] ?? { paid: 0, owed: 0, sent: 0, received: 0, net: 0 }
-              const v = r.net
-              const isPositive = v > 0
-              const isNegative = v < 0
-
-              return (
-                <div
-                  key={m.id}
-                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar
-                        name={m.name}
-                        id={m.id}
-                        isCurrentUser={m.id === user?.id}
-                        size="md"
-                      />
-                      <p className="text-sm font-bold text-ink">
-                        {m.name}
-                        {m.id === user?.id && (
-                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
-                            You
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                        isPositive
-                          ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
-                          : isNegative
-                          ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
-                          : "border border-hair bg-canvas/80 text-ink-soft"
-                      }`}
-                    >
-                      {isPositive ? (
-                        <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Receives
-                        </>
-                      ) : isNegative ? (
-                        <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                          Owes
-                        </>
-                      ) : (
-                        <>
-                          <Check size={10} className="text-ink-soft" />
-                          Settled
-                        </>
-                      )}
-                    </span>
-                  </div>
-
-                  <p
-                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
-                      isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-ink"
-                    }`}
-                  >
-                    {formatMinor(v, baseCurrency)}
-                  </p>
-
-                  <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
-                    <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.paid, baseCurrency)}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.owed, baseCurrency)}
-                      </span>
-                    </div>
-                    {(r.sent > 0 || r.received > 0) && (
-                      <>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.sent, baseCurrency)}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.received, baseCurrency)}
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Right Column: Simplified Transfers / Settle */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs sticky top-20">
+        {/* Suggested payments / Settle — first on mobile, right column on desktop */}
+        <div className="space-y-4 lg:col-span-5 lg:order-2">
+          <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:sticky lg:top-20">
             {/* Header Title + My Debts toggle */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
               <div>
@@ -647,26 +530,121 @@ export function BalancesPage() {
             )}
           </div>
         </div>
+
+        {/* Individual Positions — second on mobile, left column on desktop */}
+        <div className="space-y-4 lg:col-span-7 lg:order-1">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
+              Individual Positions ({members.length})
+            </h2>
+            <span className="text-xs text-ink-faint">All active expenses</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {members.map((m) => {
+              const r = rows[m.id] ?? { paid: 0, owed: 0, sent: 0, received: 0, net: 0 }
+              const v = r.net
+              const isPositive = v > 0
+              const isNegative = v < 0
+
+              return (
+                <div
+                  key={m.id}
+                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <UserAvatar
+                        name={m.name}
+                        id={m.id}
+                        isCurrentUser={m.id === user?.id}
+                        size="md"
+                      />
+                      <p className="text-sm font-bold text-ink">
+                        {m.name}
+                        {m.id === user?.id && (
+                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                            You
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                        isPositive
+                          ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
+                          : isNegative
+                          ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
+                          : "border border-hair bg-canvas/80 text-ink-soft"
+                      }`}
+                    >
+                      {isPositive ? (
+                        <>
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Receives
+                        </>
+                      ) : isNegative ? (
+                        <>
+                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                          Owes
+                        </>
+                      ) : (
+                        <>
+                          <Check size={10} className="text-ink-soft" />
+                          Settled
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  <p
+                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
+                      isPositive
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : isNegative
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-ink"
+                    }`}
+                  >
+                    {formatMinor(v, baseCurrency)}
+                  </p>
+
+                  <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
+                    <div className="min-w-0">
+                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
+                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                        {formatMinor(r.paid, baseCurrency)}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
+                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                        {formatMinor(r.owed, baseCurrency)}
+                      </span>
+                    </div>
+                    {(r.sent > 0 || r.received > 0) && (
+                      <>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
+                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                            {formatMinor(r.sent, baseCurrency)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
+                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                            {formatMinor(r.received, baseCurrency)}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
-
-      {/* Day-Wise Settlement Timeline Section */}
-      {expensesError && <p role="alert">Spending breakdown could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
-      {!expensesError && !expensesLoading && <><DailyBreakdown
-        timeline={dayTimeline}
-        currency={baseCurrency}
-        memberMap={memberMap}
-        currentUserId={user?.id}
-      />
-
-      {/* Category-Level Breakdown Section */}
-      <CategoryBreakdown
-        expenses={expensesData ?? []}
-        members={members}
-        currentUserId={user?.id}
-        baseCurrency={baseCurrency}
-      />
-
-      </>}
 
       {/* Settlement History Ledger */}
       {historyError && <p role="alert">Payment history could not be loaded. <button className="underline" onClick={() => refetchHistory()}>Retry</button></p>}

@@ -1,19 +1,93 @@
 import { Outlet, useParams, NavLink, Link, useLocation } from "react-router"
 import { TripNavigation } from "@/components/navigation/TripNavigation"
 import { tripKeys, useTrip } from "@/features/trips/hooks"
-import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useTripMembers } from "@/features/trips/useMembers"
+import { useExpenses } from "@/features/expenses/hooks"
+import { useBalances } from "@/features/balances/hooks"
+import { simplifyDebts } from "@/features/balances/balanceMath"
+import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
+import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft, Plus, UserPlus, Share2 } from "lucide-react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { getSupabase } from "@/lib/supabase"
 import { queryClient } from "@/lib/queryClient"
 import { useOnline } from "@/lib/network"
+
+const InviteTravelerModal = lazy(() =>
+  import("@/features/trips/InviteTravelerModal").then((m) => ({ default: m.InviteTravelerModal }))
+)
+const ShareSummaryModal = lazy(() =>
+  import("@/features/balances/ShareSummaryModal").then((m) => ({ default: m.ShareSummaryModal }))
+)
+
+function TripHeaderShareModal({
+  tripId,
+  trip,
+  onClose,
+}: {
+  tripId: string
+  trip: any
+  onClose: () => void
+}) {
+  const { data: membersData } = useTripMembers(tripId)
+  const { data: expensesData } = useExpenses(tripId)
+  const { data: balancesData } = useBalances(tripId)
+
+  const memberList = (membersData as any[]) ?? []
+  const memberMap = new Map<string, string>(
+    memberList.map((m: any) => [
+      String(m.user_id ?? m.id),
+      String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
+    ])
+  )
+  const activeExpenses = ((expensesData as any[]) ?? []).filter((e: any) => !e.deleted_at && !e.deleted)
+  const totalMinor = activeExpenses.reduce((s: number, e: any) => s + (e.amount_minor ?? e.amount ?? 0), 0)
+  const netBalances: Record<string, number> = {}
+  if (balancesData && (balancesData as any[]).length > 0) {
+    for (const r of balancesData as any[]) {
+      netBalances[r.user_id] = r.net_minor ?? 0
+    }
+  }
+  const simplifiedTransfers = simplifyDebts(netBalances)
+  const groupCategorySummary = computeGroupCategorySummary(activeExpenses)
+
+  return (
+    <ShareSummaryModal
+      open
+      onClose={onClose}
+      opts={{
+        tripName: trip?.name ?? "Trip",
+        currency: trip?.base_currency ?? "INR",
+        totalMinor,
+        expenseCount: activeExpenses.length,
+        memberCount: memberList.length,
+        destination: trip?.destination,
+        dates: trip?.start_date && trip?.end_date ? `${trip.start_date} → ${trip.end_date}` : trip?.start_date,
+        transfers: simplifiedTransfers.map((tr) => ({
+          fromName: memberMap.get(tr.fromId) ?? "Member",
+          toName: memberMap.get(tr.toId) ?? "Member",
+          amountMinor: tr.amount,
+        })),
+        categories: groupCategorySummary.categories.map((c) => ({
+          label: c.label,
+          emoji: c.emoji,
+          totalMinor: c.totalMinor,
+          percentage: c.percentage,
+        })),
+      }}
+    />
+  )
+}
 
 export function TripLayout() {
   const { tripId } = useParams()
   const { data: trip, isError: tripError } = useTrip(tripId!)
   const [syncStatus, setSyncStatus] = useState<"connecting" | "live" | "unavailable">("connecting")
   const [moreOpen, setMoreOpen] = useState(false)
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false)
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const location = useLocation()
   const online = useOnline()
+  const supabase = getSupabase()
   useEffect(() => { setMoreOpen(false) }, [location.key])
   const base = `/trips/${tripId}`
   useEffect(() => {
@@ -93,13 +167,20 @@ export function TripLayout() {
   ] as const
 
   // Proper navigation: always render chrome. Skeleton keeps nav mounted so mobile/desktop never lose navigation.
-  const headerTitle = trip?.name ?? (tripId ? "Trip" : "Trip")
-  const headerDestination = trip?.destination ?? ""
+  const t = trip as any
+  const headerTitle = t?.name ?? (tripId ? "Trip" : "Trip")
+  const headerDestination = t?.destination ?? ""
+  const headerDates =
+    t?.start_date && t?.end_date
+      ? `${t.start_date} → ${t.end_date}`
+      : t?.start_date ?? ""
+  const baseCurrency = t?.base_currency ?? ""
+  const canShowActiveActions = !!supabase && t?.status === "active"
 
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-6xl flex-col bg-canvas">
       <a href="#trip-content" className="skip-link">Skip to content</a>
-      <header className="border-b border-hair/60 bg-surface/90 backdrop-blur-md px-4 py-5 sm:px-8 transition-colors">
+      <header className="border-b border-hair/60 bg-surface/90 backdrop-blur-md px-4 py-3.5 sm:px-8 sm:py-5 transition-colors">
         <div className="flex items-center justify-between mb-2">
           <Link
             to="/trips"
@@ -116,22 +197,80 @@ export function TripLayout() {
                   : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
               }`}
             />
-            <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
+            <span className="text-[11px]">{!online ? "Offline" : !supabase ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
           </div>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {trip ? headerTitle : tripError ? "Trip unavailable" : <span className="inline-block h-5 w-40 animate-pulse rounded bg-hair" />}
-        </h1>
-        <p className="text-sm text-ink-soft">
-          {trip ? headerDestination : tripError ? "Could not load trip details." : <span className="inline-block h-4 w-32 animate-pulse rounded bg-hair/60" />}{" "}
-          {trip && (
-            <span className="ml-2 rounded-md border border-hair/60 bg-canvas px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
-              {trip.status}
-            </span>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight text-ink leading-tight break-words">
+              {trip ? headerTitle : tripError ? "Trip unavailable" : <span className="inline-block h-5 w-40 animate-pulse rounded bg-hair" />}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-ink-soft">
+              {trip ? (
+                <>
+                  {headerDestination && <span className="font-medium text-ink-soft break-words">{headerDestination}</span>}
+                  <span
+                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      t.status === "active"
+                        ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "border border-hair/60 bg-canvas text-ink-soft"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
+                  {headerDates && (
+                    <>
+                      <span aria-hidden="true" className="text-ink-faint">·</span>
+                      <span className="font-mono text-xs text-ink-soft tnum">{headerDates}</span>
+                    </>
+                  )}
+                  {baseCurrency && (
+                    <>
+                      <span aria-hidden="true" className="text-ink-faint">·</span>
+                      <span className="rounded-md border border-hair/60 bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
+                        {baseCurrency}
+                      </span>
+                    </>
+                  )}
+                </>
+              ) : tripError ? (
+                <span>Could not load trip details.</span>
+              ) : (
+                <span className="inline-block h-4 w-32 animate-pulse rounded bg-hair/60" />
+              )}
+            </div>
+          </div>
+
+          {canShowActiveActions && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                to={`${base}/expenses/new`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
+                aria-label="Add new expense"
+              >
+                <Plus size={15} /> Add expense
+              </Link>
+              <button
+                type="button"
+                onClick={() => setIsInviteModalOpen(true)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                aria-label="Invite traveler"
+              >
+                <UserPlus size={15} className="text-brand" /> Invite
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsShareModalOpen(true)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-semibold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                aria-label="Share trip summary"
+              >
+                <Share2 size={15} className="text-brand" /> Share
+              </button>
+            </div>
           )}
-        </p>
-        {trip?.status === "archived" && (
-          <div className="mt-3 rounded-xl border border-hair/80 bg-canvas/80 px-3.5 py-2 text-sm font-semibold text-ink-soft shadow-2xs">
+        </div>
+        {t?.status === "archived" && (
+          <div role="alert" className="mt-3 rounded-xl border border-hair/80 bg-canvas/80 px-3.5 py-2 text-sm font-semibold text-ink-soft shadow-2xs">
             Archived — read-only. No financial or membership changes allowed.
           </div>
         )}
@@ -142,6 +281,25 @@ export function TripLayout() {
       <div id="trip-content" className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:pt-8 md:pb-8">
         <Outlet />
       </div>
+      {isInviteModalOpen && tripId && (
+        <Suspense fallback={null}>
+          <InviteTravelerModal
+            open
+            onClose={() => setIsInviteModalOpen(false)}
+            tripId={tripId}
+            tripName={t?.name ?? "Trip"}
+          />
+        </Suspense>
+      )}
+      {isShareModalOpen && tripId && trip && (
+        <Suspense fallback={null}>
+          <TripHeaderShareModal
+            tripId={tripId}
+            trip={trip}
+            onClose={() => setIsShareModalOpen(false)}
+          />
+        </Suspense>
+      )}
       <nav
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-hair/60 backdrop-blur-md bg-surface/85 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] md:hidden transition-colors"
         aria-label="Trip sections"

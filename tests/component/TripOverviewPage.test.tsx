@@ -3,11 +3,25 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
+import { ToastProvider } from "@/components/feedback/ToastProvider"
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => null,
+vi.mock("@/lib/network", () => ({
+  useOnline: () => true,
 }))
+
+vi.mock("@/lib/supabase", () => {
+  const chain: any = {}
+  chain.on = () => chain
+  chain.subscribe = () => chain
+  return {
+    getSupabase: () => ({
+      channel: () => chain,
+      removeChannel: vi.fn(),
+    }),
+  }
+})
 
 const mockAuthUser = {
   id: "u_arun",
@@ -132,11 +146,15 @@ function renderTripOverview(tripId = "t_goa") {
   })
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
+          <Routes>
+            <Route path="/trips/:tripId" element={<TripLayout />}>
+              <Route index element={<TripOverviewPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
@@ -156,9 +174,6 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
       screen.getByRole("link", { name: /Add new expense/i }),
     ).toBeInTheDocument()
     expect(
-      screen.getAllByRole("button", { name: /Record payment/i })[0],
-    ).toBeInTheDocument()
-    expect(
       screen.getByRole("button", { name: /Invite traveler/i }),
     ).toBeInTheDocument()
     expect(
@@ -170,7 +185,7 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     renderTripOverview()
     expect(screen.getByText("Total Spending")).toBeInTheDocument()
     expect(screen.getByText("Avg / Person")).toBeInTheDocument()
-    expect(screen.getByText("Expenses")).toBeInTheDocument()
+    expect(screen.getAllByText("Expenses").length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText("Members")).toBeInTheDocument()
     expect(
       screen.getByText(/Across 2 recorded transactions/),
@@ -200,13 +215,15 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     expect(screen.getAllByText(/Food/).length).toBeGreaterThan(0)
   })
 
-  it("renders member financial breakdown with paid, share, and net badges", () => {
+  it("scopes Overview to spending analytics and recent expenses without Member Breakdown or Quick Settlements", () => {
     renderTripOverview()
-    expect(screen.getByText(/Member Breakdown/)).toBeInTheDocument()
-    expect(screen.getAllByText("Arun Menon").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Sneha Rao").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Dev Patel").length).toBeGreaterThan(0)
-    expect(screen.getByText("+₹8,000.00")).toBeInTheDocument()
+    expect(screen.queryByText(/Member Breakdown/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Quick Settlements/)).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Settle balances/i })).toHaveAttribute(
+      "href",
+      "/trips/t_goa/balances",
+    )
+    expect(screen.getByText("Recent Expenses")).toBeInTheDocument()
   })
 
   it("opens invite traveler modal when Invite button is clicked", async () => {
@@ -217,7 +234,7 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     expect(
       await screen.findByRole("dialog", { name: /Invite Travelers/i }),
     ).toBeInTheDocument()
-    expect(screen.getByText("Active Trip Invite Code")).toBeInTheDocument()
+    expect(await screen.findByText("Active Trip Invite Code")).toBeInTheDocument()
   })
 
   it("opens share trip summary modal when Share button is clicked", async () => {
@@ -227,16 +244,6 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     await user.click(shareBtn)
     expect(
       await screen.findByRole("dialog", { name: /Share Trip Summary/i }),
-    ).toBeInTheDocument()
-  })
-
-  it("opens settlement dialog when Settle up quick action is clicked", async () => {
-    const user = userEvent.setup()
-    renderTripOverview()
-    const settleBtn = screen.getAllByRole("button", { name: /Record payment/i })[0]
-    await user.click(settleBtn)
-    expect(
-      await screen.findByRole("dialog", { name: /Record payment/i }),
     ).toBeInTheDocument()
   })
 
