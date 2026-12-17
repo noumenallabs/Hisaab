@@ -183,7 +183,7 @@ export function ProfilePage() {
 
           <button
             disabled={isSubmitting}
-            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-on-accent shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
           >
             {isSubmitting ? "Saving changes…" : "Save changes"}
           </button>

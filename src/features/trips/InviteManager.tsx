@@ -95,7 +95,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
           onClick={() => create.mutate()}
           disabled={create.isPending}
           aria-busy={create.isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-on-accent hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
         >
           <Plus size={16} /> {create.isPending ? "Generating…" : "Generate new"}
         </button>
@@ -162,7 +162,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
                   <button
                     onClick={() => setConfirmRevoke(inv.id)}
                     disabled={revoke.isPending}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-on-accent disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
                   >
                     <Ban size={13} /> Revoke
                   </button>

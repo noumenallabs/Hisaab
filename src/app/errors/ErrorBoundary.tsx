@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="mt-4 flex gap-2">
             <button
               onClick={() => this.setState({ hasError: false, error: null })}
-              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-on-accent"
             >
               Retry
             </button>
@@ -57,7 +57,7 @@ export function RouteErrorBoundary() {
         <div className="mt-6 flex justify-center gap-3">
           <button
             onClick={() => window.location.reload()}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-colors"
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-accent shadow-sm hover:bg-blue-700 transition-colors"
           >
             Reload page
           </button>

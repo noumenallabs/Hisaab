@@ -136,7 +136,7 @@ export function TripSettingsPage() {
             <button
               type="submit"
               disabled={isAdding || !online || !addEmail.trim()}
-              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
+              className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-on-accent hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
             >
               {isAdding ? "Adding…" : "Add member"}
             </button>
@@ -189,7 +189,7 @@ export function TripSettingsPage() {
                   </button>
                   <button
                     onClick={() => setConfirm(uid)}
-                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-on-accent active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={`Remove ${m.name}`}
                     disabled={roleUnresolved || !online}
                   >
@@ -237,7 +237,7 @@ export function TripSettingsPage() {
           ) : (
             <button
               onClick={() => act(() => markSettled(tripId!), "Marked settled")}
-              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-accent hover:bg-blue-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
               Mark settled
             </button>
@@ -251,7 +251,7 @@ export function TripSettingsPage() {
           {isAdmin && (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-on-accent hover:bg-red-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip
@@ -267,7 +267,7 @@ export function TripSettingsPage() {
           {isAdmin && (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all cursor-pointer"
+              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-on-accent hover:bg-red-700 active:scale-[0.98] transition-all cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip (admin)

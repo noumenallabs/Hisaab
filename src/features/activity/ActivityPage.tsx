@@ -111,7 +111,7 @@ export function ActivityPage() {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
+                filter === f ? "text-on-accent font-bold" : "text-ink-soft hover:text-ink"
               }`}
             >
               {f}

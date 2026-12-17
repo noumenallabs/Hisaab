@@ -230,12 +230,12 @@ export function InviteTravelerModal({
                   onClick={() =>
                     copyToClipboard(`${origin}/join/${activeCode}`, "link")
                   }
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-on-accent shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
                   aria-label="Copy direct join link"
                 >
                   {copiedLink === `${origin}/join/${activeCode}` ? (
                     <>
-                      <Check size={14} className="text-white" /> Copied Link
+                      <Check size={14} className="text-on-accent" /> Copied Link
                     </>
                   ) : (
                     <>
@@ -273,7 +273,7 @@ export function InviteTravelerModal({
               type="button"
               onClick={() => create.mutate()}
               disabled={create.isPending}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-on-accent shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <Plus size={16} />{" "}
               {create.isPending ? "Generating…" : "Generate Invite Code"}
