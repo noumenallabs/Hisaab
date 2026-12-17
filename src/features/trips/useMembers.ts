@@ -2,7 +2,18 @@ import { useQuery } from "@tanstack/react-query"
 import { getSupabase } from "@/lib/supabase"
 import type { TripRole } from "@/types/database"
 
-export type TripMember = { user_id: string; role: TripRole; name: string; email: string; avatar_path: string | null; joined_at: string; is_pending: boolean | null }
+export type TripMember = {
+  user_id: string
+  role: TripRole
+  name: string
+  email: string
+  avatar_path: string | null
+  joined_at: string
+  is_pending: boolean | null
+  upi_vpa?: string | null
+  venmo_handle?: string | null
+  paypal_handle?: string | null
+}
 
 export const tripMembersKeys = {
   all: ["trip_members"] as const,

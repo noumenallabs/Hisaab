@@ -33,6 +33,25 @@ test("sample trip opens through its invite and identifies itself as read-only", 
   await expect(history).toContainText("Jordan Lee")
   await expect(history).toContainText("Alex Morgan")
   await expect(history).toContainText("Partial payment")
+
+  // Per-debtor Remind action opens reminder dialog with saved PayPal.me link
+  const remindBtn = page.getByRole("button", { name: /Remind/i }).first()
+  await expect(remindBtn).toBeVisible()
+  await remindBtn.click()
+  const reminderDialog = page.getByRole("dialog", { name: /Remind/i })
+  await expect(reminderDialog).toBeVisible()
+  await expect(reminderDialog).toContainText("paypal.me/alexmorgan")
+  await reminderDialog.getByRole("button", { name: /Close reminder dialog/i }).click()
+  await expect(reminderDialog).toHaveCount(0)
+
+  // Profile page shows optional Payout Methods section and enforces demo read-only mode
+  await page.goto("/profile")
+  await expect(page.getByText(/Payout Methods/i)).toBeVisible()
+  await expect(page.getByLabel(/UPI ID \(VPA\)/i)).toBeVisible()
+  await expect(page.getByLabel(/Venmo Username/i)).toBeVisible()
+  await expect(page.getByLabel(/PayPal\.me Handle/i)).toBeVisible()
+  await page.getByRole("button", { name: /Save changes/i }).click()
+  await expect(page.getByText(/Profile editing is unavailable in demo mode/i)).toBeVisible()
 })
 
 test("invalid sample code does not open a trip", async ({ page }) => {
