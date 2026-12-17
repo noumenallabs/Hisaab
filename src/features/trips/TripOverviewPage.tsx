@@ -4,7 +4,7 @@ import { useTripMembers } from "./useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
@@ -182,11 +182,11 @@ export function TripOverviewPage() {
                 {baseCurrency}
               </span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words text-balance">
               {t.name}
             </h1>
             {t.destination && (
-              <p className="mt-1 text-sm text-ink-soft break-words">
+              <p className="mt-1 text-sm text-ink-soft break-words text-pretty">
                 📍 {t.destination} {t.start_date ? `· ${t.start_date} → ${t.end_date}` : ""}
               </p>
             )}
@@ -264,16 +264,20 @@ export function TripOverviewPage() {
                     </>
                   )}
                 </p>
-                <p
-                  className={`mt-0.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight tnum truncate ${
-                    isUserOwed
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : isUserOwing
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-ink"
-                  }`}
-                >
-                  {formatMinor(Math.abs(currentUserNetMinor), baseCurrency)}
+                <p className="mt-0.5 truncate">
+                  <CurrencyAmount
+                    minor={Math.abs(currentUserNetMinor)}
+                    currency={baseCurrency}
+                    tone="inherit"
+                    size="3xl"
+                    className={`font-bold tracking-tight ${
+                      isUserOwed
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : isUserOwing
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-ink"
+                    }`}
+                  />
                 </p>
               </div>
             </div>
@@ -304,8 +308,13 @@ export function TripOverviewPage() {
               {baseCurrency}
             </span>
           </div>
-          <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(totalMinor, baseCurrency)}
+          <p className="mt-2 truncate">
+            <CurrencyAmount
+              minor={totalMinor}
+              currency={baseCurrency}
+              size="3xl"
+              className="font-bold tracking-tight"
+            />
           </p>
           <p className="mt-1 text-xs text-ink-soft truncate">
             {`Across ${expenseCount} recorded ${expenseCount === 1 ? "transaction" : "transactions"}`}
@@ -317,8 +326,12 @@ export function TripOverviewPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
             Avg / Person
           </p>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(avgMinor, baseCurrency)}
+          <p className="mt-2 truncate">
+            <CurrencyAmount
+              minor={avgMinor}
+              currency={baseCurrency}
+              className="text-xl sm:text-2xl font-bold tracking-tight"
+            />
           </p>
           <p className="mt-1 text-[11px] text-ink-faint">
             For {memberCount} members
@@ -356,10 +369,10 @@ export function TripOverviewPage() {
             ✈️
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-ink">
+            <h2 className="text-xl font-bold tracking-tight text-ink text-balance">
               Welcome to your Travel Finance Hub!
             </h2>
-            <p className="mt-1 text-xs text-ink-soft max-w-md mx-auto">
+            <p className="mt-1 text-xs text-ink-soft max-w-md mx-auto text-pretty">
               Get your trip started in 3 simple steps. Add members, track shared costs, and settle up effortlessly.
             </p>
           </div>
@@ -442,12 +455,12 @@ export function TripOverviewPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {peakDay && (
-                    <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-ink-soft border border-hair">
-                      Peak: Day {peakDay.dayNumber} ({formatMinor(peakDay.totalMinor, baseCurrency)})
+                    <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-ink-soft border border-hair tnum tabular-nums">
+                      Peak: Day {peakDay.dayNumber} (<CurrencyAmount minor={peakDay.totalMinor} currency={baseCurrency} asText />)
                     </span>
                   )}
-                  <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-brand border border-hair">
-                    Avg: {formatMinor(avgDailySpend, baseCurrency)}/day
+                  <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-brand border border-hair tnum tabular-nums">
+                    Avg: <CurrencyAmount minor={avgDailySpend} currency={baseCurrency} asText />/day
                   </span>
                 </div>
               </div>
@@ -594,11 +607,9 @@ export function TripOverviewPage() {
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
-                            {isPositive
-                              ? `+${formatMinor(r.net, baseCurrency)}`
-                              : isNegative
-                              ? `-${formatMinor(Math.abs(r.net), baseCurrency)}`
-                              : !balancesComplete ? "Unavailable" : memberList.length === 1
+                            {isPositive || isNegative ? (
+                              <CurrencyAmount minor={r.net} currency={baseCurrency} signed tone="inherit" />
+                            ) : !balancesComplete ? "Unavailable" : memberList.length === 1
                               ? "Settled Up"
                               : "Settled"}
                           </span>
@@ -608,10 +619,10 @@ export function TripOverviewPage() {
                         <div className="space-y-1">
                           <div className="flex flex-wrap justify-between gap-1 text-[11px] text-ink-soft">
                             <span className="truncate">
-                              Paid: <b className="font-mono text-ink tnum">{formatMinor(r.paid, baseCurrency)}</b> ({paidPct}%)
+                              Paid: <CurrencyAmount minor={r.paid} currency={baseCurrency} className="font-bold" /> ({paidPct}%)
                             </span>
                             <span className="truncate">
-                              Share: <b className="font-mono text-ink tnum">{formatMinor(r.owed, baseCurrency)}</b>
+                              Share: <CurrencyAmount minor={r.owed} currency={baseCurrency} className="font-bold" />
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas border border-hair">
@@ -672,8 +683,8 @@ export function TripOverviewPage() {
                               <span className="text-ink-soft">pays</span>{" "}
                               <span className="font-bold text-ink">{toName}</span>
                             </p>
-                            <p className="mt-0.5 font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(tr.amount, baseCurrency)}
+                            <p className="mt-0.5">
+                              <CurrencyAmount minor={tr.amount} currency={baseCurrency} size="xs" className="font-bold" />
                             </p>
                           </div>
                           {!!supabase && t.status === "active" && !balancesFetching && !balancesError && (user?.id === tr.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user?.id)?.role === "owner") && (
@@ -728,9 +739,12 @@ export function TripOverviewPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0 ml-3">
-                            <span className="font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(exp.amount_minor ?? exp.amount ?? 0, baseCurrency)}
-                            </span>
+                            <CurrencyAmount
+                              minor={exp.amount_minor ?? exp.amount ?? 0}
+                              currency={baseCurrency}
+                              size="xs"
+                              className="font-bold"
+                            />
                             <ChevronRight size={14} className="text-ink-faint shrink-0" />
                           </div>
                         </Link>

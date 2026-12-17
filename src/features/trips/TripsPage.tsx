@@ -1,7 +1,7 @@
 import { Link } from "react-router"
 import { ArrowRight, Plus, Users } from "lucide-react"
 import { useTripsQuery } from "./hooks"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
 
@@ -25,10 +25,10 @@ export function TripsPage() {
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-brand">
               Your workspaces
             </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance">
               Trips, without the maths.
             </h1>
-            <p className="mt-2 text-sm text-ink-soft">
+            <p className="mt-2 text-sm text-ink-soft text-pretty">
               Choose a trip to review what’s spent, owed, and settled.
             </p>
           </div>
@@ -102,7 +102,16 @@ export function TripsPage() {
                 <div className="relative mt-6 grid grid-cols-3 gap-2 border-t border-hair pt-4 text-xs">
                   <span className="min-w-0">
                     <b className="block font-mono text-sm font-bold text-ink tnum tabular-nums truncate">
-                      {t.total || t.total_minor ? formatMinor(t.total ?? t.total_minor ?? 0, t.base_currency ?? "INR") : "—"}
+                      {t.total || t.total_minor ? (
+                        <CurrencyAmount
+                          minor={t.total ?? t.total_minor ?? 0}
+                          currency={t.base_currency ?? "INR"}
+                          tone="inherit"
+                          className="font-bold"
+                        />
+                      ) : (
+                        "—"
+                      )}
                     </b>
                     <span className="text-ink-faint text-[10px] truncate block">Tracked</span>
                   </span>

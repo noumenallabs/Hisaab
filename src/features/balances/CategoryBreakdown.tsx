@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import {
   computeCategoryBreakdown,
   computeGroupCategorySummary,
@@ -46,10 +46,10 @@ export function CategoryBreakdown({
             <PieChart size={18} />
           </div>
           <div>
-            <h2 id="category-breakdown-heading" className="text-sm font-bold uppercase tracking-wider text-ink">
+            <h2 id="category-breakdown-heading" className="text-sm font-bold uppercase tracking-wider text-ink text-balance">
               Category Breakdown
             </h2>
-            <p className="text-xs text-ink-soft">
+            <p className="text-xs text-ink-soft text-pretty">
               {isGroup
                 ? "Total spending distribution across the trip"
                 : `${selectedMemberName}'s share and out-of-pocket spending`}
@@ -116,7 +116,7 @@ export function CategoryBreakdown({
                   ))}
                 </div>
                 <div className="flex justify-between text-[11px] text-ink-faint">
-                  <span>Trip Total: <span className="font-mono font-bold text-ink tnum">{formatMinor(groupSummary.totalTripMinor, baseCurrency)}</span></span>
+                  <span>Trip Total: <CurrencyAmount minor={groupSummary.totalTripMinor} currency={baseCurrency} className="font-bold" /></span>
                   <span>{nonZeroGroupItems.length} active categories</span>
                 </div>
               </div>
@@ -143,8 +143,8 @@ export function CategoryBreakdown({
                         {c.percentage.toFixed(0)}%
                       </span>
                     </div>
-                    <p className="mt-2 font-mono text-base font-bold text-ink tnum">
-                      {formatMinor(c.totalMinor, baseCurrency)}
+                    <p className="mt-2">
+                      <CurrencyAmount minor={c.totalMinor} currency={baseCurrency} size="base" className="font-bold" />
                     </p>
                     <p className="mt-1 text-[11px] text-ink-faint">
                       {c.expenseCount} {c.expenseCount === 1 ? "expense" : "expenses"}
@@ -177,26 +177,22 @@ export function CategoryBreakdown({
                               : "bg-canvas text-ink-soft"
                           }`}
                         >
-                          {isCredit
-                            ? `+${formatMinor(c.netMinor, baseCurrency)}`
-                            : isDebit
-                            ? `-${formatMinor(Math.abs(c.netMinor), baseCurrency)}`
-                            : "Settled"}
+                          {isCredit || isDebit ? (
+                            <CurrencyAmount minor={c.netMinor} currency={baseCurrency} signed tone="inherit" />
+                          ) : (
+                            "Settled"
+                          )}
                         </span>
                       </div>
 
                       <div className="mt-3 grid grid-cols-2 gap-2 text-ink-soft bg-surface p-2 rounded-lg border border-hair/50">
                         <div>
                           <span className="block text-[10px] text-ink-faint uppercase font-bold">Paid</span>
-                          <span className="font-mono font-bold text-ink tnum">
-                            {formatMinor(c.paidMinor, baseCurrency)}
-                          </span>
+                          <CurrencyAmount minor={c.paidMinor} currency={baseCurrency} className="font-bold" />
                         </div>
                         <div>
                           <span className="block text-[10px] text-ink-faint uppercase font-bold">Your Share</span>
-                          <span className="font-mono font-bold text-ink tnum">
-                            {formatMinor(c.shareMinor, baseCurrency)}
-                          </span>
+                          <CurrencyAmount minor={c.shareMinor} currency={baseCurrency} className="font-bold" />
                         </div>
                       </div>
                     </div>
