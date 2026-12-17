@@ -28,18 +28,12 @@ const profileSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(60, "Name must be 60 characters or fewer"),
   upi_vpa: z
     .string()
-    .optional()
-    .default("")
     .refine(isValidUpiVpa, "Enter a valid UPI ID (e.g. name@okaxis)"),
   venmo_handle: z
     .string()
-    .optional()
-    .default("")
     .refine(isValidVenmoHandle, "Venmo username must be 1–30 letters, numbers, _ or -"),
   paypal_handle: z
     .string()
-    .optional()
-    .default("")
     .refine(isValidPaypalHandle, "Enter a valid PayPal.me handle (up to 40 characters)"),
 })
 
