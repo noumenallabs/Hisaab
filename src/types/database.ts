@@ -142,6 +142,7 @@ export interface Database {
         Returns: string
       }
       save_expense: { Args: { p_payload: Json }; Returns: Json }
+      import_expenses_batch: { Args: { p_payload: Json }; Returns: Json }
       soft_delete_expense: {
         Args: { p_expense_id: string; p_request_id: string }
         Returns: void

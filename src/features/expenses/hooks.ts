@@ -3,6 +3,7 @@ import {
   fetchExpenses,
   fetchExpense,
   saveExpense,
+  importExpensesBatch,
   softDeleteExpense,
   restoreExpense,
 } from "./api"
@@ -34,6 +35,18 @@ export function useSaveExpense(tripId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) })
       qc.invalidateQueries({ queryKey: ["balances", tripId] })
+    },
+  })
+}
+export function useImportExpensesBatch(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: importExpensesBatch,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) })
+      qc.invalidateQueries({ queryKey: ["balances", tripId] })
+      qc.invalidateQueries({ queryKey: ["trip", tripId] })
+      qc.invalidateQueries({ queryKey: ["trips"] })
     },
   })
 }

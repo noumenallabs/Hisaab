@@ -5,10 +5,12 @@ import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
-import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
+import { Plus, Search, Download, Upload, Paperclip, Filter, ArrowRight } from "lucide-react"
 import { downloadExpensesCsv } from "./csvExport"
-import { useMemo, useState, useEffect } from "react"
+import { useMemo, useState, useEffect, useRef, lazy, Suspense } from "react"
 import { useAuth } from "@/lib/auth"
+
+const CsvImportModal = lazy(() => import("./CsvImportModal"))
 
 export function ExpensesPage() {
   const { tripId } = useParams()
@@ -29,6 +31,8 @@ export function ExpensesPage() {
   const isOwner = !!(user?.id && (members as any[])?.some((m) => (m.user_id === user.id || m.id === user.id) && m.role === "owner"))
   const [showDeleted, setShowDeleted] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const wantsAutoImport = useRef(params.get("import") === "csv")
   const effectiveIncludeDeleted = isOwner && showDeleted
   const q = useExpenses(tripId!, { includeDeleted: effectiveIncludeDeleted })
   const supabase = getSupabase()
@@ -75,11 +79,29 @@ export function ExpensesPage() {
     return arr
   }, [filtered, sortBy])
 
-  if (q.isLoading) return <Skeleton className="h-40" />
-  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
   const canAdd = !!supabase && !isArchived && !isSettled
+
+  useEffect(() => {
+    if (wantsAutoImport.current && canAdd && trip) {
+      wantsAutoImport.current = false
+      setImportOpen(true)
+    }
+  }, [canAdd, trip])
+
+  const importMembers = useMemo(
+    () =>
+      ((members as any[]) ?? []).map((m: any) => ({
+        user_id: String(m.user_id ?? m.id),
+        name: String(m.name ?? m.email ?? (m.user_id ?? m.id)?.slice(0, 8)),
+        email: m.email ? String(m.email) : undefined,
+      })),
+    [members],
+  )
+
+  if (q.isLoading) return <Skeleton className="h-40" />
+  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
 
   function handleExportCsv() {
     downloadExpensesCsv(
@@ -103,7 +125,7 @@ export function ExpensesPage() {
             Showing {Math.min(visible, filtered.length)} of {filtered.length} {filtered.length !== list.length ? `filtered (${list.length} total)` : ""} transactions
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {list.length > 0 && (
             <button
               type="button"
@@ -114,6 +136,24 @@ export function ExpensesPage() {
               <Download size={15} className="text-brand" /> Export CSV
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            disabled={!canAdd}
+            title={
+              !canAdd
+                ? !supabase
+                  ? "Import is unavailable in demo mode"
+                  : isArchived
+                  ? "Archived trips are read-only"
+                  : "Settled trips cannot accept new expenses"
+                : "Import expenses from Splitwise or CSV"
+            }
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hair bg-surface px-3.5 text-xs font-bold text-ink shadow-2xs hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition-all duration-150 ease-spring cursor-pointer"
+            aria-label="Import expenses from CSV"
+          >
+            <Upload size={15} className="text-brand" /> Import CSV
+          </button>
           {canAdd ? (
             <Link
               to={`/trips/${tripId}/expenses/new`}
@@ -285,13 +325,20 @@ export function ExpensesPage() {
             <p className="mt-1 text-xs text-ink-soft max-w-sm mx-auto">Add your first expense to calculate splits and group balances automatically.</p>
           </div>
           {canAdd && (
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 to={`/trips/${tripId}/expenses/new`}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
               >
                 <Plus size={16} /> Add first expense
               </Link>
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-5 text-sm font-bold text-ink hover:bg-canvas shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring cursor-pointer"
+              >
+                <Upload size={16} className="text-brand" /> Import CSV
+              </button>
             </div>
           )}
         </div>
@@ -415,6 +462,19 @@ export function ExpensesPage() {
             </div>
           )}
         </div>
+      )}
+
+      {importOpen && canAdd && (
+        <Suspense fallback={null}>
+          <CsvImportModal
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            tripId={tripId!}
+            baseCurrency={(trip as any)?.base_currency ?? "INR"}
+            members={importMembers}
+            currentUserId={user?.id ?? null}
+          />
+        </Suspense>
       )}
     </div>
   )

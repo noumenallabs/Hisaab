@@ -2,15 +2,17 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { tripSchema } from "./schemas"
 import { z } from "zod"
-import { Link, useNavigate } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 import { useCreateTrip } from "./hooks"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { ArrowLeft, ArrowRight, Upload } from "lucide-react"
 import { useState } from "react"
 
 type Form = z.infer<typeof tripSchema>
 
 export function CreateTripPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const isImportFlow = searchParams.get("import") === "csv"
   const [err, setErr] = useState<string | null>(null)
   const today = new Date().toISOString().slice(0, 10)
   const defaultEnd = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
@@ -39,7 +41,7 @@ export function CreateTripPage() {
         end_date: v.endDate,
         base_currency: v.baseCurrency,
       })
-      navigate(`/trips/${id}`)
+      navigate(isImportFlow ? `/trips/${id}/expenses?import=csv` : `/trips/${id}`)
     } catch (e: any) {
       setErr(e.message)
     }
@@ -51,6 +53,14 @@ export function CreateTripPage() {
       copy="Start a shared record for the journey."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {isImportFlow && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-brand/20 bg-brand/5 px-3.5 py-2.5 text-xs text-ink">
+            <Upload size={15} className="text-brand shrink-0 mt-0.5" />
+            <span>
+              Create your trip first — the CSV / Splitwise import modal will open automatically once your trip is ready.
+            </span>
+          </div>
+        )}
         <label className="block text-xs font-semibold text-ink-soft">
           TRIP NAME
           <input
