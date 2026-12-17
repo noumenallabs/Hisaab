@@ -48,3 +48,24 @@ test("sample overview reflows at 200% zoom with reduced motion", async ({ page, 
   expect(overflow).toBe(false)
   await assertAccessible(page)
 })
+
+test("dark mode overview and balances pass WCAG AA contrast and sync theme-color", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await openSample(page)
+  const darkMeta = await page.locator('meta[name="theme-color"]').getAttribute("content")
+  expect(darkMeta).toBe("#000000")
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await assertAccessible(page)
+
+  // Navigate to Balances and verify dark mode contrast
+  await page.getByRole("navigation", { name: "Trip sections" }).getByRole("link", { name: "Balances" }).click()
+  await expect(page).toHaveURL(/\/trips\/demo-trip\/balances$/)
+  await assertAccessible(page)
+
+  // Switch OS preference back to light mode and verify theme-color updates to #f2f2f7
+  await page.emulateMedia({ colorScheme: "light" })
+  await expect(page.locator("html")).toHaveClass(/light/)
+  const lightMeta = await page.locator('meta[name="theme-color"]').getAttribute("content")
+  expect(lightMeta).toBe("#f2f2f7")
+  await assertAccessible(page)
+})

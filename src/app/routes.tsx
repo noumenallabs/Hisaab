@@ -53,7 +53,7 @@ function NotFound() {
       <div>
         <h1 className="text-3xl font-bold">404 — Not found</h1>
         <p className="mt-2 text-sm text-ink-soft">The page you requested does not exist.</p>
-        <Link to="/trips" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-white">Go to trips</Link>
+        <Link to="/trips" className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand hover:bg-brand-hover">Go to trips</Link>
       </div>
     </main>
   )

@@ -112,8 +112,8 @@ export function TripLayout() {
             <span
               className={`h-2 w-2 rounded-full ${
                 online && syncStatus === "live"
-                  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                  : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
+                  ? "bg-owed shadow-2xs"
+                  : "bg-warning shadow-2xs"
               }`}
             />
             <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>

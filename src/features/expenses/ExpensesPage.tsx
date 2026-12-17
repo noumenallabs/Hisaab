@@ -117,7 +117,7 @@ export function ExpensesPage() {
           {canAdd ? (
             <Link
               to={`/trips/${tripId}/expenses/new`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 ease-spring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-on-brand shadow-sm hover:bg-brand-hover active:scale-[0.98] transition-all duration-150 ease-spring"
             >
               <Plus size={16} /> Add expense
             </Link>
@@ -157,7 +157,7 @@ export function ExpensesPage() {
             <Filter size={15} />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
-              <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">
+              <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-on-brand">
                 {activeFiltersCount}
               </span>
             )}
@@ -288,7 +288,7 @@ export function ExpensesPage() {
             <div className="pt-2">
               <Link
                 to={`/trips/${tripId}/expenses/new`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand hover:bg-brand-hover shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
               >
                 <Plus size={16} /> Add first expense
               </Link>
@@ -355,7 +355,7 @@ export function ExpensesPage() {
                         to={`/trips/${tripId}/expenses/${e.id}`}
                         state={{ expensesSearch: params.toString() }}
                         className={`group flex items-center justify-between p-4 transition-all duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995] ${
-                          isDel ? "opacity-60 bg-red-50/40 dark:bg-red-950/30" : ""
+                          isDel ? "opacity-60 bg-owe-soft" : ""
                         }`}
                       >
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">

@@ -291,7 +291,7 @@ export function DailyBars({
                     </span>
                   </div>
                   {isItemPeak && (
-                    <span className="text-[9px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
+                    <span className="text-[9px] font-bold text-warning uppercase tracking-wide">
                       👑 Peak Day
                     </span>
                   )}
@@ -302,7 +302,7 @@ export function DailyBars({
 
               {/* Peak Marker Badge */}
               {isItemPeak && !isActive && (
-                <div className="absolute -top-4 text-[9px] font-bold text-amber-500 dark:text-amber-400 pointer-events-none">
+                <div className="absolute -top-4 text-[9px] font-bold text-warning pointer-events-none">
                   👑
                 </div>
               )}
@@ -318,8 +318,8 @@ export function DailyBars({
                       : isActive
                         ? "bg-brand scale-y-105"
                         : hasActive
-                          ? "bg-slate-200 dark:bg-slate-700 opacity-40"
-                          : "bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600"
+                          ? "bg-hair-opaque/40 opacity-40"
+                          : "bg-hair-opaque/40 hover:bg-hair-opaque/70"
                   }`}
                   style={{
                     height: `${h}%`,
