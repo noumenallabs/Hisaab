@@ -35,8 +35,10 @@ export function CategoryBreakdown({
   )
   const nonZeroGroupItems = groupSummary.categories.filter((c) => c.totalMinor > 0)
 
+  const isCurrentUser = Boolean(currentUserId && selectedMemberId === currentUserId)
   const selectedMemberName =
-    members.find((m) => m.id === selectedMemberId)?.name ?? "Your"
+    members.find((m) => m.id === selectedMemberId)?.name ?? "Member"
+  const shareLabel = isCurrentUser ? "Your Share" : `${selectedMemberName}'s Share`
 
   return (
     <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs">
@@ -193,7 +195,9 @@ export function CategoryBreakdown({
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] text-ink-faint uppercase font-bold">Your Share</span>
+                          <span className="block text-[10px] text-ink-faint uppercase font-bold">
+                            {shareLabel}
+                          </span>
                           <span className="font-mono font-bold text-ink tnum">
                             {formatMinor(c.shareMinor, baseCurrency)}
                           </span>

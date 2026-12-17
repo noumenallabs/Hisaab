@@ -642,7 +642,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getAllByText(/5,800/).length).toBeGreaterThan(0)
     })
 
-    it("switches settlement view modes between Overall, By Day, and By Category", async () => {
+    it("switches between Settle Up and Spending Breakdown tabs", async () => {
       const user = userEvent.setup()
       renderComponent(
         <Routes>
@@ -651,37 +651,29 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
         "/trips/t_goa/balances",
       )
 
-      // Default: Overall
-      expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
+      // Default: Settle Up tab
+      expect(screen.getByRole("tab", { name: /Settle Up/i })).toHaveAttribute("aria-selected", "true")
+      expect(screen.getByRole("heading", { name: /Suggested payments/i })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: /Payment history/i })).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: /By Day/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: /By Category/i })).not.toBeInTheDocument()
 
-      // Switch to By Day mode
-      const dayTab = screen.getByRole("button", { name: /By Day/i })
-      await user.click(dayTab)
+      // Switch to Spending Breakdown tab
+      const spendingTab = screen.getByRole("tab", { name: /Spending Breakdown/i })
+      await user.click(spendingTab)
 
-      expect(screen.getByText(/Expense-only shares across all days/i)).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /All Days/i })).toBeInTheDocument()
+      expect(spendingTab).toHaveAttribute("aria-selected", "true")
+      expect(screen.getByText(/exclude recorded payments/i)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: /Spending breakdown by day/i })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: /Category Breakdown/i })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: /Suggested payments/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: /Payment history/i })).not.toBeInTheDocument()
 
-      // Click Day 1 pill (D1) in settlement ribbon
-      const d1Btn = screen.getAllByRole("button", { name: /^D1/i })[0]
-      await user.click(d1Btn)
-      expect(screen.getByText(/Expense-only shares for/i)).toBeInTheDocument()
-
-      // Switch to By Category mode
-      const catTab = screen.getByRole("button", { name: /By Category/i })
-      await user.click(catTab)
-
-      expect(screen.getByText(/Expense-only shares across categories/i)).toBeInTheDocument()
-      expect(screen.getAllByRole("button", { name: /Food/i }).length).toBeGreaterThan(0)
-
-      // Click Food category pill
-      const foodBtn = screen.getAllByRole("button", { name: /Food/i })[0]
-      await user.click(foodBtn)
-      expect(screen.getByText(/Debts calculated for/i)).toBeInTheDocument()
-
-      // Switch back to Overall mode
-      const overallTab = screen.getByRole("button", { name: /Overall/i })
-      await user.click(overallTab)
-      expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
+      // Switch back to Settle Up tab
+      const settleTab = screen.getByRole("tab", { name: /Settle Up/i })
+      await user.click(settleTab)
+      expect(settleTab).toHaveAttribute("aria-selected", "true")
+      expect(screen.getByRole("heading", { name: /Suggested payments/i })).toBeInTheDocument()
     })
 
     it("filters transfers to 'My debts' when toggled", async () => {
@@ -700,7 +692,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       expect(screen.getAllByText("Arun Menon").length).toBeGreaterThan(0)
     })
 
-    it("does not offer payment actions for day-only expense shares", async () => {
+    it("does not offer payment actions in Spending Breakdown tab", async () => {
       const user = userEvent.setup()
       renderComponent(
         <Routes>
@@ -709,9 +701,8 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
         "/trips/t_goa/balances",
       )
 
-      // Switch to By Day and select D1
-      await user.click(screen.getByRole("button", { name: /By Day/i }))
-      await user.click(screen.getAllByRole("button", { name: /^D1/i })[0])
+      // Switch to Spending Breakdown tab
+      await user.click(screen.getByRole("tab", { name: /Spending Breakdown/i }))
 
       expect(screen.queryByRole("button", { name: /^Record payment/i })).not.toBeInTheDocument()
       expect(screen.queryByRole("dialog", { name: /Record payment/i })).not.toBeInTheDocument()

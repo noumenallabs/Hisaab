@@ -514,9 +514,8 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       )
 
       expect(screen.getByRole("heading", { name: /balances & settlements/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /overall/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /by day/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /by category/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /settle up/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /spending breakdown/i })).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /share trip settlement summary/i })).toBeInTheDocument()
 
       // Check debt filter tabs
