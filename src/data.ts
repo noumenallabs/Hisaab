@@ -2,7 +2,9 @@
 // This file retains Category type + categoryMeta (UI display) and shared domain types.
 // Do not add demo members/expenses/settlements/audit fixtures here.
 
-export type Category = "food" | "transport" | "accommodation" | "tickets" | "shopping" | "other"
+import { CATEGORY_REGISTRY, type Category } from "@/lib/categories"
+
+export type { Category }
 
 export type Member = {
   id: string; name: string; avatar: string; role: "owner" | "member"
@@ -31,10 +33,10 @@ export type Transfer = { fromId: string; toId: string; amount: number }
 export const categoryMeta: Record<Category, {
   label: string; color: string; bg: string
 }> = {
-  food: { label: "Food", color: "#ea580c", bg: "#fff1e9" },
-  transport: { label: "Transport", color: "#0284c7", bg: "#e6f4fb" },
-  accommodation: { label: "Stay", color: "#7c3aed", bg: "#f1ebfe" },
-  tickets: { label: "Tickets", color: "#db2777", bg: "#fdecf4" },
-  shopping: { label: "Shopping", color: "#a16207", bg: "#fbf3e0" },
-  other: { label: "Other", color: "#64748b", bg: "#eef1f4" },
+  food: { label: CATEGORY_REGISTRY.food.shortLabel, color: CATEGORY_REGISTRY.food.fgVar, bg: CATEGORY_REGISTRY.food.softVar },
+  transport: { label: CATEGORY_REGISTRY.transport.shortLabel, color: CATEGORY_REGISTRY.transport.fgVar, bg: CATEGORY_REGISTRY.transport.softVar },
+  accommodation: { label: CATEGORY_REGISTRY.accommodation.shortLabel, color: CATEGORY_REGISTRY.accommodation.fgVar, bg: CATEGORY_REGISTRY.accommodation.softVar },
+  tickets: { label: CATEGORY_REGISTRY.tickets.shortLabel, color: CATEGORY_REGISTRY.tickets.fgVar, bg: CATEGORY_REGISTRY.tickets.softVar },
+  shopping: { label: CATEGORY_REGISTRY.shopping.shortLabel, color: CATEGORY_REGISTRY.shopping.fgVar, bg: CATEGORY_REGISTRY.shopping.softVar },
+  other: { label: CATEGORY_REGISTRY.other.shortLabel, color: CATEGORY_REGISTRY.other.fgVar, bg: CATEGORY_REGISTRY.other.softVar },
 }

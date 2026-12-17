@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Hissaab — Shared trip expense tracking, fair splits, and easy settlements." />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1c2430" />
+    <meta name="theme-color" content="oklch(0.962 0.004 265)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -16,12 +16,17 @@
         try {
           var stored = localStorage.getItem('hissaab-theme');
           var isDark = stored === 'dark' || (stored !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
           if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.documentElement.classList.remove('light');
+            root.classList.add('dark');
+            root.classList.remove('light');
           } else {
-            document.documentElement.classList.add('light');
-            document.documentElement.classList.remove('dark');
+            root.classList.add('light');
+            root.classList.remove('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', isDark ? 'oklch(0 0 0)' : 'oklch(0.962 0.004 265)');
           }
         } catch (e) {}
       })();

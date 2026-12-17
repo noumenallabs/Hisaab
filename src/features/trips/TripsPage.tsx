@@ -11,7 +11,7 @@ export function TripsPage() {
   return (
     <>
         {!supabaseOn && (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="mt-4 rounded-lg border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn-fg">
             Read-only sample: explore the example trip. Creating trips and recording expenses require a connected backend.
           </div>
         )}
@@ -41,7 +41,7 @@ export function TripsPage() {
             </Link>
             <Link
               to="/trips/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
             >
               <Plus size={17} /> New trip
             </Link>
@@ -61,7 +61,7 @@ export function TripsPage() {
               action={
                 <Link
                   to="/trips/new"
-                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-brand-hover active:scale-[0.98] transition-all"
                 >
                   Create trip
                 </Link>
@@ -80,9 +80,9 @@ export function TripsPage() {
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                       t.status === "active"
-                        ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        ? "border border-owed/20 bg-owed-soft text-owed-fg"
                         : t.status === "settled"
-                        ? "border border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                        ? "border border-brand/20 bg-brand-soft text-brand-fg"
                         : "border border-hair bg-canvas/80 text-ink-soft"
                     }`}
                   >

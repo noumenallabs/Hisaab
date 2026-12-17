@@ -25,15 +25,15 @@ export function HissaabLogo({
       >
         <defs>
           <linearGradient id="hissaab-bg-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#2563EB" />
-            <stop offset="1" stopColor="#1D4ED8" />
+            <stop stopColor="var(--brand)" />
+            <stop offset="1" stopColor="var(--brand-hover)" />
           </linearGradient>
           <linearGradient id="hissaab-accent" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FFFFFF" />
-            <stop offset="1" stopColor="#E0E7FF" />
+            <stop stopColor="var(--brand-on)" />
+            <stop offset="1" stopColor="var(--brand-on-muted)" />
           </linearGradient>
           <filter id="hissaab-shadow" x="0" y="2" width="48" height="48" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#1E3A8A" floodOpacity="0.25" />
+            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--brand-deep)" floodOpacity="0.25" />
           </filter>
         </defs>
 
@@ -89,13 +89,13 @@ export function HissaabLogo({
           fill="url(#hissaab-accent)"
         />
 
-        {/* Equal/settled indicator accent dot in emerald */}
+        {/* Equal/settled indicator accent dot */}
         <circle
           cx="33"
           cy="13.5"
           r="2.5"
-          fill="#10B981"
-          stroke="#1E3A8A"
+          fill="var(--owed)"
+          stroke="var(--brand-deep)"
           strokeWidth="1"
         />
       </svg>

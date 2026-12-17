@@ -19,7 +19,7 @@ export function ThemeToggle({ className = "", size = 16 }: ThemeToggleProps) {
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
       {isDark ? (
-        <Sun size={size} className="text-amber-400 transition-transform duration-200 rotate-0 hover:rotate-45" />
+        <Sun size={size} className="text-warn transition-transform duration-200 rotate-0 hover:rotate-45" />
       ) : (
         <Moon size={size} className="text-ink-soft transition-transform duration-200 rotate-0 hover:-rotate-12" />
       )}

@@ -12,7 +12,27 @@ export interface ThemeContextValue {
 
 export const THEME_STORAGE_KEY = "hissaab-theme"
 
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  light: "oklch(0.962 0.004 265)",
+  dark: "oklch(0 0 0)",
+}
+
 const ThemeContext = createContext<ThemeContextValue | null>(null)
+
+function syncThemeColorMeta(resolvedTheme: ResolvedTheme) {
+  if (typeof document === "undefined") return
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) {
+    meta = document.createElement("meta")
+    meta.setAttribute("name", "theme-color")
+    document.head.appendChild(meta)
+  }
+  const computedCanvas =
+    typeof window !== "undefined" && typeof getComputedStyle === "function"
+      ? getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim()
+      : ""
+  meta.setAttribute("content", computedCanvas || THEME_COLORS[resolvedTheme])
+}
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined" || !window.matchMedia) return "light"
@@ -59,6 +79,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.classList.add("light")
       root.classList.remove("dark")
     }
+    syncThemeColorMeta(resolvedTheme)
   }, [resolvedTheme])
 
   const setTheme = (newTheme: Theme) => {

@@ -1,23 +1,58 @@
 import { simplifyDebts } from "./balanceMath"
+import {
+  CATEGORY_IDS,
+  CATEGORY_REGISTRY,
+  type ExpenseCategory,
+} from "@/lib/categories"
 
-export type ExpenseCategory =
-  | "food"
-  | "transport"
-  | "accommodation"
-  | "tickets"
-  | "shopping"
-  | "other"
+export type { ExpenseCategory }
 
 export const CATEGORY_META: Record<
   ExpenseCategory,
-  { label: string; emoji: string; color: string }
+  { label: string; emoji: string; color: string; colorVar: string; badgeClass: string }
 > = {
-  accommodation: { label: "Stay & Lodging", emoji: "🏨", color: "bg-indigo-500" },
-  transport: { label: "Transport & Fuel", emoji: "🚕", color: "bg-amber-500" },
-  food: { label: "Food & Dining", emoji: "🍕", color: "bg-orange-500" },
-  tickets: { label: "Tickets & Activities", emoji: "🎟️", color: "bg-purple-500" },
-  shopping: { label: "Shopping", emoji: "🛍️", color: "bg-pink-500" },
-  other: { label: "Other / Misc", emoji: "📦", color: "bg-slate-500" },
+  accommodation: {
+    label: CATEGORY_REGISTRY.accommodation.label,
+    emoji: CATEGORY_REGISTRY.accommodation.emoji,
+    color: CATEGORY_REGISTRY.accommodation.bgClass,
+    colorVar: CATEGORY_REGISTRY.accommodation.colorVar,
+    badgeClass: CATEGORY_REGISTRY.accommodation.badgeClass,
+  },
+  transport: {
+    label: CATEGORY_REGISTRY.transport.label,
+    emoji: CATEGORY_REGISTRY.transport.emoji,
+    color: CATEGORY_REGISTRY.transport.bgClass,
+    colorVar: CATEGORY_REGISTRY.transport.colorVar,
+    badgeClass: CATEGORY_REGISTRY.transport.badgeClass,
+  },
+  food: {
+    label: CATEGORY_REGISTRY.food.label,
+    emoji: CATEGORY_REGISTRY.food.emoji,
+    color: CATEGORY_REGISTRY.food.bgClass,
+    colorVar: CATEGORY_REGISTRY.food.colorVar,
+    badgeClass: CATEGORY_REGISTRY.food.badgeClass,
+  },
+  tickets: {
+    label: CATEGORY_REGISTRY.tickets.label,
+    emoji: CATEGORY_REGISTRY.tickets.emoji,
+    color: CATEGORY_REGISTRY.tickets.bgClass,
+    colorVar: CATEGORY_REGISTRY.tickets.colorVar,
+    badgeClass: CATEGORY_REGISTRY.tickets.badgeClass,
+  },
+  shopping: {
+    label: CATEGORY_REGISTRY.shopping.label,
+    emoji: CATEGORY_REGISTRY.shopping.emoji,
+    color: CATEGORY_REGISTRY.shopping.bgClass,
+    colorVar: CATEGORY_REGISTRY.shopping.colorVar,
+    badgeClass: CATEGORY_REGISTRY.shopping.badgeClass,
+  },
+  other: {
+    label: CATEGORY_REGISTRY.other.label,
+    emoji: CATEGORY_REGISTRY.other.emoji,
+    color: CATEGORY_REGISTRY.other.bgClass,
+    colorVar: CATEGORY_REGISTRY.other.colorVar,
+    badgeClass: CATEGORY_REGISTRY.other.badgeClass,
+  },
 }
 
 export type CategoryBreakdownItem = {

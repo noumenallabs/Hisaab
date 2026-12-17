@@ -16,17 +16,15 @@ import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipt
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { CATEGORY_LIST } from "@/lib/categories"
 
 type Form = z.infer<typeof expenseSchema>
 
-const CATEGORIES: { id: "food" | "transport" | "accommodation" | "tickets" | "shopping" | "other"; label: string; icon: string }[] = [
-  { id: "food", label: "Food", icon: "🍕" },
-  { id: "transport", label: "Transport", icon: "🚕" },
-  { id: "accommodation", label: "Stay", icon: "🏨" },
-  { id: "tickets", label: "Tickets", icon: "🎟️" },
-  { id: "shopping", label: "Shopping", icon: "🛍️" },
-  { id: "other", label: "Other", icon: "📦" },
-]
+const CATEGORIES = CATEGORY_LIST.map((c) => ({
+  id: c.id,
+  label: c.shortLabel,
+  icon: c.emoji,
+}))
 
 export function ExpenseFormPage() {
   const { tripId, expenseId } = useParams()
@@ -514,7 +512,7 @@ export function ExpenseFormPage() {
           <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
         </div>
 
-      {isDirty && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">Unsaved changes — you will be warned on leave.</p>}
+      {isDirty && <p className="text-xs text-warn font-medium">Unsaved changes — you will be warned on leave.</p>}
       {invalidMembers && <div role="alert" className="text-sm text-owe">A saved participant or payer is no longer a trip member. Remove them and review the allocation before saving. <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
         const validIds = new Set(members.map((m) => m.id))
         setSelectedIds(selectedIds.filter((id) => validIds.has(id)))
@@ -536,7 +534,7 @@ export function ExpenseFormPage() {
             {...register("description")}
             className={`mt-1 w-full min-h-11 rounded-xl border bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-ink-faint ${
               justReset
-                ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20"
+                ? "border-owed ring-2 ring-owed/30 bg-owed-soft"
                 : "border-hair focus:border-brand focus:ring-1 focus:ring-brand"
             }`}
             placeholder="e.g. Beach dinner"
@@ -637,7 +635,7 @@ export function ExpenseFormPage() {
           <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Paid By</span>
           <span className="text-xs font-medium font-mono tnum text-ink-soft">
             Total {formatMinor(totalPaid, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
-            {totalPaid === amountMinor ? <span className="text-emerald-600 font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
+            {totalPaid === amountMinor ? <span className="text-owed font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
           </span>
         </div>
         {payerInputs.map((p, i) => {
@@ -890,7 +888,7 @@ export function ExpenseFormPage() {
         <p className="text-[11px] text-ink-faint font-medium font-mono tnum">
           Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
           {totalAllocatedMinor === amountMinor ? (
-            <span className="text-emerald-600 font-bold">✓</span>
+            <span className="text-owed font-bold">✓</span>
           ) : (
             <span className="text-owe font-semibold">({formatMinor(amountMinor - totalAllocatedMinor, baseCurrency)} remaining)</span>
           )}

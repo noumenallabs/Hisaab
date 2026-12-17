@@ -171,9 +171,9 @@ export function ProfilePage() {
               aria-live="polite"
               className={`rounded-xl p-3 text-xs font-semibold ${
                 msg.kind === "error"
-                  ? "border border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                  ? "border border-owe/20 bg-owe-soft text-owe-fg"
                   : msg.kind === "success"
-                  ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  ? "border border-owed/20 bg-owed-soft text-owed-fg"
                   : "border border-hair bg-canvas text-ink-soft"
               }`}
             >
@@ -183,7 +183,7 @@ export function ProfilePage() {
 
           <button
             disabled={isSubmitting}
-            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
           >
             {isSubmitting ? "Saving changes…" : "Save changes"}
           </button>
