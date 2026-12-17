@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { getSupabase } from "@/lib/supabase"
 import { queryClient } from "@/lib/queryClient"
 import { useOnline } from "@/lib/network"
+import { useOfflineExpenseQueue } from "@/lib/offlineExpenseQueue"
 
 export function TripLayout() {
   const { tripId } = useParams()
@@ -14,6 +15,7 @@ export function TripLayout() {
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
   const online = useOnline()
+  const { pendingCount, failedCount, isSyncing } = useOfflineExpenseQueue(tripId)
   useEffect(() => { setMoreOpen(false) }, [location.key])
   const base = `/trips/${tripId}`
   useEffect(() => {
@@ -111,12 +113,30 @@ export function TripLayout() {
           <div className="flex items-center gap-1.5 rounded-full border border-hair/60 bg-canvas/70 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-2xs backdrop-blur-xs">
             <span
               className={`h-2 w-2 rounded-full ${
-                online && syncStatus === "live"
-                  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                  : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
+                failedCount > 0
+                  ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                  : online && !isSyncing && pendingCount === 0 && syncStatus === "live"
+                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+                    : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
               }`}
             />
-            <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
+            <span className="text-[11px]">
+              {!online
+                ? pendingCount > 0
+                  ? `Offline · ${pendingCount} pending`
+                  : "Offline · Queue ready"
+                : !getSupabase()
+                  ? "Demo mode"
+                  : isSyncing || pendingCount > 0
+                    ? `Syncing (${pendingCount})`
+                    : failedCount > 0
+                      ? `${failedCount} sync ${failedCount === 1 ? "issue" : "issues"}`
+                      : syncStatus === "live"
+                        ? "Live sync"
+                        : syncStatus === "unavailable"
+                          ? "Sync unavailable"
+                          : "Connecting"}
+            </span>
           </div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">

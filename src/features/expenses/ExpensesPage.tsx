@@ -5,10 +5,11 @@ import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
-import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
+import { Plus, Search, Download, Paperclip, Filter, ArrowRight, Clock, AlertTriangle, RefreshCw, X } from "lucide-react"
 import { downloadExpensesCsv } from "./csvExport"
 import { useMemo, useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth"
+import { useOfflineExpenseQueue, type QueuedExpenseItem } from "@/lib/offlineExpenseQueue"
 
 export function ExpensesPage() {
   const { tripId } = useParams()
@@ -31,6 +32,7 @@ export function ExpensesPage() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const effectiveIncludeDeleted = isOwner && showDeleted
   const q = useExpenses(tripId!, { includeDeleted: effectiveIncludeDeleted })
+  const { items: queuedItems, failedCount, retryItem, dismissItem } = useOfflineExpenseQueue(tripId)
   const supabase = getSupabase()
   const [query, setQuery] = useState(params.get("q") ?? "")
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "amount" | "updated">((params.get("sort") as "newest" | "oldest" | "amount" | "updated") ?? "newest")
@@ -44,7 +46,68 @@ export function ExpensesPage() {
     for (const [key, value] of Object.entries({ q: query, sort: sortBy === "newest" ? "" : sortBy, category: category === "all" ? "" : category, payer: payer === "all" ? "" : payer, from: dateFrom, to: dateTo })) if (value) next.set(key, value)
     if (next.toString() !== params.toString()) setParams(next, { replace: true })
   }, [query, sortBy, category, payer, dateFrom, dateTo, params, setParams])
-  const list = (q.data as any[] ?? [])
+  const list = useMemo(() => {
+    const serverList = (q.data as any[]) ?? []
+    if (!queuedItems.length) return serverList
+
+    const serverIds = new Set(serverList.map((e: any) => String(e.id)))
+    const queuedEditsByExpenseId = new Map<string, QueuedExpenseItem>()
+    const localCreates: any[] = []
+
+    for (const item of queuedItems) {
+      if (item.payload.expenseId) {
+        queuedEditsByExpenseId.set(item.payload.expenseId, item)
+      } else {
+        const localId = item.payload.newExpenseId ?? item.id
+        if (serverIds.has(localId)) continue
+        localCreates.push({
+          id: localId,
+          description: item.payload.description,
+          amount_minor: item.payload.amountMinor,
+          currency: item.payload.currency,
+          category: item.payload.category,
+          expense_date: item.payload.expenseDate,
+          notes: item.payload.notes ?? "",
+          receipt_path: item.payload.receiptPath ?? null,
+          expense_payers: item.payload.payers.map((p) => ({
+            user_id: p.userId,
+            amount_paid_minor: p.amountPaidMinor,
+          })),
+          expense_splits: item.payload.splits.map((s) => ({
+            user_id: s.userId,
+            amount_owed_minor: s.amountOwedMinor,
+          })),
+          updated_at: new Date(item.createdAt).toISOString(),
+          _queueItem: item,
+          _isLocalOnly: true,
+        })
+      }
+    }
+
+    const mergedServer = serverList.map((e: any) => {
+      const edit = queuedEditsByExpenseId.get(String(e.id))
+      if (!edit) return e
+      return {
+        ...e,
+        description: edit.payload.description,
+        amount_minor: edit.payload.amountMinor,
+        category: edit.payload.category,
+        expense_date: edit.payload.expenseDate,
+        notes: edit.payload.notes ?? e.notes,
+        expense_payers: edit.payload.payers.map((p) => ({
+          user_id: p.userId,
+          amount_paid_minor: p.amountPaidMinor,
+        })),
+        expense_splits: edit.payload.splits.map((s) => ({
+          user_id: s.userId,
+          amount_owed_minor: s.amountOwedMinor,
+        })),
+        _queueItem: edit,
+      }
+    })
+
+    return [...localCreates, ...mergedServer]
+  }, [q.data, queuedItems])
   const filtered = useMemo(
     () =>
       list.filter((e: any) => {
@@ -75,8 +138,8 @@ export function ExpensesPage() {
     return arr
   }, [filtered, sortBy])
 
-  if (q.isLoading) return <Skeleton className="h-40" />
-  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
+  if (q.isLoading && list.length === 0) return <Skeleton className="h-40" />
+  if (q.isError && !q.data && list.length === 0) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
   const canAdd = !!supabase && !isArchived && !isSettled
@@ -128,6 +191,24 @@ export function ExpensesPage() {
           )}
         </div>
       </div>
+
+      {/* Failed offline sync alert */}
+      {failedCount > 0 && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-owe/30 bg-owe-soft/40 p-4 text-xs text-ink"
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-owe" />
+          <div className="space-y-1">
+            <p className="font-bold text-owe">
+              {failedCount} queued {failedCount === 1 ? "expense needs" : "expenses need"} attention
+            </p>
+            <p className="text-ink-soft">
+              Only the highlighted item{failedCount === 1 ? "" : "s"} paused during sync. Other valid queued expenses continue syncing automatically.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Filter Toolbar */}
       <div className="rounded-2xl border border-hair bg-surface p-4 shadow-2xs space-y-3">
@@ -348,26 +429,46 @@ export function ExpensesPage() {
                     const payerNames = payers.map((p: any) => memberMap.get(p.user_id ?? p.userId) ?? "Member").join(", ")
                     const splitCount = (e.expense_splits ?? e.splits ?? []).length
                     const isDel = !!e.deleted_at
+                    const queueItem = e._queueItem as QueuedExpenseItem | undefined
+                    const isLocalOnly = !!e._isLocalOnly
+                    const isFailed = queueItem?.status === "failed"
 
-                    return (
-                      <Link
-                        key={e.id}
-                        to={`/trips/${tripId}/expenses/${e.id}`}
-                        state={{ expensesSearch: params.toString() }}
-                        className={`group flex items-center justify-between p-4 transition-all duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995] ${
-                          isDel ? "opacity-60 bg-red-50/40 dark:bg-red-950/30" : ""
-                        }`}
-                      >
+                    const rowContent = (
+                      <>
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-lg border border-hair shadow-2xs">
                             {catIcons[e.category] ?? "📦"}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
                               <p className="font-semibold text-sm text-ink truncate min-w-0">{e.description}</p>
                               {isDel && (
                                 <span className="shrink-0 rounded bg-owe/10 px-1.5 py-0.5 text-[10px] font-bold text-owe">
                                   Deleted
+                                </span>
+                              )}
+                              {queueItem?.status === "pending" && (
+                                <span
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300"
+                                  data-testid="pending-sync-badge"
+                                >
+                                  <Clock size={10} /> Pending sync
+                                </span>
+                              )}
+                              {queueItem?.status === "syncing" && (
+                                <span
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand"
+                                  data-testid="syncing-badge"
+                                >
+                                  <RefreshCw size={10} className="animate-spin" /> Syncing…
+                                </span>
+                              )}
+                              {isFailed && (
+                                <span
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-owe/30 bg-owe/10 px-1.5 py-0.5 text-[10px] font-bold text-owe"
+                                  data-testid="sync-failed-badge"
+                                >
+                                  <AlertTriangle size={10} /> Needs attention
                                 </span>
                               )}
                               {e.receipt_path && (
@@ -386,11 +487,75 @@ export function ExpensesPage() {
                           <p className="font-mono text-base font-bold text-ink tnum">
                             {formatMinor(e.amount_minor ?? e.amount ?? 0, (trip as any)?.base_currency ?? "INR")}
                           </p>
-                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
-                            View details <ArrowRight size={12} />
-                          </span>
+                          {isLocalOnly ? (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                              {isFailed ? "Sync paused" : "Queued offline"}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
+                              View details <ArrowRight size={12} />
+                            </span>
+                          )}
                         </div>
-                      </Link>
+                      </>
+                    )
+
+                    return (
+                      <div
+                        key={e.id}
+                        className={`${
+                          isFailed
+                            ? "bg-red-50/40 dark:bg-red-950/20"
+                            : isDel
+                              ? "opacity-60 bg-red-50/40 dark:bg-red-950/30"
+                              : ""
+                        }`}
+                      >
+                        {isLocalOnly ? (
+                          <div className="flex items-center justify-between p-4">
+                            {rowContent}
+                          </div>
+                        ) : (
+                          <Link
+                            to={`/trips/${tripId}/expenses/${e.id}`}
+                            state={{ expensesSearch: params.toString() }}
+                            className="group flex items-center justify-between p-4 transition-all duration-150 ease-spring hover:bg-canvas/60 active:scale-[0.995]"
+                          >
+                            {rowContent}
+                          </Link>
+                        )}
+                        {isFailed && queueItem && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-owe/20 bg-owe-soft/30 px-4 py-2.5 text-xs">
+                            <span className="font-medium text-owe">
+                              {queueItem.errorMessage || "Could not sync this expense."}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void retryItem(queueItem.id)}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-brand px-2.5 text-xs font-bold text-white hover:opacity-90"
+                              >
+                                <RefreshCw size={12} /> Retry
+                              </button>
+                              {queueItem.payload.expenseId && (
+                                <Link
+                                  to={`/trips/${tripId}/expenses/${queueItem.payload.expenseId}/edit`}
+                                  className="inline-flex min-h-8 items-center rounded-lg border border-hair bg-surface px-2.5 text-xs font-bold text-ink hover:bg-canvas"
+                                >
+                                  Review & edit
+                                </Link>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => void dismissItem(queueItem.id)}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-owe/30 bg-surface px-2.5 text-xs font-bold text-owe hover:bg-owe-soft/50"
+                              >
+                                <X size={12} /> Dismiss
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
                 </div>

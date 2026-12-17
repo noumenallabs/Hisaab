@@ -7,7 +7,13 @@ import {
   type ReactNode,
 } from "react"
 import { getSupabase, isSupabaseEnabled } from "./supabase"
-import { queryClient } from "./queryClient"
+import {
+  clearPersistedUserData,
+  hydrateQueryCacheForUser,
+  queryClient,
+  startQueryCachePersistence,
+} from "./queryClient"
+import { clearQueuedExpensesForUser, setActiveQueueUser } from "./offlineExpenseQueue"
 import type { Session, User } from "@supabase/supabase-js"
 
 export type AppUser = {
@@ -39,26 +45,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isDemo = !isSupabaseEnabled()
 
   useEffect(() => {
+    const unsubscribePersistence = startQueryCachePersistence(() => identityRef.current)
+    return () => unsubscribePersistence()
+  }, [])
+
+  useEffect(() => {
     if (isDemo) {
+      let active = true
+      let demoUser: AppUser | null = null
       try {
         const stored = localStorage.getItem(demoKey)
-        if (stored) setUser(JSON.parse(stored))
+        if (stored) demoUser = JSON.parse(stored)
       } catch {
         /* demo signed out */
       }
-      setLoading(false)
-      return
+      identityRef.current = demoUser?.id ?? null
+      setUser(demoUser)
+      if (demoUser?.id) {
+        void hydrateQueryCacheForUser(demoUser.id).finally(() => {
+          if (active) setLoading(false)
+        })
+      } else {
+        setLoading(false)
+      }
+      return () => { active = false }
     }
     const supabase = getSupabase()!
     let active = true
     let authEventSeen = false
-    function applySession(next: Session | null) {
+    async function applySession(next: Session | null) {
       const nextId = next?.user.id ?? null
-      if (identityRef.current !== nextId) {
+      const prevId = identityRef.current
+      if (prevId !== nextId) {
         queryClient.clear()
+        if (prevId && !nextId) {
+          await clearPersistedUserData(prevId)
+          await clearQueuedExpensesForUser(prevId)
+        }
         identityRef.current = nextId
         setRecoveryUserId(null)
+        if (nextId) {
+          await hydrateQueryCacheForUser(nextId)
+          await setActiveQueueUser(nextId)
+        } else {
+          await setActiveQueueUser(null)
+        }
       }
+      if (!active) return
       setSession(next)
       setUser(mapUser(next?.user ?? null))
       setLoading(false)
@@ -66,11 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       authEventSeen = true
       if (!active) return
-      applySession(next)
+      void applySession(next)
       if (event === "PASSWORD_RECOVERY" && next?.user) setRecoveryUserId(next.user.id)
     })
     supabase.auth.getSession().then(({ data }) => {
-      if (active && !authEventSeen) applySession(data.session)
+      if (active && !authEventSeen) void applySession(data.session)
     }).catch(() => { if (active && !authEventSeen) setLoading(false) })
     return () => { active = false; sub.subscription.unsubscribe() }
   }, [isDemo])
@@ -123,15 +156,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
   async function signOut() {
+    const signingOutUserId = user?.id ?? identityRef.current
     if (isDemo) {
       localStorage.removeItem(demoKey)
+      identityRef.current = null
       setUser(null)
       queryClient.clear()
+      await clearPersistedUserData(signingOutUserId)
+      await clearQueuedExpensesForUser(signingOutUserId)
+      await setActiveQueueUser(null)
       return
     }
     const supabase = getSupabase()!
     const { error } = await supabase.auth.signOut()
     if (error) throw error
+    identityRef.current = null
+    queryClient.clear()
+    await clearPersistedUserData(signingOutUserId)
+    await clearQueuedExpensesForUser(signingOutUserId)
+    await setActiveQueueUser(null)
     setRecoveryUserId(null)
   }
   async function sendReset(email: string) {
