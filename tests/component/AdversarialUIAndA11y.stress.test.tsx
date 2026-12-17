@@ -449,7 +449,7 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
   })
 
   describe("2. Multi-Screen UI & A11y Verification Across 6 Feature Views", () => {
-    it("TripOverviewPage: renders personal standing banner, asymmetric stat cards, daily bars, donut, member breakdown, and quick actions", async () => {
+    it("TripOverviewPage: renders personal standing banner, compact KPI cards, visible spending breakdown charts, and balances summary link", async () => {
       renderWithProviders(
         <Routes>
           <Route path="/trips/:tripId" element={<TripOverviewPage />} />
@@ -457,35 +457,26 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
         "/trips/t_goa"
       )
 
-      // Header info
-      expect(screen.getByText("Goa Adventure 2026")).toBeInTheDocument()
-      expect(screen.getByText(/Goa, India/)).toBeInTheDocument()
-
       // Personal Balance Banner for Arun (Net +8,000 INR -> "You are owed")
       expect(screen.getByText(/Personal Balance · You are owed/i)).toBeInTheDocument()
       expect(screen.getByText("₹8,000.00")).toBeInTheDocument()
+      expect(screen.getByRole("link", { name: /balances matrix/i })).toBeInTheDocument()
 
-      // Quick Actions Hub
-      expect(screen.getByRole("link", { name: /add new expense/i })).toBeInTheDocument()
-      expect(screen.getAllByRole("button", { name: /record payment/i }).length).toBeGreaterThan(0)
-      expect(screen.getByRole("button", { name: /invite traveler/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /share trip summary/i })).toBeInTheDocument()
-
-      // Asymmetric Metric Cards
+      // Compact KPI Cards
       expect(screen.getByText("Total Spending")).toBeInTheDocument()
       expect(screen.getAllByText("₹21,000.00").length).toBeGreaterThanOrEqual(1)
       expect(screen.getByText("Avg / Person")).toBeInTheDocument()
       expect(screen.getAllByText("₹7,000.00").length).toBeGreaterThanOrEqual(1)
 
-      // Spending Trajectory & Categories
+      // Visible Spending Breakdown Charts
+      expect(screen.getByText("Spending Breakdown")).toBeInTheDocument()
       expect(screen.getByText("Spending Trajectory")).toBeInTheDocument()
       expect(screen.getByText("Spending by Category")).toBeInTheDocument()
 
-      // Member Breakdown List
-      expect(screen.getByText(/Member Breakdown/i)).toBeInTheDocument()
-      expect(screen.getAllByText("Arun Menon").length).toBeGreaterThanOrEqual(1)
-      expect(screen.getAllByText("Sneha Rao").length).toBeGreaterThanOrEqual(1)
-      expect(screen.getAllByText("Dev Patel").length).toBeGreaterThanOrEqual(1)
+      // Compact Balances & Settlements link + Recent Expenses
+      expect(screen.getByText("Balances & Settlements")).toBeInTheDocument()
+      expect(screen.getByRole("link", { name: /open member balances & settlements/i })).toBeInTheDocument()
+      expect(screen.getByText("Recent Expenses")).toBeInTheDocument()
     })
 
     it("ExpensesPage: renders search, filter toolbar, CSV export, and expense rows", async () => {
