@@ -220,7 +220,7 @@ export function ExpenseDetailPage() {
             Edit
           </Link>
           {!exp.deleted_at ? (
-            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-owe-hover disabled:opacity-50 transition-colors">
               Delete
             </button>
           ) : isOwner ? (

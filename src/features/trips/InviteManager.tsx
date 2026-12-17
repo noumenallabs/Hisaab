@@ -95,7 +95,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
           onClick={() => create.mutate()}
           disabled={create.isPending}
           aria-busy={create.isPending}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-50 transition-colors shadow-2xs"
         >
           <Plus size={16} /> {create.isPending ? "Generating…" : "Generate new"}
         </button>

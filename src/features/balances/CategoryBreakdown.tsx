@@ -76,7 +76,7 @@ export function CategoryBreakdown({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas active:scale-[0.98] transition-transform cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas active:scale-[0.98] transition-transform cursor-pointer"
             aria-label={isExpanded ? "Collapse breakdown" : "Expand breakdown"}
             aria-expanded={isExpanded}
             aria-controls="category-breakdown-content"

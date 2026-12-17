@@ -47,7 +47,7 @@ export function ForgotPasswordPage() {
             If an account exists for <b className="text-ink">{email}</b>, a password reset link has been dispatched.
           </p>
           <Link
-            className="mt-6 inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition-colors"
+            className="mt-6 inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-5 text-xs font-bold text-white shadow-sm hover:bg-brand-hover transition-colors"
             to="/sign-in"
           >
             Return to sign in
@@ -81,7 +81,7 @@ export function ForgotPasswordPage() {
           )}
           <button
             disabled={isSubmitting}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-brand-hover disabled:opacity-50 transition-colors"
           >
             Email reset link <ArrowRight size={17} />
           </button>

@@ -57,7 +57,7 @@ export function RouteErrorBoundary() {
         <div className="mt-6 flex justify-center gap-3">
           <button
             onClick={() => window.location.reload()}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition-colors"
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-brand-hover transition-colors"
           >
             Reload page
           </button>
