@@ -17,7 +17,7 @@ export async function fetchTrip(id: string): Promise<Trip | null> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
   const { data, error } = await supabase.rpc("get_trip_details", { p_trip_id: id })
   if (error) throw error
-  return (Array.isArray(data) ? data[0] : data) as unknown as Trip | null
+  return ((Array.isArray(data) ? data[0] : data) ?? null) as unknown as Trip | null
 }
 export async function createTrip(input: { name: string; destination: string; start_date: string; end_date: string; base_currency: string; invitee_emails?: string[] }): Promise<string> {
   const supabase = getSupabase()

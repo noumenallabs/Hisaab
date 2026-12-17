@@ -34,7 +34,7 @@ export function ExpenseFormPage() {
   const { session } = useAuth()
   const save = useSaveExpense(tripId!)
   const { data: tripMembers } = useTripMembers(tripId!)
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isLoading: tripLoading } = useTrip(tripId!)
   const { data: existing, isLoading: existingLoading, isError: existingError, refetch: refetchExisting } = useExpense(tripId!, expenseId ?? "")
   const [err, setErr] = useState<string | null>(null)
   const [savedDescription, setSavedDescription] = useState<string | null>(null)
@@ -492,7 +492,7 @@ export function ExpenseFormPage() {
     }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
   if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
-  if (expenseId && existingLoading) return <FormSkeleton />
+  if ((!!getSupabase() && tripLoading) || (expenseId && (tripLoading || existingLoading))) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
   const perPersonAmount = selectedIds.length > 0 ? Math.round(amountMinor / selectedIds.length) : 0
