@@ -320,6 +320,8 @@ vi.mock("@/lib/useAdmin", () => ({
 
 vi.mock("@/lib/network", () => ({
   useOnline: vi.fn(() => true),
+  useCanMutate: vi.fn(() => true),
+  useOfflineBlock: vi.fn(() => ({ canMutate: true, blockIfOffline: vi.fn() })),
 }))
 
 function renderComponent(ui: React.ReactElement, initialRoute = "/trips/t_goa") {
