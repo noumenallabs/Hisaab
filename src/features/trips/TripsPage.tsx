@@ -1,12 +1,16 @@
-import { Link } from "react-router"
+import { useState } from "react"
+import { Link, useNavigate } from "react-router"
 import { ArrowRight, Plus, Users } from "lucide-react"
 import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
+import { JoinTripModal } from "./JoinTripModal"
 
 export function TripsPage() {
   const { data: trips, isLoading, error } = useTripsQuery() as any
+  const navigate = useNavigate()
+  const [joinOpen, setJoinOpen] = useState(false)
   const supabaseOn = !!import.meta.env.VITE_SUPABASE_URL
   return (
     <>
@@ -33,12 +37,13 @@ export function TripsPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Link
-              to="/join"
+            <button
+              type="button"
+              onClick={() => setJoinOpen(true)}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
             >
               <Users size={17} /> Join trip
-            </Link>
+            </button>
             <Link
               to="/trips/new"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
@@ -123,6 +128,14 @@ export function TripsPage() {
             ))}
           </section>
         )}
+        <JoinTripModal
+          open={joinOpen}
+          onClose={() => setJoinOpen(false)}
+          onJoined={(tripId) => {
+            setJoinOpen(false)
+            navigate(`/trips/${tripId}`)
+          }}
+        />
     </>
   )
 }
