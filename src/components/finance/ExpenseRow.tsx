@@ -1,6 +1,5 @@
 import { Link } from "react-router"
 import { CurrencyAmount } from "./CurrencyAmount"
-import { formatMinor } from "@/lib/currency"
 import { categoryMeta } from "@/data"
 import type { Category } from "@/data"
 
@@ -47,10 +46,13 @@ export function ExpenseRow({
           {myContribution !== undefined && (
             <>
               ·{" "}
-              <span className="font-mono">
-                {myContribution > 0 ? "you paid" : "you owe"}{" "}
-                {formatMinor(Math.abs(myContribution), expenseCurrency)}
-              </span>
+              <CurrencyAmount
+                prefix={myContribution > 0 ? "you paid " : "you owe "}
+                minor={myContribution}
+                currency={expenseCurrency}
+                sign="never"
+                tone="inherit"
+              />
             </>
           )}
         </p>

@@ -8,6 +8,7 @@ import { useTrip } from "@/features/trips/hooks"
 import { formatActivitySummary } from "./activitySummary"
 import { useState, useMemo } from "react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { History } from "lucide-react"
 
 function actionColor(action: string) {
@@ -86,39 +87,41 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-bold">Activity log</h2>
-        <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
-          <div
-            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
-            style={{
-              width: "calc((100% - 8px) / 4)",
-              transform: `translateX(${
-                filter === "all"
-                  ? "0%"
-                  : filter === "expenses"
-                  ? "100%"
-                  : filter === "settlements"
-                  ? "200%"
-                  : "300%"
-              })`,
-            }}
-            aria-hidden="true"
-          />
-          {["all", "expenses", "settlements", "members"].map((f) => (
-            <button
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SectionHeader
+        title="Activity log"
+        action={
+          <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
+            <div
+              className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
+              style={{
+                width: "calc((100% - 8px) / 4)",
+                transform: `translateX(${
+                  filter === "all"
+                    ? "0%"
+                    : filter === "expenses"
+                    ? "100%"
+                    : filter === "settlements"
+                    ? "200%"
+                    : "300%"
+                })`,
+              }}
+              aria-hidden="true"
+            />
+            {["all", "expenses", "settlements", "members"].map((f) => (
+              <button
+                key={f}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
+                  filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {!getSupabase() && (
         <div className="rounded-xl border border-hair bg-canvas/60 p-3 text-xs text-ink-soft">

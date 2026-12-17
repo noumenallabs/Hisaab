@@ -149,7 +149,7 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
   it("renders trip header details and action buttons", () => {
     renderTripOverview()
     expect(
-      screen.getByRole("heading", { name: "Goa Vacation", level: 1 }),
+      screen.getByRole("heading", { name: "Goa Vacation", level: 2 }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Goa, India/)).toBeInTheDocument()
     expect(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { ArrowRight } from "lucide-react"
 
 type PendingPayment = { requestId: string; settledAt: string }
@@ -196,9 +197,12 @@ export function SettlementDialog({
             <ArrowRight size={13} className="text-brand shrink-0" />
             <span className="font-bold text-ink truncate">{toName ?? toId.slice(0, 8)}</span>
           </div>
-          <span className="font-mono font-bold text-ink tnum shrink-0">
-            Outstanding {formatMinor(outstandingMinor, baseCurrency)}
-          </span>
+          <CurrencyAmount
+            prefix="Outstanding "
+            minor={outstandingMinor}
+            currency={baseCurrency}
+            className="font-bold shrink-0"
+          />
         </div>
 
         <div className="mt-4 flex items-center justify-between">
@@ -213,7 +217,13 @@ export function SettlementDialog({
             }}
             className="min-h-11 inline-flex items-center text-xs font-bold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-1 cursor-pointer"
           >
-            Full amount: {formatMinor(outstandingMinor, baseCurrency)}
+            <CurrencyAmount
+              prefix="Full amount: "
+              minor={outstandingMinor}
+              currency={baseCurrency}
+              tone="brand"
+              className="font-bold"
+            />
           </button>
         </div>
         <input
@@ -230,7 +240,9 @@ export function SettlementDialog({
           aria-invalid={!!err}
         />
         <p id="settle-hint" className="mt-1 text-xs text-ink-faint">
-          Outstanding {formatMinor(outstandingMinor, baseCurrency)} · Recording {formatMinor(amountMinor, baseCurrency)}
+          <CurrencyAmount prefix="Outstanding " minor={outstandingMinor} currency={baseCurrency} tone="faint" />
+          {" · "}
+          <CurrencyAmount prefix="Recording " minor={amountMinor} currency={baseCurrency} tone="faint" />
         </p>
 
         <p className="mt-3 text-xs text-ink-soft">Send the payment outside the app, then record it here. Partial payments are supported.</p>

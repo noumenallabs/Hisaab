@@ -11,7 +11,8 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useTrip } from "@/features/trips/hooks"
 import { useState, useRef, useEffect } from "react"
 import { allocateEqual, allocatePercent, allocateShares } from "./money"
-import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
+import { parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
@@ -472,10 +473,10 @@ export function ExpenseFormPage() {
   }
 
   if (pendingSave) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="alert">
-    <h1 className="text-xl font-bold">Confirm your expense was saved</h1>
+    <h2 className="text-xl font-bold">Confirm your expense was saved</h2>
     {storageUnavailable && <p>Browser storage is unavailable. Keep this page open to retry; recovery will not survive a refresh.</p>}
     <p>The save response was interrupted. The expense may already be saved. Retry the same request before changing it to avoid recording a different amount.</p>
-    <p className="font-semibold">{pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}</p>
+    <p className="font-semibold">{pendingSave.description} · <CurrencyAmount minor={pendingSave.amountMinor} currency={pendingSave.currency} tone="inherit" /></p>
     {err && <p>{err}</p>}
     <button type="button" disabled={save.isPending} onClick={async () => {
       setErr(null)
@@ -491,7 +492,7 @@ export function ExpenseFormPage() {
       }
     }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
-  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
+  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h2 className="text-xl font-bold">Expense saved</h2><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
@@ -508,7 +509,7 @@ export function ExpenseFormPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs" aria-labelledby="expense-form-title">
         <div className="flex items-center justify-between border-b border-hair pb-4">
           <div>
-            <h1 id="expense-form-title" className="text-xl font-bold tracking-tight text-ink">{expenseId ? "Edit expense" : "Add expense"}</h1>
+            <h2 id="expense-form-title" className="text-xl font-bold tracking-tight text-ink">{expenseId ? "Edit expense" : "Add expense"}</h2>
             <p className="text-xs text-ink-soft">Enter details to split costs with your group</p>
           </div>
           <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
@@ -588,7 +589,9 @@ export function ExpenseFormPage() {
               aria-describedby="exp-amount-hint"
               inputMode="decimal"
             />
-            <span id="exp-amount-hint" className="mt-1 block text-[11px] font-mono tnum text-ink-faint">Preview: {formatMinor(amountMinor, baseCurrency)}</span>
+            <span id="exp-amount-hint" className="mt-1 block text-[11px] text-ink-faint">
+              <CurrencyAmount prefix="Preview: " minor={amountMinor} currency={baseCurrency} tone="faint" />
+            </span>
             {errors.amountMinor && <span className="text-xs text-owe font-semibold" role="alert">{errors.amountMinor.message}</span>}
           </label>
           <input type="hidden" {...register("amountMinor", { valueAsNumber: true })} />
@@ -628,16 +631,34 @@ export function ExpenseFormPage() {
 
       <details open={allocationOpen} onToggle={(event) => setAllocationOpen(event.currentTarget.open)} className="rounded-xl border border-hair bg-canvas/30 p-3 space-y-4">
         <summary className="min-h-11 cursor-pointer text-sm font-semibold" aria-label="Review payer and split details">
-          Paid by {payerInputs.map((p) => members.find((m) => m.id === p.userId)?.name ?? "Select payer").join(", ") || "Select payer"} · {selectedIds.length} participants · {amountStr ? formatMinor(amountMinor, baseCurrency) : "Enter an amount"}
+          Paid by {payerInputs.map((p) => members.find((m) => m.id === p.userId)?.name ?? "Select payer").join(", ") || "Select payer"} · {selectedIds.length} participants · {amountStr ? <CurrencyAmount minor={amountMinor} currency={baseCurrency} tone="inherit" /> : "Enter an amount"}
         </summary>
 
       {/* Section 3: Payers Section */}
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Paid By</span>
-          <span className="text-xs font-medium font-mono tnum text-ink-soft">
-            Total {formatMinor(totalPaid, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
-            {totalPaid === amountMinor ? <span className="text-emerald-600 font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
+          <span className="text-xs font-medium text-ink-soft">
+            <CurrencyAmount
+              prefix="Total "
+              minor={totalPaid}
+              secondaryMinor={amountMinor}
+              separator=" / "
+              currency={baseCurrency}
+              tone="inherit"
+            />{" "}
+            {totalPaid === amountMinor ? (
+              <span className="text-emerald-600 font-bold">✓</span>
+            ) : (
+              <CurrencyAmount
+                prefix="("
+                minor={amountMinor - totalPaid}
+                suffix=" left)"
+                currency={baseCurrency}
+                tone="owe"
+                className="font-semibold"
+              />
+            )}
           </span>
         </div>
         {payerInputs.map((p, i) => {
@@ -724,9 +745,13 @@ export function ExpenseFormPage() {
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Split Between</span>
             {splitMode === "equal" && selectedIds.length > 0 && (
-              <span className="ml-2 inline-block rounded-full bg-brand/10 border border-brand/20 px-2.5 py-0.5 text-[11px] font-bold font-mono text-brand tnum">
-                {formatMinor(perPersonAmount, baseCurrency)} / person
-              </span>
+              <CurrencyAmount
+                minor={perPersonAmount}
+                suffix=" / person"
+                currency={baseCurrency}
+                tone="brand"
+                className="ml-2 inline-block rounded-full bg-brand/10 border border-brand/20 px-2.5 py-0.5 text-[11px] font-bold"
+              />
             )}
           </div>
           <div className="flex items-center p-1 rounded-xl bg-canvas border border-hair" role="group" aria-label="Split mode">
@@ -887,12 +912,26 @@ export function ExpenseFormPage() {
           </div>
         )}
 
-        <p className="text-[11px] text-ink-faint font-medium font-mono tnum">
-          Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
+        <p className="text-[11px] text-ink-faint font-medium">
+          <CurrencyAmount
+            prefix="Allocated "
+            minor={totalAllocatedMinor}
+            secondaryMinor={amountMinor}
+            separator=" / "
+            currency={baseCurrency}
+            tone="inherit"
+          />{" "}
           {totalAllocatedMinor === amountMinor ? (
             <span className="text-emerald-600 font-bold">✓</span>
           ) : (
-            <span className="text-owe font-semibold">({formatMinor(amountMinor - totalAllocatedMinor, baseCurrency)} remaining)</span>
+            <CurrencyAmount
+              prefix="("
+              minor={amountMinor - totalAllocatedMinor}
+              suffix=" remaining)"
+              currency={baseCurrency}
+              tone="owe"
+              className="font-semibold"
+            />
           )}
         </p>
         {errors.splits && totalAllocatedMinor !== amountMinor && (

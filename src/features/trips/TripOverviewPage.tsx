@@ -4,7 +4,8 @@ import { useTripMembers } from "./useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
@@ -182,9 +183,9 @@ export function TripOverviewPage() {
                 {baseCurrency}
               </span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words">
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink break-words">
               {t.name}
-            </h1>
+            </h2>
             {t.destination && (
               <p className="mt-1 text-sm text-ink-soft break-words">
                 📍 {t.destination} {t.start_date ? `· ${t.start_date} → ${t.end_date}` : ""}
@@ -264,16 +265,21 @@ export function TripOverviewPage() {
                     </>
                   )}
                 </p>
-                <p
-                  className={`mt-0.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight tnum truncate ${
-                    isUserOwed
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : isUserOwing
-                      ? "text-rose-600 dark:text-rose-400"
-                      : "text-ink"
-                  }`}
-                >
-                  {formatMinor(Math.abs(currentUserNetMinor), baseCurrency)}
+                <p className="mt-0.5 truncate">
+                  <CurrencyAmount
+                    minor={currentUserNetMinor}
+                    currency={baseCurrency}
+                    sign="never"
+                    tone="inherit"
+                    settledZero
+                    className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+                      isUserOwed
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : isUserOwing
+                        ? "text-rose-600 dark:text-rose-400"
+                        : ""
+                    }`}
+                  />
                 </p>
               </div>
             </div>
@@ -304,8 +310,12 @@ export function TripOverviewPage() {
               {baseCurrency}
             </span>
           </div>
-          <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(totalMinor, baseCurrency)}
+          <p className="mt-2 truncate">
+            <CurrencyAmount
+              minor={totalMinor}
+              currency={baseCurrency}
+              className="text-2xl sm:text-3xl font-bold tracking-tight"
+            />
           </p>
           <p className="mt-1 text-xs text-ink-soft truncate">
             {`Across ${expenseCount} recorded ${expenseCount === 1 ? "transaction" : "transactions"}`}
@@ -317,8 +327,12 @@ export function TripOverviewPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
             Avg / Person
           </p>
-          <p className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight text-ink tnum truncate">
-            {formatMinor(avgMinor, baseCurrency)}
+          <p className="mt-2 truncate">
+            <CurrencyAmount
+              minor={avgMinor}
+              currency={baseCurrency}
+              className="text-xl sm:text-2xl font-bold tracking-tight"
+            />
           </p>
           <p className="mt-1 text-[11px] text-ink-faint">
             For {memberCount} members
@@ -355,10 +369,11 @@ export function TripOverviewPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-2xl border border-brand/20">
             ✈️
           </div>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-ink">
-              Welcome to your Travel Finance Hub!
-            </h2>
+          <div className="flex flex-col items-center">
+            <SectionHeader
+              title="Welcome to your Travel Finance Hub!"
+              className="justify-center text-center"
+            />
             <p className="mt-1 text-xs text-ink-soft max-w-md mx-auto">
               Get your trip started in 3 simple steps. Add members, track shared costs, and settle up effortlessly.
             </p>
@@ -430,27 +445,31 @@ export function TripOverviewPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Daily Trajectory Widget (7 cols on lg) */}
             <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs lg:col-span-7 space-y-4 min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <TrendingUp size={18} className="text-brand shrink-0" />
-                    Spending Trajectory
-                  </h2>
-                  <p className="text-xs text-ink-soft">
-                    Day-by-day burn rate across {dayTimeline.length} travel days
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  {peakDay && (
-                    <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-ink-soft border border-hair">
-                      Peak: Day {peakDay.dayNumber} ({formatMinor(peakDay.totalMinor, baseCurrency)})
+              <SectionHeader
+                icon={<TrendingUp size={18} className="text-brand shrink-0" />}
+                title="Spending Trajectory"
+                subtitle={`Day-by-day burn rate across ${dayTimeline.length} travel days`}
+                action={
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {peakDay && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-canvas px-2 py-1 font-semibold text-ink-soft border border-hair whitespace-nowrap">
+                        Peak: Day {peakDay.dayNumber} (
+                        <CurrencyAmount minor={peakDay.totalMinor} currency={baseCurrency} tone="inherit" />)
+                      </span>
+                    )}
+                    <span className="inline-flex items-center rounded-md bg-canvas px-2 py-1 font-semibold text-brand border border-hair whitespace-nowrap">
+                      Avg:{" "}
+                      <CurrencyAmount
+                        minor={avgDailySpend}
+                        currency={baseCurrency}
+                        tone="brand"
+                        suffix="/day"
+                        className="ml-1"
+                      />
                     </span>
-                  )}
-                  <span className="rounded-md bg-canvas px-2 py-1 font-mono font-semibold text-brand border border-hair">
-                    Avg: {formatMinor(avgDailySpend, baseCurrency)}/day
-                  </span>
-                </div>
-              </div>
+                  </div>
+                }
+              />
 
               {/* SVG Daily Bars */}
               <div className="pt-2">
@@ -469,22 +488,21 @@ export function TripOverviewPage() {
 
             {/* Interactive Category Donut (5 cols on lg) */}
             <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs lg:col-span-5 space-y-4 min-w-0">
-              <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                    <PieChart size={18} className="text-brand shrink-0" />
-                    Spending by Category
-                  </h2>
-                  <p className="text-xs text-ink-soft">Where your group budget went</p>
-                </div>
-                <Link
-                  to={`/trips/${tripId}/balances`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
-                  aria-label="Detailed breakdown"
-                >
-                  Details <ArrowRight size={13} />
-                </Link>
-              </div>
+              <SectionHeader
+                icon={<PieChart size={18} className="text-brand shrink-0" />}
+                title="Spending by Category"
+                subtitle="Where your group budget went"
+                className="border-b border-hair/60 pb-3"
+                action={
+                  <Link
+                    to={`/trips/${tripId}/balances`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
+                    aria-label="Detailed breakdown"
+                  >
+                    Details <ArrowRight size={13} />
+                  </Link>
+                }
+              />
 
               <div className="flex items-center justify-center py-2">
                 <Donut
@@ -530,23 +548,20 @@ export function TripOverviewPage() {
             {/* Left: Member Financial Spend Breakdown */}
             <div className="space-y-6 lg:col-span-7">
               <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-hair/60 pb-3">
-                  <div>
-                    <h2 className="text-base font-semibold tracking-tight text-ink">
-                      Member Breakdown ({memberCount})
-                    </h2>
-                    <p className="text-xs text-ink-soft">
-                      Financial spend, share, and net standing
-                    </p>
-                  </div>
-                  <Link
-                    to={`/trips/${tripId}/settings`}
-                    className="text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
-                    aria-label="Manage"
-                  >
-                    Manage
-                  </Link>
-                </div>
+                <SectionHeader
+                  title={`Member Breakdown (${memberCount})`}
+                  subtitle="Financial spend, share, and net standing"
+                  className="border-b border-hair/60 pb-3"
+                  action={
+                    <Link
+                      to={`/trips/${tripId}/settings`}
+                      className="text-xs font-semibold text-brand hover:underline shrink-0 ml-2"
+                      aria-label="Manage"
+                    >
+                      Manage
+                    </Link>
+                  }
+                />
 
                 <ul className="mt-4 space-y-3">
                   {memberList.map((m: any) => {
@@ -586,7 +601,7 @@ export function TripOverviewPage() {
                           </div>
 
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase border shrink-0 whitespace-nowrap ${
                               isPositive
                                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                 : isNegative
@@ -594,13 +609,20 @@ export function TripOverviewPage() {
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
-                            {isPositive
-                              ? `+${formatMinor(r.net, baseCurrency)}`
-                              : isNegative
-                              ? `-${formatMinor(Math.abs(r.net), baseCurrency)}`
-                              : !balancesComplete ? "Unavailable" : memberList.length === 1
-                              ? "Settled Up"
-                              : "Settled"}
+                            {isPositive || isNegative ? (
+                              <CurrencyAmount
+                                minor={r.net}
+                                currency={baseCurrency}
+                                sign="always"
+                                tone="inherit"
+                              />
+                            ) : !balancesComplete ? (
+                              "Unavailable"
+                            ) : memberList.length === 1 ? (
+                              "Settled Up"
+                            ) : (
+                              "Settled"
+                            )}
                           </span>
                         </div>
 
@@ -608,10 +630,10 @@ export function TripOverviewPage() {
                         <div className="space-y-1">
                           <div className="flex flex-wrap justify-between gap-1 text-[11px] text-ink-soft">
                             <span className="truncate">
-                              Paid: <b className="font-mono text-ink tnum">{formatMinor(r.paid, baseCurrency)}</b> ({paidPct}%)
+                              Paid: <CurrencyAmount minor={r.paid} currency={baseCurrency} className="font-bold" /> ({paidPct}%)
                             </span>
                             <span className="truncate">
-                              Share: <b className="font-mono text-ink tnum">{formatMinor(r.owed, baseCurrency)}</b>
+                              Share: <CurrencyAmount minor={r.owed} currency={baseCurrency} className="font-bold" />
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas border border-hair">
@@ -632,22 +654,21 @@ export function TripOverviewPage() {
             <div className="space-y-6 lg:col-span-5">
               {/* Quick Settlements Card */}
               <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between border-b border-hair pb-3">
-                  <div>
-                    <h2 className="text-base font-semibold tracking-tight flex items-center gap-2 text-ink">
-                      <HandCoins size={17} className="text-brand" />
-                      Quick Settlements
-                    </h2>
-                    <p className="text-xs text-ink-soft">Minimum transfers to clear debts</p>
-                  </div>
-                  <Link
-                    to={`/trips/${tripId}/balances`}
-                    className="text-xs font-semibold text-brand hover:underline"
-                    aria-label="All"
-                  >
-                    All
-                  </Link>
-                </div>
+                <SectionHeader
+                  icon={<HandCoins size={17} className="text-brand" />}
+                  title="Quick Settlements"
+                  subtitle="Minimum transfers to clear debts"
+                  className="border-b border-hair pb-3"
+                  action={
+                    <Link
+                      to={`/trips/${tripId}/balances`}
+                      className="text-xs font-semibold text-brand hover:underline"
+                      aria-label="All"
+                    >
+                      All
+                    </Link>
+                  }
+                />
 
                 {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
                   <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
@@ -672,8 +693,12 @@ export function TripOverviewPage() {
                               <span className="text-ink-soft">pays</span>{" "}
                               <span className="font-bold text-ink">{toName}</span>
                             </p>
-                            <p className="mt-0.5 font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(tr.amount, baseCurrency)}
+                            <p className="mt-0.5">
+                              <CurrencyAmount
+                                minor={tr.amount}
+                                currency={baseCurrency}
+                                className="text-xs font-bold"
+                              />
                             </p>
                           </div>
                           {!!supabase && t.status === "active" && !balancesFetching && !balancesError && (user?.id === tr.fromId || memberList.find((m: any) => (m.user_id ?? m.id) === user?.id)?.role === "owner") && (
@@ -700,16 +725,18 @@ export function TripOverviewPage() {
 
               {/* Recent Expenses Card */}
               <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold tracking-tight text-ink">Recent Expenses</h2>
-                  <Link
-                    to={`/trips/${tripId}/expenses`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
-                    aria-label={`View all (${expenseCount})`}
-                  >
-                    View all ({expenseCount}) <ArrowRight size={14} />
-                  </Link>
-                </div>
+                <SectionHeader
+                  title="Recent Expenses"
+                  action={
+                    <Link
+                      to={`/trips/${tripId}/expenses`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                      aria-label={`View all (${expenseCount})`}
+                    >
+                      View all ({expenseCount}) <ArrowRight size={14} />
+                    </Link>
+                  }
+                />
                 {recentExpenses.length === 0 ? (
                   <p className="mt-4 text-sm text-ink-soft">No expenses added yet.</p>
                 ) : (
@@ -728,9 +755,11 @@ export function TripOverviewPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0 ml-3">
-                            <span className="font-mono text-xs font-bold text-ink tnum">
-                              {formatMinor(exp.amount_minor ?? exp.amount ?? 0, baseCurrency)}
-                            </span>
+                            <CurrencyAmount
+                              minor={exp.amount_minor ?? exp.amount ?? 0}
+                              currency={baseCurrency}
+                              className="text-xs font-bold"
+                            />
                             <ChevronRight size={14} className="text-ink-faint shrink-0" />
                           </div>
                         </Link>

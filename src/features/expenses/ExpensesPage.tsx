@@ -1,7 +1,7 @@
 import { useParams, Link, useSearchParams } from "react-router"
 import { useExpenses } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
@@ -98,7 +98,7 @@ export function ExpensesPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Expenses</h1>
+          <h2 className="text-xl font-bold tracking-tight">Expenses</h2>
           <p className="text-xs text-ink-soft">
             Showing {Math.min(visible, filtered.length)} of {filtered.length} {filtered.length !== list.length ? `filtered (${list.length} total)` : ""} transactions
           </p>
@@ -383,8 +383,12 @@ export function ExpensesPage() {
                         </div>
 
                         <div className="text-right shrink-0 ml-3">
-                          <p className="font-mono text-base font-bold text-ink tnum">
-                            {formatMinor(e.amount_minor ?? e.amount ?? 0, (trip as any)?.base_currency ?? "INR")}
+                          <p>
+                            <CurrencyAmount
+                              minor={e.amount_minor ?? e.amount ?? 0}
+                              currency={(trip as any)?.base_currency ?? "INR"}
+                              className="text-base font-bold"
+                            />
                           </p>
                           <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand group-hover:translate-x-0.5 transition-transform">
                             View details <ArrowRight size={12} />
