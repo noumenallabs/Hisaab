@@ -20,6 +20,10 @@ vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: true,
 }))
 
+vi.mock("@/lib/env", () => ({
+  isSupabaseConfigured: true,
+}))
+
 const mockAuthUser = { id: "u_test", name: "Original Name", email: "test@example.com" }
 const mockSetCustomUser = vi.fn()
 const mockSignUp = vi.fn().mockResolvedValue({})
@@ -27,6 +31,10 @@ const mockSignUp = vi.fn().mockResolvedValue({})
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: mockAuthUser,
+    session: { user: { id: mockAuthUser.id } },
+    recoveryUserId: mockAuthUser.id,
+    clearRecovery: vi.fn(),
+    signOut: vi.fn().mockResolvedValue(undefined),
     setCustomUser: mockSetCustomUser,
     signUp: mockSignUp,
     signInWithGoogle: vi.fn(),
