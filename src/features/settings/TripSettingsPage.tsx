@@ -27,9 +27,10 @@ export function TripSettingsPage() {
   const isArchived = trip?.status === "archived"
   const supabase = getSupabase()
   const members = realMembers ?? []
-  const currentRole = realMembers?.find((m) => m.user_id === user?.id)?.role
+  const memberRole = realMembers?.find((m) => m.user_id === user?.id)?.role
+  const currentRole = memberRole ?? trip?.role
   const isOwner = currentRole === "owner"
-  const roleUnresolved = membersLoading || membersError
+  const roleUnresolved = !currentRole && (membersLoading || membersError)
   const qc = useQueryClient()
   const online = useOnline()
   const [pendingConfirm, setPendingConfirm] = useState(false)
@@ -201,7 +202,7 @@ export function TripSettingsPage() {
             )
           })}
         </ul>
-        {membersLoading && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft" role="status" aria-live="polite">Loading your role…</p>}
+        {roleUnresolved && membersLoading && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft" role="status" aria-live="polite">Loading your role…</p>}
         {!roleUnresolved && !isOwner && getSupabase() && !isArchived && <p className="mt-2 text-xs text-ink-soft">Only owners can change roles or remove members.</p>}
         {confirm && (
           <ConfirmDialog

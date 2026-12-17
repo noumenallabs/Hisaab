@@ -18,13 +18,31 @@ const TripsPage = lazy(() => import("@/features/trips/TripsPage").then(m => ({ d
 const CreateTripPage = lazy(() => import("@/features/trips/CreateTripPage").then(m => ({ default: m.CreateTripPage })))
 const JoinTripPage = lazy(() => import("@/features/trips/JoinTripPage").then(m => ({ default: m.JoinTripPage })))
 const ProfilePage = lazy(() => import("@/features/profile/ProfilePage").then(m => ({ default: m.ProfilePage })))
-const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage").then(m => ({ default: m.ExpensesPage })))
-const ExpenseFormPage = lazy(() => import("@/features/expenses/ExpenseFormPage").then(m => ({ default: m.ExpenseFormPage })))
-const ExpenseDetailPage = lazy(() => import("@/features/expenses/ExpenseDetailPage").then(m => ({ default: m.ExpenseDetailPage })))
-const BalancesPage = lazy(() => import("@/features/balances/BalancesPage").then(m => ({ default: m.BalancesPage })))
-const ActivityPage = lazy(() => import("@/features/activity/ActivityPage").then(m => ({ default: m.ActivityPage })))
-const TripSettingsPage = lazy(() => import("@/features/settings/TripSettingsPage").then(m => ({ default: m.TripSettingsPage })))
-const TripOverviewPage = lazy(() => import("@/features/trips/TripOverviewPage").then(m => ({ default: m.TripOverviewPage })))
+import {
+  preloadTripOverviewPage,
+  preloadExpensesPage,
+  preloadExpenseFormPage,
+  preloadExpenseDetailPage,
+  preloadBalancesPage,
+  preloadActivityPage,
+  preloadTripSettingsPage,
+  prefetchTripCore,
+  prefetchTripOverview,
+  prefetchTripExpenses,
+  prefetchTripExpenseForm,
+  prefetchTripExpenseDetail,
+  prefetchTripBalances,
+  prefetchTripActivity,
+  prefetchTripSettings,
+} from "./tripPrefetch"
+
+const ExpensesPage = lazy(() => preloadExpensesPage().then(m => ({ default: m.ExpensesPage })))
+const ExpenseFormPage = lazy(() => preloadExpenseFormPage().then(m => ({ default: m.ExpenseFormPage })))
+const ExpenseDetailPage = lazy(() => preloadExpenseDetailPage().then(m => ({ default: m.ExpenseDetailPage })))
+const BalancesPage = lazy(() => preloadBalancesPage().then(m => ({ default: m.BalancesPage })))
+const ActivityPage = lazy(() => preloadActivityPage().then(m => ({ default: m.ActivityPage })))
+const TripSettingsPage = lazy(() => preloadTripSettingsPage().then(m => ({ default: m.TripSettingsPage })))
+const TripOverviewPage = lazy(() => preloadTripOverviewPage().then(m => ({ default: m.TripOverviewPage })))
 
 function SuspenseOutlet({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<FullPageSkeleton />}>{children}</Suspense>
@@ -113,20 +131,80 @@ export const router = createBrowserRouter([
       {
         path: "/trips/:tripId",
         element: <TripGuard />,
+        loader: ({ params }) => {
+          prefetchTripCore(params.tripId)
+          return null
+        },
         errorElement: <RouteErrorBoundary />,
         children: [
           {
             element: <TripLayout />,
             errorElement: <RouteErrorBoundary />,
             children: [
-              { index: true, element: <SuspenseOutlet><TripOverviewPage /></SuspenseOutlet> },
-              { path: "expenses", element: <SuspenseOutlet><ExpensesPage /></SuspenseOutlet> },
-              { path: "expenses/new", element: <SuspenseOutlet><ExpenseFormPage /></SuspenseOutlet> },
-              { path: "expenses/:expenseId", element: <SuspenseOutlet><ExpenseDetailPage /></SuspenseOutlet> },
-              { path: "expenses/:expenseId/edit", element: <SuspenseOutlet><ExpenseFormPage /></SuspenseOutlet> },
-              { path: "balances", element: <SuspenseOutlet><BalancesPage /></SuspenseOutlet> },
-              { path: "activity", element: <SuspenseOutlet><ActivityPage /></SuspenseOutlet> },
-              { path: "settings", element: <SuspenseOutlet><TripSettingsPage /></SuspenseOutlet> },
+              {
+                index: true,
+                loader: ({ params }) => {
+                  prefetchTripOverview(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><TripOverviewPage /></SuspenseOutlet>,
+              },
+              {
+                path: "expenses",
+                loader: ({ params }) => {
+                  prefetchTripExpenses(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><ExpensesPage /></SuspenseOutlet>,
+              },
+              {
+                path: "expenses/new",
+                loader: ({ params }) => {
+                  prefetchTripExpenseForm(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><ExpenseFormPage /></SuspenseOutlet>,
+              },
+              {
+                path: "expenses/:expenseId",
+                loader: ({ params }) => {
+                  prefetchTripExpenseDetail(params.tripId, params.expenseId)
+                  return null
+                },
+                element: <SuspenseOutlet><ExpenseDetailPage /></SuspenseOutlet>,
+              },
+              {
+                path: "expenses/:expenseId/edit",
+                loader: ({ params }) => {
+                  prefetchTripExpenseForm(params.tripId, params.expenseId)
+                  return null
+                },
+                element: <SuspenseOutlet><ExpenseFormPage /></SuspenseOutlet>,
+              },
+              {
+                path: "balances",
+                loader: ({ params }) => {
+                  prefetchTripBalances(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><BalancesPage /></SuspenseOutlet>,
+              },
+              {
+                path: "activity",
+                loader: ({ params }) => {
+                  prefetchTripActivity(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><ActivityPage /></SuspenseOutlet>,
+              },
+              {
+                path: "settings",
+                loader: ({ params }) => {
+                  prefetchTripSettings(params.tripId)
+                  return null
+                },
+                element: <SuspenseOutlet><TripSettingsPage /></SuspenseOutlet>,
+              },
             ],
           },
         ],
