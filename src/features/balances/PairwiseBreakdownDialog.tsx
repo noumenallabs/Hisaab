@@ -127,7 +127,7 @@ export function PairwiseBreakdownDialog({
               {formatMinor(Math.abs(ledger.netPairwiseMinor), baseCurrency)}
             </span>
           </div>
-          <p className="text-[11px] text-ink-faint leading-4">
+          <p className="text-caption text-ink-faint leading-4">
             💡 <span className="font-semibold text-ink">Note:</span> Hissaab simplifies group debts so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.
           </p>
         </div>
@@ -154,7 +154,7 @@ export function PairwiseBreakdownDialog({
                       {formatMinor(item.totalMinor, baseCurrency)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-ink-soft pl-5">
+                  <div className="flex justify-between text-caption text-ink-soft pl-5">
                     <span>
                       {fromName}'s share: {formatMinor(item.amountOwedByB, baseCurrency)}
                     </span>

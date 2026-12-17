@@ -196,13 +196,13 @@ export function InviteTravelerModal({
         ) : activeCode ? (
           <div className="space-y-4">
             <div className="rounded-2xl border border-hair bg-canvas/60 p-5 text-center shadow-xs">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
+              <p className="text-label font-bold uppercase tracking-wider text-brand">
                 Active Trip Invite Code
               </p>
               <p className="mt-2 font-mono text-3xl font-extrabold tracking-[.2em] text-ink select-all">
                 {activeCode}
               </p>
-              <p className="mt-1 text-[11px] text-ink-faint">
+              <p className="mt-1 text-caption text-ink-faint">
                 Valid for 30 days · No password needed to join
               </p>
 

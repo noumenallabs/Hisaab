@@ -157,12 +157,12 @@ export function TripSettingsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-bold text-ink truncate min-w-0">{m.name}</span>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-badge font-bold uppercase tracking-wider ${
                       role === "owner" ? "border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border border-hair bg-surface text-ink-soft"
                     }`}>
                       {role}
                     </span>
-                    {m.is_pending === true && <span className="shrink-0 rounded-full border border-hair bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft">Invited</span>}
+                    {m.is_pending === true && <span className="shrink-0 rounded-full border border-hair bg-surface px-2 py-0.5 text-badge font-bold uppercase tracking-wider text-ink-soft">Invited</span>}
                   </div>
                   <span className="text-xs text-ink-faint truncate block mt-0.5">{m.email ?? uid.slice(0, 8)}</span>
                 </div>

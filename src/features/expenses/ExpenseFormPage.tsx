@@ -588,7 +588,7 @@ export function ExpenseFormPage() {
               aria-describedby="exp-amount-hint"
               inputMode="decimal"
             />
-            <span id="exp-amount-hint" className="mt-1 block text-[11px] font-mono tnum text-ink-faint">Preview: {formatMinor(amountMinor, baseCurrency)}</span>
+            <span id="exp-amount-hint" className="mt-1 block text-caption font-mono tnum text-ink-faint">Preview: {formatMinor(amountMinor, baseCurrency)}</span>
             {errors.amountMinor && <span className="text-xs text-owe font-semibold" role="alert">{errors.amountMinor.message}</span>}
           </label>
           <input type="hidden" {...register("amountMinor", { valueAsNumber: true })} />
@@ -724,7 +724,7 @@ export function ExpenseFormPage() {
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Split Between</span>
             {splitMode === "equal" && selectedIds.length > 0 && (
-              <span className="ml-2 inline-block rounded-full bg-brand/10 border border-brand/20 px-2.5 py-0.5 text-[11px] font-bold font-mono text-brand tnum">
+              <span className="ml-2 inline-block rounded-full bg-brand/10 border border-brand/20 px-2.5 py-0.5 text-badge font-bold font-mono text-brand tnum">
                 {formatMinor(perPersonAmount, baseCurrency)} / person
               </span>
             )}
@@ -755,7 +755,7 @@ export function ExpenseFormPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-ink-soft">
             <span>Participants ({selectedIds.length} of {members.length})</span>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold">
+            <div className="flex items-center gap-1.5 text-caption font-bold">
               <button
                 type="button"
                 onClick={selectAllMembers}
@@ -806,7 +806,7 @@ export function ExpenseFormPage() {
                   />
                   <span>{m.name}</span>
                   <span
-                    className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold transition-transform ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-badge leading-none font-bold transition-transform ${
                       isSelected
                         ? "bg-white/20 text-white"
                         : "bg-canvas text-ink-faint group-hover:bg-hair"
@@ -887,7 +887,7 @@ export function ExpenseFormPage() {
           </div>
         )}
 
-        <p className="text-[11px] text-ink-faint font-medium font-mono tnum">
+        <p className="text-caption text-ink-faint font-medium font-mono tnum">
           Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
           {totalAllocatedMinor === amountMinor ? (
             <span className="text-emerald-600 font-bold">✓</span>
@@ -977,7 +977,7 @@ export function ExpenseFormPage() {
         <label htmlFor="exp-notes" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Notes
           <textarea id="exp-notes" {...register("notes")} className="mt-1 w-full rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint text-ink" rows={2} maxLength={2000} placeholder="Additional details or reference notes" />
         </label>
-        <span className="block text-right text-[11px] font-mono tnum text-ink-faint">{(watch("notes") as any ?? "").length}/2000</span>
+        <span className="block text-right text-caption font-mono tnum text-ink-faint">{(watch("notes") as any ?? "").length}/2000</span>
       </div>
 
       {err && <p className="text-sm font-semibold text-owe" role="alert">{err}</p>}

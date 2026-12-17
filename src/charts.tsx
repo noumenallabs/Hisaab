@@ -150,7 +150,7 @@ export function Donut({
         aria-live="polite"
       >
         <span
-          className={`text-[10px] font-bold uppercase tracking-wider transition-colors duration-150 truncate max-w-[85%] ${
+          className={`text-label font-bold uppercase tracking-wider transition-colors duration-150 truncate max-w-[85%] ${
             shown ? "text-brand" : "text-ink-faint"
           }`}
         >
@@ -160,7 +160,7 @@ export function Donut({
           {formatMinor(shown ? shown.value : total, currency)}
         </span>
         {shown ? (
-          <span className="text-[10px] tnum font-semibold text-brand mt-0.5 flex items-center gap-0.5">
+          <span className="text-micro tnum font-semibold text-brand mt-0.5 flex items-center gap-0.5">
             <span
               className="inline-block w-1.5 h-1.5 rounded-full"
               style={{ backgroundColor: shown.color }}
@@ -168,7 +168,7 @@ export function Donut({
             {shownPct}%
           </span>
         ) : (
-          <span className="text-[10px] tnum font-medium text-ink-faint mt-0.5">
+          <span className="text-micro tnum font-medium text-ink-faint mt-0.5">
             {data.filter((d) => d.value > 0).length}{" "}
             {data.filter((d) => d.value > 0).length === 1 ? "cat" : "cats"}
           </span>
@@ -246,7 +246,7 @@ export function DailyBars({
           className="absolute inset-x-2 border-t border-dashed border-brand/35 dark:border-brand/45 pointer-events-none z-0 flex items-center justify-end"
           style={{ bottom: `calc(${avgHeightPct}% * 0.72 + 28px)` }}
         >
-          <span className="bg-surface text-brand px-1.5 py-0.5 text-[9px] font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
+          <span className="bg-surface text-brand px-1.5 py-0.5 text-micro font-mono font-bold tracking-tight rounded-md shadow-2xs border border-hair -mt-2.5">
             avg {formatMinor(computedAvg, currency)}
           </span>
         </div>
@@ -281,7 +281,7 @@ export function DailyBars({
             >
               {/* Tooltip Popover */}
               {isActive && (
-                <div className="absolute -top-10 z-30 whitespace-nowrap rounded-xl border border-hair bg-surface/95 px-2.5 py-1 text-[11px] font-medium text-ink shadow-lg animate-badge-pop backdrop-blur-md flex flex-col items-center pointer-events-none">
+                <div className="absolute -top-12 z-30 whitespace-nowrap rounded-xl border border-hair bg-surface/95 px-2.5 py-1 text-caption font-medium text-ink shadow-lg animate-badge-pop backdrop-blur-md flex flex-col items-center pointer-events-none">
                   <div className="flex items-center gap-1.5">
                     <span className="font-semibold text-ink-soft">
                       {d.label}
@@ -291,7 +291,7 @@ export function DailyBars({
                     </span>
                   </div>
                   {isItemPeak && (
-                    <span className="text-[9px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
+                    <span className="text-badge font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wide">
                       👑 Peak Day
                     </span>
                   )}
@@ -302,7 +302,7 @@ export function DailyBars({
 
               {/* Peak Marker Badge */}
               {isItemPeak && !isActive && (
-                <div className="absolute -top-4 text-[9px] font-bold text-amber-500 dark:text-amber-400 pointer-events-none">
+                <div className="absolute -top-5 text-badge font-bold text-amber-500 dark:text-amber-400 pointer-events-none">
                   👑
                 </div>
               )}
@@ -330,7 +330,7 @@ export function DailyBars({
 
               {/* Day Label */}
               <span
-                className={`text-[10px] font-semibold transition-colors mt-1 ${
+                className={`text-label font-semibold transition-colors mt-1 ${
                   isActive
                     ? "text-brand font-bold"
                     : isItemPeak

@@ -115,7 +115,7 @@ export function CategoryBreakdown({
                     />
                   ))}
                 </div>
-                <div className="flex justify-between text-[11px] text-ink-faint">
+                <div className="flex justify-between text-caption text-ink-faint">
                   <span>Trip Total: <span className="font-mono font-bold text-ink tnum">{formatMinor(groupSummary.totalTripMinor, baseCurrency)}</span></span>
                   <span>{nonZeroGroupItems.length} active categories</span>
                 </div>
@@ -146,7 +146,7 @@ export function CategoryBreakdown({
                     <p className="mt-2 font-mono text-base font-bold text-ink tnum">
                       {formatMinor(c.totalMinor, baseCurrency)}
                     </p>
-                    <p className="mt-1 text-[11px] text-ink-faint">
+                    <p className="mt-1 text-caption text-ink-faint">
                       {c.expenseCount} {c.expenseCount === 1 ? "expense" : "expenses"}
                     </p>
                   </div>
@@ -169,7 +169,7 @@ export function CategoryBreakdown({
                           {c.emoji} {c.label}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold font-mono tnum ${
+                          className={`rounded-full px-2 py-0.5 text-badge font-bold font-mono tnum ${
                             isCredit
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                               : isDebit
@@ -187,13 +187,13 @@ export function CategoryBreakdown({
 
                       <div className="mt-3 grid grid-cols-2 gap-2 text-ink-soft bg-surface p-2 rounded-lg border border-hair/50">
                         <div>
-                          <span className="block text-[10px] text-ink-faint uppercase font-bold">Paid</span>
+                          <span className="block text-label text-ink-faint uppercase font-bold">Paid</span>
                           <span className="font-mono font-bold text-ink tnum">
                             {formatMinor(c.paidMinor, baseCurrency)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] text-ink-faint uppercase font-bold">Your Share</span>
+                          <span className="block text-label text-ink-faint uppercase font-bold">Your Share</span>
                           <span className="font-mono font-bold text-ink tnum">
                             {formatMinor(c.shareMinor, baseCurrency)}
                           </span>

@@ -38,7 +38,7 @@ export function ExpenseRow({
         <p className="font-semibold">{expense.description}</p>
         <p className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
           <span
-            className="rounded px-1.5 py-0.5 text-[11px] font-medium"
+            className="rounded px-1.5 py-0.5 text-badge font-medium"
             style={{ color: c.color, background: c.bg }}
           >
             {c.label}

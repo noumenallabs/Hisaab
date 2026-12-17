@@ -117,7 +117,7 @@ export function ProfilePage() {
               className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas px-3 py-2 text-sm text-ink-soft cursor-not-allowed"
               aria-label="Email (read-only)"
             />
-            <span className="mt-1 block text-[11px] text-ink-faint">Account email cannot be modified directly</span>
+            <span className="mt-1 block text-caption text-ink-faint">Account email cannot be modified directly</span>
           </label>
 
           {/* Appearance Section */}

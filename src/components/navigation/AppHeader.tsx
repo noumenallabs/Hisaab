@@ -33,7 +33,7 @@ export function AppHeader() {
             />
             <span className="hidden text-left text-xs text-ink-soft sm:block">
               <b className="block text-ink">{user?.name}</b>
-              <span className="text-[10px] text-ink-faint">{user?.email}</span>
+              <span className="text-caption text-ink-faint">{user?.email}</span>
             </span>
           </Link>
           <button

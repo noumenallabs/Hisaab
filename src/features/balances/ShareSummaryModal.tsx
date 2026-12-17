@@ -33,13 +33,15 @@ export function ShareSummaryModal({
       return
     }
     prevFocus.current = document.activeElement as HTMLElement | null
-    // Generate snapshot card on open
-    try {
-      const url = generateSummaryImageDataUrl(opts)
-      setPreviewUrl(url)
-    } catch (err) {
-      console.error("Failed to generate preview image", err)
-    }
+    let cancelled = false
+    // Generate snapshot card on open after webfonts finish loading
+    void generateSummaryImageDataUrl(opts)
+      .then((url) => {
+        if (!cancelled) setPreviewUrl(url)
+      })
+      .catch((err) => {
+        console.error("Failed to generate preview image", err)
+      })
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
@@ -69,6 +71,7 @@ export function ShareSummaryModal({
     if (appRoot) appRoot.setAttribute("aria-hidden", "true")
 
     return () => {
+      cancelled = true
       window.removeEventListener("keydown", handleKey)
       document.body.style.overflow = ""
       if (appRoot) appRoot.removeAttribute("aria-hidden")
@@ -97,7 +100,7 @@ export function ShareSummaryModal({
         toast("Summary image saved to Downloads!", "success")
       }
     } catch (e: any) {
-      downloadSummaryImage(opts)
+      await downloadSummaryImage(opts)
       toast("Summary image downloaded!", "success")
     } finally {
       setSharing(false)
@@ -176,7 +179,7 @@ export function ShareSummaryModal({
             <span className="flex items-center gap-1.5">
               <ImageIcon size={14} className="text-brand" /> Visual Snapshot Card
             </span>
-            <span className="text-[11px] text-ink-faint">HD PNG · 1000px</span>
+            <span className="text-caption text-ink-faint">HD PNG · 1000px</span>
           </div>
 
           <div className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner">
