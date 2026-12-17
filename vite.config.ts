@@ -14,6 +14,31 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor",
+              test: /node_modules/,
+              priority: 20,
+            },
+            {
+              name: "csv-import",
+              test: /src\/features\/expenses\/(CsvImportModal|csvImport)/,
+              priority: 15,
+            },
+            {
+              name: "app",
+              test: /src\//,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: parseInt(process.env.PORT || "8443"),
