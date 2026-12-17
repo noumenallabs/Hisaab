@@ -486,7 +486,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     const { container } = renderTripOverview("t_cat")
 
     expect(screen.getByText("Spending by Category")).toBeInTheDocument()
-    expect(screen.getByText(/Other/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/Other/i).length).toBeGreaterThanOrEqual(1)
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 

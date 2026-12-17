@@ -421,9 +421,9 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
 
-      expect(screen.getByText(/^soft delete$/i)).toHaveClass("text-red-800")
-      expect(screen.getByText(/^settle$/i)).toHaveClass("text-emerald-800")
-      expect(screen.getByText(/^role change$/i)).toHaveClass("text-amber-800")
+      expect(screen.getByText(/^soft delete$/i)).toHaveClass("text-owe-fg")
+      expect(screen.getByText(/^settle$/i)).toHaveClass("text-owed-fg")
+      expect(screen.getByText(/^role change$/i)).toHaveClass("text-warn-fg")
     })
 
     it("supports pagination trigger when hasNextPage is true", async () => {
