@@ -23,6 +23,10 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }))
 
+vi.mock("@/lib/env", () => ({
+  isSupabaseConfigured: true,
+}))
+
 const mockAuthUser = {
   id: "u_arun",
   name: "Arun Menon",
@@ -654,7 +658,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       )
 
       // Default: Overall
-      expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
+      expect(screen.getByText(/Suggested routes combine net balances to reduce transfers/i)).toBeInTheDocument()
 
       // Switch to By Day mode
       const dayTab = screen.getByRole("button", { name: /By Day/i })
@@ -666,7 +670,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       // Click Day 1 pill (D1) in settlement ribbon
       const d1Btn = screen.getAllByRole("button", { name: /^D1/i })[0]
       await user.click(d1Btn)
-      expect(screen.getByText(/Expense-only shares for/i)).toBeInTheDocument()
+      expect(screen.getByText(/Expense-only shares for Day 1/i)).toBeInTheDocument()
 
       // Switch to By Category mode
       const catTab = screen.getByRole("button", { name: /By Category/i })
@@ -678,12 +682,12 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       // Click Food category pill
       const foodBtn = screen.getAllByRole("button", { name: /Food/i })[0]
       await user.click(foodBtn)
-      expect(screen.getByText(/Debts calculated for/i)).toBeInTheDocument()
+      expect(screen.getByText(/Expense-only shares for .*Food/i)).toBeInTheDocument()
 
       // Switch back to Overall mode
       const overallTab = screen.getByRole("button", { name: /Overall/i })
       await user.click(overallTab)
-      expect(screen.getByText(/Optimized payment paths to clear all debts/i)).toBeInTheDocument()
+      expect(screen.getByText(/Suggested routes combine net balances to reduce transfers/i)).toBeInTheDocument()
     })
 
     it("filters transfers to 'My debts' when toggled", async () => {
@@ -1028,7 +1032,6 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       await waitFor(() => {
         expect(mockRpc).toHaveBeenCalledWith("update_profile", {
           p_name: "Arun Kumar Menon",
-          p_user_id: "u_arun",
         })
       })
       expect(await screen.findByText(/Profile updated successfully/i)).toBeInTheDocument()

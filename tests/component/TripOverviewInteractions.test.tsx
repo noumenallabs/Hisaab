@@ -243,7 +243,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       // Balances matrix link in hero banner
       const balancesLink = screen.getByRole("link", {
-        name: /Balances matrix/i,
+        name: /View balances/i,
       })
       expect(balancesLink).toHaveAttribute("href", "/trips/t_goa/balances")
 
@@ -562,7 +562,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
     it("allows owing user to click 'Settle your share' from personal standing hero banner", async () => {
       const { useAuth } = await import("@/lib/auth")
       // User u_sneha owes money in mockBalances (net_minor: -100000)
-      vi.mocked(useAuth).mockReturnValue({
+      vi.mocked(useAuth).mockReturnValueOnce({
         user: {
           id: "u_sneha",
           name: "Sneha Rao",
