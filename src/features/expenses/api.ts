@@ -1,6 +1,6 @@
 import { getSupabase } from "@/lib/supabase"
 import type { Json } from "@/types/database"
-import type { SaveExpenseInput } from "./schemas"
+import type { SaveExpenseInput, ImportExpensesBatchInput } from "./schemas"
 import { demoExpenses } from "@/lib/demoExpenses"
 import { demoTripId } from "@/lib/demo"
 
@@ -14,6 +14,11 @@ export async function saveExpense(input: SaveExpenseInput) {
   const { data, error } = await client().rpc("save_expense", { p_payload: input as unknown as Json })
   if (error) throw error
   return data
+}
+export async function importExpensesBatch(input: ImportExpensesBatchInput) {
+  const { data, error } = await client().rpc("import_expenses_batch", { p_payload: input as unknown as Json })
+  if (error) throw error
+  return data as { importedCount: number; expenseIds: string[] }
 }
 export async function softDeleteExpense(expenseId: string, requestId: string) {
   const { error } = await client().rpc("soft_delete_expense", { p_expense_id: expenseId, p_request_id: requestId })
