@@ -12,9 +12,10 @@ import { useTrip } from "@/features/trips/hooks"
 import { useState, useRef, useEffect } from "react"
 import { allocateEqual, allocatePercent, allocateShares } from "./money"
 import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
-import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
+import { uploadReceipt, validateReceiptFile, removeReceipt, getSignedReceiptUrl } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
-import { ArrowLeft } from "lucide-react"
+import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
+import { ArrowLeft, FileText, Image as ImageIcon } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
 type Form = z.infer<typeof expenseSchema>
@@ -51,9 +52,14 @@ export function ExpenseFormPage() {
   const newExpenseIdRef = useRef(crypto.randomUUID())
   const uploadedReceiptRef = useRef<string | null>(null)
   const saveAttemptedRef = useRef(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const resetTimerRef = useRef<number | null>(null)
   const [receiptError, setReceiptError] = useState<string | null>(null)
   const [storageUnavailable, setStorageUnavailable] = useState(false)
-  const [allocationOpen, setAllocationOpen] = useState(false)
+  const [reloadConfirmOpen, setReloadConfirmOpen] = useState(false)
+  const [reloadingConflict, setReloadingConflict] = useState(false)
+  const [signedReceiptUrl, setSignedReceiptUrl] = useState<string | null>(null)
+  const [loadingReceiptPreview, setLoadingReceiptPreview] = useState(false)
   const draftKey = `tripsplit:draft:${session?.user.id ?? "anonymous"}:${tripId}:${expenseId ?? "new"}`
   const pendingKey = `tripsplit:pending-expense:${session?.user.id ?? "anonymous"}:${tripId}:${expenseId ?? "new"}`
   const [pendingSave, setPendingSave] = useState<SaveExpenseInput | null>(null)
@@ -141,7 +147,50 @@ export function ExpenseFormPage() {
   })
 
   const currentCategory = watch("category")
-  useEffect(() => { if (errors.payers || errors.splits) setAllocationOpen(true) }, [errors.payers, errors.splits])
+  const watchedReceiptPath = watch("receiptPath") as string | null | undefined
+  const isPdfReceipt = typeof watchedReceiptPath === "string" && watchedReceiptPath.toLowerCase().endsWith(".pdf")
+
+  useEffect(() => {
+    if (!watchedReceiptPath || localReceiptPreview || isPdfReceipt || !getSupabase()) {
+      setSignedReceiptUrl(null)
+      setLoadingReceiptPreview(false)
+      return
+    }
+    let cancelled = false
+    setLoadingReceiptPreview(true)
+    Promise.resolve()
+      .then(() => getSignedReceiptUrl(watchedReceiptPath))
+      .then((url) => {
+        if (!cancelled) setSignedReceiptUrl(url)
+      })
+      .catch(() => {
+        if (!cancelled) setSignedReceiptUrl(null)
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingReceiptPreview(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [watchedReceiptPath, localReceiptPreview, isPdfReceipt])
+
+  useEffect(() => {
+    return () => {
+      if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
+    }
+  }, [localReceiptPreview])
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!savedDescription && justReset) {
+      document.getElementById("exp-desc")?.focus()
+    }
+  }, [savedDescription, justReset])
 
   // hydrate edit
   useEffect(() => {
@@ -208,16 +257,6 @@ export function ExpenseFormPage() {
   }, [isDirty])
 
   const blocker = useBlocker(isDirty && !isSubmitting)
-  useEffect(() => {
-    if (blocker.state === "blocked") {
-      if (window.confirm("Discard unsaved changes?")) {
-        if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {})
-        try { localStorage.removeItem(draftKey) } catch {}
-        blocker.proceed()
-      }
-      else blocker.reset()
-    }
-  }, [blocker])
 
   const watchedSplits = watch("splits") as any[] | undefined
   const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
@@ -471,6 +510,75 @@ export function ExpenseFormPage() {
     }
   }
 
+  function handleRemoveReceipt() {
+    if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
+    setLocalReceiptPreview(null)
+    setSignedReceiptUrl(null)
+    setLoadingReceiptPreview(false)
+    if (fileInputRef.current) fileInputRef.current.value = ""
+    if (uploadedReceiptRef.current && !saveAttemptedRef.current) {
+      void removeReceipt(uploadedReceiptRef.current).catch(() => {})
+    }
+    uploadedReceiptRef.current = null
+    setReceiptError(null)
+    setValue("receiptPath", null as any, { shouldDirty: true })
+  }
+
+  function handleAddAnother() {
+    const nextRequestId = crypto.randomUUID()
+    requestIdRef.current = nextRequestId
+    newExpenseIdRef.current = crypto.randomUUID()
+    uploadedReceiptRef.current = null
+    saveAttemptedRef.current = false
+
+    const ids = members.map((m: any) => m.id)
+    const firstId = members.find((m) => m.id === session?.user.id)?.id ?? ""
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+    const initialPayers = [{ userId: firstId, amountMinor: defaultAmountMinor }]
+    const initialSplits = ids.map((id) => ({ userId: id, amountOwedMinor: 0 }))
+
+    if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
+    setLocalReceiptPreview(null)
+    setSignedReceiptUrl(null)
+    setLoadingReceiptPreview(false)
+    if (fileInputRef.current) fileInputRef.current.value = ""
+
+    setAmountStr(defaultAmountStr)
+    setSplitMode("equal")
+    setSelectedIds(ids)
+    setPayerInputs(initialPayers)
+    setPercentInputs(ids.map(() => 0))
+    setShareInputs(ids.map(() => 1))
+    setReceiptError(null)
+    setIsUploadingReceipt(false)
+    setErr(null)
+    setConflict(false)
+
+    try { localStorage.removeItem(draftKey) } catch {}
+
+    reset({
+      tripId: tripId!,
+      description: "",
+      notes: "",
+      currency: baseCurrency,
+      category: "food",
+      expenseDate: today,
+      amountMinor: defaultAmountMinor,
+      receiptPath: null,
+      payers: [{ userId: firstId, amountPaidMinor: defaultAmountMinor }],
+      splits: initialSplits,
+      requestId: nextRequestId,
+    } as any)
+
+    setSavedDescription(null)
+    setJustReset(true)
+    if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current)
+    resetTimerRef.current = window.setTimeout(() => {
+      setJustReset(false)
+      resetTimerRef.current = null
+    }, 1200)
+  }
+
   if (pendingSave) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="alert">
     <h1 className="text-xl font-bold">Confirm your expense was saved</h1>
     {storageUnavailable && <p>Browser storage is unavailable. Keep this page open to retry; recovery will not survive a refresh.</p>}
@@ -484,14 +592,17 @@ export function ExpenseFormPage() {
         try { localStorage.removeItem(pendingKey); localStorage.removeItem(draftKey) } catch {}
         setPendingSave(null)
         if (expenseId) navigate(`/trips/${tripId}/expenses/${expenseId}`)
-        else setSavedDescription(pendingSave.description)
+        else {
+          reset()
+          setSavedDescription(pendingSave.description)
+        }
       } catch (failure) {
         // A later rejection cannot prove the earlier uncertain request did not commit.
         setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
       }
     }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
-  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
+  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={handleAddAnother} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
@@ -506,15 +617,25 @@ export function ExpenseFormPage() {
         <ArrowLeft size={14} /> Back to expenses
       </Link>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs" aria-labelledby="expense-form-title">
-        <div className="flex items-center justify-between border-b border-hair pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-hair pb-4">
           <div>
             <h1 id="expense-form-title" className="text-xl font-bold tracking-tight text-ink">{expenseId ? "Edit expense" : "Add expense"}</h1>
             <p className="text-xs text-ink-soft">Enter details to split costs with your group</p>
           </div>
-          <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
+          <div className="flex items-center gap-2 shrink-0">
+            {isDirty && (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-full border border-hair bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-soft"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                Unsaved
+              </span>
+            )}
+            <Link to={`/trips/${tripId}/expenses`} className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-canvas hover:text-ink transition-colors active:scale-[0.98]">Cancel</Link>
+          </div>
         </div>
 
-      {isDirty && <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">Unsaved changes — you will be warned on leave.</p>}
       {invalidMembers && <div role="alert" className="text-sm text-owe">A saved participant or payer is no longer a trip member. Remove them and review the allocation before saving. <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
         const validIds = new Set(members.map((m) => m.id))
         setSelectedIds(selectedIds.filter((id) => validIds.has(id)))
@@ -523,7 +644,6 @@ export function ExpenseFormPage() {
         setValue("payers", nextPayers.map((p) => ({ userId: p.userId, amountPaidMinor: p.amountMinor })), { shouldDirty: true, shouldValidate: true })
         setValue("splits", (watchedSplits ?? []).filter((split: any) => validIds.has(split.userId)), { shouldDirty: true, shouldValidate: true })
         setSplitMode("exact")
-        setAllocationOpen(true)
       }}>Remove unavailable members</button></div>}
       {storageUnavailable && <p role="status">Browser storage is unavailable; recovery will not survive a refresh.</p>}
       {isArchived && <p role="alert" className="rounded-xl border border-hair bg-canvas/80 px-4 py-2.5 text-sm font-semibold text-ink-soft">Archived — read-only. No edits allowed.</p>}
@@ -626,11 +746,6 @@ export function ExpenseFormPage() {
         <input type="hidden" {...register("category")} />
       </div>
 
-      <details open={allocationOpen} onToggle={(event) => setAllocationOpen(event.currentTarget.open)} className="rounded-xl border border-hair bg-canvas/30 p-3 space-y-4">
-        <summary className="min-h-11 cursor-pointer text-sm font-semibold" aria-label="Review payer and split details">
-          Paid by {payerInputs.map((p) => members.find((m) => m.id === p.userId)?.name ?? "Select payer").join(", ") || "Select payer"} · {selectedIds.length} participants · {amountStr ? formatMinor(amountMinor, baseCurrency) : "Enter an amount"}
-        </summary>
-
       {/* Section 3: Payers Section */}
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3 shadow-2xs">
         <div className="flex items-center justify-between">
@@ -657,7 +772,7 @@ export function ExpenseFormPage() {
                   setPayerInputs(next)
                   setValue("payers", next.map((x) => ({ userId: x.userId, amountPaidMinor: x.amountMinor })) as any, { shouldValidate: true })
                 }}
-                className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-all"
+                className="flex-1 min-w-0 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-all"
               >
                 <option value="">Select payer</option>
                 {members.map((m: any) => (
@@ -681,7 +796,7 @@ export function ExpenseFormPage() {
                     clearErrors("payers")
                   }
                 }}
-                className="w-32 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                className="w-24 sm:w-32 shrink-0 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
                 aria-label={`Payer amount for ${currentMember?.name ?? p.userId}`}
               />
               {payerInputs.length > 1 && (
@@ -902,14 +1017,13 @@ export function ExpenseFormPage() {
         )}
       </div>
 
-      </details>
-
       {/* Section 5: Receipt Upload & Preview */}
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-2.5 shadow-2xs">
         <label htmlFor="exp-receipt-file" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Receipt Attachment
         </label>
         <input
+          ref={fileInputRef}
           id="exp-receipt-file"
           type="file"
           disabled={isUploadingReceipt || isArchived}
@@ -922,7 +1036,11 @@ export function ExpenseFormPage() {
               if (f.type.startsWith("image/")) {
                 if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
                 setLocalReceiptPreview(URL.createObjectURL(f))
+              } else {
+                if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
+                setLocalReceiptPreview(null)
               }
+              setSignedReceiptUrl(null)
               setIsUploadingReceipt(true)
               const expId = expenseId ?? newExpenseIdRef.current
               const path = await uploadReceipt(tripId!, expId, f)
@@ -940,33 +1058,52 @@ export function ExpenseFormPage() {
           className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white file:cursor-pointer hover:file:opacity-90 transition-all"
         />
         <input type="hidden" {...register("receiptPath")} />
-        {localReceiptPreview && (
-          <div className="relative mt-2 inline-block">
-            <img src={localReceiptPreview} alt="Receipt preview" className="h-20 w-20 rounded-xl object-cover border border-hair shadow-2xs" />
+        {(localReceiptPreview || watchedReceiptPath) && (
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-hair bg-surface p-2.5 shadow-2xs">
+            <div className="flex items-center gap-3 min-w-0">
+              {isPdfReceipt ? (
+                <>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-hair bg-canvas text-brand">
+                    <FileText size={20} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">PDF receipt</p>
+                    <p className="text-[11px] text-ink-soft">Document attached</p>
+                  </div>
+                </>
+              ) : (localReceiptPreview || signedReceiptUrl) ? (
+                <>
+                  <img
+                    src={localReceiptPreview ?? signedReceiptUrl!}
+                    alt="Receipt preview"
+                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-hair shadow-2xs"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">Receipt image</p>
+                    <p className="text-[11px] text-ink-soft">Attached</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-hair bg-canvas text-ink-soft">
+                    <ImageIcon size={20} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink">Receipt image</p>
+                    <p className="text-[11px] text-ink-soft">{loadingReceiptPreview ? "Loading preview…" : "Attached"}</p>
+                  </div>
+                </>
+              )}
+            </div>
             <button
               type="button"
-              onClick={() => {
-                if (localReceiptPreview) URL.revokeObjectURL(localReceiptPreview)
-                setLocalReceiptPreview(null)
-                if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {})
-                uploadedReceiptRef.current = null
-                setReceiptError(null)
-                setValue("receiptPath", null as any, { shouldDirty: true })
-              }}
+              onClick={handleRemoveReceipt}
               aria-label="Remove receipt"
-              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-owe/30 bg-owe/5 px-3 text-xs font-semibold text-owe hover:bg-owe/10 active:scale-[0.98] transition-all"
             >
-              ×
-            </button>
-          </div>
-        )}
-        {watch("receiptPath") && !localReceiptPreview && (
-          <p className="text-xs text-ink-soft">
-            Attached: {String(watch("receiptPath")).slice(0, 40)}…{" "}
-            <button type="button" onClick={() => { if (uploadedReceiptRef.current && !saveAttemptedRef.current) void removeReceipt(uploadedReceiptRef.current).catch(() => {}); uploadedReceiptRef.current = null; setReceiptError(null); setValue("receiptPath", null as any, { shouldDirty: true }) }} className="font-semibold text-owe hover:underline">
               Remove
             </button>
-          </p>
+          </div>
         )}
         {receiptError && <p role="alert" className="text-xs text-owe">{receiptError} <button type="button" onClick={() => setReceiptError(null)}>Dismiss</button></p>}
         {isUploadingReceipt && <p role="status" className="text-xs text-brand animate-pulse font-semibold">Uploading receipt…</p>}
@@ -981,7 +1118,7 @@ export function ExpenseFormPage() {
       </div>
 
       {err && <p className="text-sm font-semibold text-owe" role="alert">{err}</p>}
-      {conflict && <button type="button" onClick={async () => { if (!window.confirm("Discard your changes and reload the latest expense?")) return; const result = await refetchExisting(); if (result.data) { localStorage.removeItem(draftKey); initializedRef.current = false; setConflict(false); setErr(null); setReloadVersion((v) => v + 1); } }} className="min-h-11 text-brand font-semibold">Reload latest expense</button>}
+      {conflict && <button type="button" onClick={() => setReloadConfirmOpen(true)} className="min-h-11 text-brand font-semibold">Reload latest expense</button>}
       
       <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
         <button
@@ -999,6 +1136,52 @@ export function ExpenseFormPage() {
 
       </div>
     </form>
+
+    <ConfirmDialog
+      open={blocker.state === "blocked"}
+      onClose={() => {
+        if (blocker.state === "blocked") blocker.reset()
+      }}
+      onConfirm={async () => {
+        if (uploadedReceiptRef.current && !saveAttemptedRef.current) {
+          void removeReceipt(uploadedReceiptRef.current).catch(() => {})
+        }
+        try { localStorage.removeItem(draftKey) } catch {}
+        if (blocker.state === "blocked") blocker.proceed()
+      }}
+      title="Discard unsaved changes?"
+      description="You have unsaved edits on this expense. Leaving now will discard them."
+      confirmLabel="Discard changes"
+      danger
+    />
+
+    <ConfirmDialog
+      open={reloadConfirmOpen}
+      pending={reloadingConflict}
+      onClose={() => {
+        if (!reloadingConflict) setReloadConfirmOpen(false)
+      }}
+      onConfirm={async () => {
+        setReloadingConflict(true)
+        try {
+          const result = await refetchExisting()
+          if (result.data) {
+            try { localStorage.removeItem(draftKey) } catch {}
+            initializedRef.current = false
+            setConflict(false)
+            setErr(null)
+            setReloadVersion((v) => v + 1)
+            setReloadConfirmOpen(false)
+          }
+        } finally {
+          setReloadingConflict(false)
+        }
+      }}
+      title="Reload latest expense?"
+      description="Discard your unsaved changes and load the latest saved version of this expense?"
+      confirmLabel="Reload latest"
+      danger
+    />
     </div>
   )
 }
