@@ -26,6 +26,13 @@ const ActivityPage = lazy(() => import("@/features/activity/ActivityPage").then(
 const TripSettingsPage = lazy(() => import("@/features/settings/TripSettingsPage").then(m => ({ default: m.TripSettingsPage })))
 const TripOverviewPage = lazy(() => import("@/features/trips/TripOverviewPage").then(m => ({ default: m.TripOverviewPage })))
 
+const DESIGN_LAB_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_LAB === "true"
+
+const DesignLabPage = DESIGN_LAB_ENABLED
+  ? lazy(() => import("@/features/design-lab/DesignLabPage"))
+  : null
+
 function SuspenseOutlet({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<FullPageSkeleton />}>{children}</Suspense>
 }
@@ -79,6 +86,15 @@ export const router = createBrowserRouter([
   { path: "/auth/callback", element: <SuspenseOutlet><AuthCallbackPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
   { path: "/join", element: <SuspenseOutlet><InviteJoinPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
   { path: "/join/:code", element: <SuspenseOutlet><InviteJoinPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> },
+  ...(DesignLabPage
+    ? [
+        {
+          path: "/design-lab",
+          element: <SuspenseOutlet><DesignLabPage /></SuspenseOutlet>,
+          errorElement: <RouteErrorBoundary />,
+        },
+      ]
+    : []),
   {
     element: <GuestGuard />,
     errorElement: <RouteErrorBoundary />,
