@@ -172,7 +172,7 @@ describe("SettlementDialog Interactive Tests", () => {
     const noteInput = screen.getByLabelText(/NOTE/i)
     await user.type(noteInput, "Settled at dinner")
 
-    const confirmBtn = screen.getByRole("button", { name: /Confirm ₹50\.00/i })
+    const confirmBtn = screen.getByRole("button", { name: /Record payment/i })
     await user.click(confirmBtn)
 
     await waitFor(() => {
