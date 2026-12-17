@@ -1,11 +1,12 @@
 import { createBrowserRouter, Navigate, Link } from "react-router"
 import { lazy, Suspense } from "react"
 import { AuthGuard, GuestGuard } from "./guards/AuthGuard"
-import { AdminGuard } from "./guards/AdminGuard"
-import { TripGuard } from "./guards/TripGuard"
-import { AppLayout } from "@/layouts/AppLayout"
-import { TripLayout } from "@/layouts/TripLayout"
 import { FullPageSkeleton } from "@/components/feedback/Skeleton"
+
+const AdminGuard = lazy(() => import("./guards/AdminGuard").then(m => ({ default: m.AdminGuard })))
+const TripGuard = lazy(() => import("./guards/TripGuard").then(m => ({ default: m.TripGuard })))
+const AppLayout = lazy(() => import("@/layouts/AppLayout").then(m => ({ default: m.AppLayout })))
+const TripLayout = lazy(() => import("@/layouts/TripLayout").then(m => ({ default: m.TripLayout })))
 
 const SignInPage = lazy(() => import("@/features/auth/SignInPage").then(m => ({ default: m.SignInPage })))
 const SignUpPage = lazy(() => import("@/features/auth/SignUpPage").then(m => ({ default: m.SignUpPage })))
@@ -94,13 +95,13 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       {
-        element: <AppLayout />,
+        element: <SuspenseOutlet><AppLayout /></SuspenseOutlet>,
         errorElement: <RouteErrorBoundary />,
         children: [
           { path: "/trips", element: <SuspenseOutlet><TripsPage /></SuspenseOutlet> },
           { path: "/trips/new", element: <SuspenseOutlet><CreateTripPage /></SuspenseOutlet> },
           {
-            element: <AdminGuard />,
+            element: <SuspenseOutlet><AdminGuard /></SuspenseOutlet>,
             errorElement: <RouteErrorBoundary />,
             children: [
               { path: "/admin", element: <AdminStub /> },
@@ -112,11 +113,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "/trips/:tripId",
-        element: <TripGuard />,
+        element: <SuspenseOutlet><TripGuard /></SuspenseOutlet>,
         errorElement: <RouteErrorBoundary />,
         children: [
           {
-            element: <TripLayout />,
+            element: <SuspenseOutlet><TripLayout /></SuspenseOutlet>,
             errorElement: <RouteErrorBoundary />,
             children: [
               { index: true, element: <SuspenseOutlet><TripOverviewPage /></SuspenseOutlet> },
