@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "budget": "node scripts/check-bundle-budget.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
     "test": "vitest run --reporter=verbose",
@@ -13,7 +14,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
+    "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm test:e2e"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
