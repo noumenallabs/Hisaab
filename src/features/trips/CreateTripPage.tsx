@@ -130,7 +130,7 @@ export function CreateTripPage() {
         <button
           disabled={isSubmitting || create.isPending}
           aria-busy={isSubmitting || create.isPending}
-          className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+          className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-on-accent hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
         >
           {create.isPending ? "Creating trip…" : <>Create trip <ArrowRight size={17} /></>}
         </button>

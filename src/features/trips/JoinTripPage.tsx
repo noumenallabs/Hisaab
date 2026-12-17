@@ -63,7 +63,7 @@ export function JoinTripPage() {
               {err && (
                 <p className="mt-2 rounded-xl bg-owe-soft px-3 py-2 text-xs font-medium text-owe">{err}</p>
               )}
-              <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
+              <button className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-on-accent hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-sm">
                 Join trip <ArrowRight size={17} />
               </button>
             </form>

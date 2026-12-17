@@ -29,6 +29,24 @@ test("signed-in sample overview is accessible", async ({ page }) => {
   await assertAccessible(page)
 })
 
+test("sign-in page is accessible in dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto("/sign-in")
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible()
+  await assertAccessible(page)
+})
+
+test("signed-in sample overview is accessible in dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await openSample(page)
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("light")
+    document.documentElement.classList.add("dark")
+  })
+  await assertAccessible(page)
+})
+
 test("keyboard navigation reaches the trip navigation", async ({ page }) => {
   await openSample(page)
   const overview = page.getByRole("navigation", { name: "Trip sections" }).getByRole("link", { name: "Overview" })

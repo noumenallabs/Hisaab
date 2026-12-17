@@ -172,7 +172,7 @@ export function TripOverviewPage() {
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                   t.status === "active"
-                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border border-owed/20 bg-owed/10 text-owed"
                     : "border border-hair bg-canvas text-ink-soft"
                 }`}
               >
@@ -197,7 +197,7 @@ export function TripOverviewPage() {
               {!isSettled && (
                 <Link
                   to={`/trips/${tripId}/expenses/new`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-on-accent shadow-2xs hover:opacity-95 active:scale-[0.98] transition-all"
                   aria-label="Add new expense"
                 >
                   <Plus size={16} /> Add expense
@@ -267,9 +267,9 @@ export function TripOverviewPage() {
                 <p
                   className={`mt-0.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight tnum truncate ${
                     isUserOwed
-                      ? "text-emerald-600 dark:text-emerald-400"
+                      ? "text-owed"
                       : isUserOwing
-                      ? "text-rose-600 dark:text-rose-400"
+                      ? "text-owe"
                       : "text-ink"
                   }`}
                 >
@@ -367,7 +367,7 @@ export function TripOverviewPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-3xl mx-auto">
             <div className="rounded-xl border border-hair bg-canvas/40 p-4 space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-accent">
                   1
                 </span>
                 <h3 className="text-sm font-semibold text-ink">Invite your crew</h3>
@@ -386,7 +386,7 @@ export function TripOverviewPage() {
 
             <div className="rounded-xl border border-hair bg-canvas/40 p-4 space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-accent">
                   2
                 </span>
                 <h3 className="text-sm font-semibold text-ink">Add your first expense</h3>
@@ -405,7 +405,7 @@ export function TripOverviewPage() {
 
             <div className="rounded-xl border border-hair bg-canvas/40 p-4 space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs font-semibold text-on-accent">
                   3
                 </span>
                 <h3 className="text-sm font-semibold text-ink">Track & Settle with 0 math</h3>
@@ -588,9 +588,9 @@ export function TripOverviewPage() {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
                               isPositive
-                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                ? "border-owed/20 bg-owed/10 text-owed"
                                 : isNegative
-                                ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                ? "border-owe/20 bg-owe/10 text-owe"
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
@@ -686,7 +686,7 @@ export function TripOverviewPage() {
                                   amount: tr.amount,
                                 })
                               }
-                              className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-white shadow-2xs hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
+                              className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand px-3 text-xs font-semibold text-on-accent shadow-2xs hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
                             >
                               Record payment
                             </button>

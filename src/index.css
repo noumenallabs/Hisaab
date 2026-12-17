@@ -5,10 +5,10 @@
 :root {
   color-scheme: light;
 
-  /* Apple HIG Grouped Light Mode */
+  /* Apple HIG Grouped Light Mode (WCAG 2.2 AA) */
   --ink: #000000;                   /* Primary Label */
   --ink-soft: #6e6e73;              /* Secondary Label */
-  --ink-faint: #8e8e93;             /* Tertiary Label */
+  --ink-faint: #636368;             /* Tertiary Label */
   --canvas: #f2f2f7;                /* iOS System Grouped Background */
   --canvas-glass: rgba(242, 242, 247, 0.82);
   --surface: #ffffff;               /* iOS Secondary System Grouped Background */
@@ -18,13 +18,14 @@
   --hair-opaque: #e5e5ea;
   --hair-glass: rgba(60, 60, 67, 0.10);
 
-  /* Calibrated Apple System Accents (Light) */
-  --brand: #007aff;                 /* Apple System Blue */
-  --brand-soft: rgba(0, 122, 255, 0.10);
-  --owed: #34c759;                  /* Apple System Green */
-  --owed-soft: rgba(52, 199, 89, 0.12);
-  --owe: #ff3b30;                   /* Apple System Red */
-  --owe-soft: rgba(255, 59, 48, 0.12);
+  /* Calibrated System Accents (Light, WCAG 2.2 AA) */
+  --brand: #0062cc;                 /* AA System Blue */
+  --brand-soft: rgba(0, 98, 204, 0.10);
+  --owed: #157a34;                  /* AA System Green */
+  --owed-soft: rgba(21, 122, 52, 0.12);
+  --owe: #c9251d;                   /* AA System Red */
+  --owe-soft: rgba(201, 37, 29, 0.12);
+  --on-accent: #ffffff;             /* Text on solid brand/owe fills */
   --system-gray: #8e8e93;
 }
 
@@ -32,10 +33,10 @@
   :root:not(.light) {
     color-scheme: dark;
 
-    /* Apple HIG OLED Dark Mode */
+    /* Apple HIG OLED Dark Mode (WCAG 2.2 AA) */
     --ink: #ffffff;                 /* Primary Label */
-    --ink-soft: #8e8e93;            /* Secondary Label */
-    --ink-faint: #636366;           /* Tertiary Label */
+    --ink-soft: #a1a1a6;            /* Secondary Label */
+    --ink-faint: #8e8e93;           /* Tertiary Label */
     --canvas: #000000;              /* OLED True Black Canvas */
     --canvas-glass: rgba(0, 0, 0, 0.82);
     --surface: #1c1c1e;             /* Secondary Grouped Card Background */
@@ -45,13 +46,14 @@
     --hair-opaque: #38383a;
     --hair-glass: rgba(255, 255, 255, 0.08);
 
-    /* Calibrated Apple System Accents (Dark) */
-    --brand: #0a84ff;               /* Apple Dark System Blue */
-    --brand-soft: rgba(10, 132, 255, 0.16);
+    /* Calibrated System Accents (Dark, WCAG 2.2 AA) */
+    --brand: #4da3ff;               /* AA Dark System Blue */
+    --brand-soft: rgba(77, 163, 255, 0.16);
     --owed: #30d158;                /* Apple Dark System Green */
     --owed-soft: rgba(48, 209, 88, 0.16);
-    --owe: #ff453a;                 /* Apple Dark System Red */
-    --owe-soft: rgba(255, 69, 58, 0.16);
+    --owe: #ff6961;                 /* AA Dark System Red */
+    --owe-soft: rgba(255, 105, 97, 0.16);
+    --on-accent: #000000;           /* Text on solid brand/owe fills */
     --system-gray: #8e8e93;
   }
 }
@@ -59,10 +61,10 @@
 .dark {
   color-scheme: dark;
 
-  /* Apple HIG OLED Dark Mode */
+  /* Apple HIG OLED Dark Mode (WCAG 2.2 AA) */
   --ink: #ffffff;                   /* Primary Label */
-  --ink-soft: #8e8e93;              /* Secondary Label */
-  --ink-faint: #636366;             /* Tertiary Label */
+  --ink-soft: #a1a1a6;              /* Secondary Label */
+  --ink-faint: #8e8e93;             /* Tertiary Label */
   --canvas: #000000;                /* OLED True Black Canvas */
   --canvas-glass: rgba(0, 0, 0, 0.82);
   --surface: #1c1c1e;               /* Secondary Grouped Card Background */
@@ -72,13 +74,14 @@
   --hair-opaque: #38383a;
   --hair-glass: rgba(255, 255, 255, 0.08);
 
-  /* Calibrated Apple System Accents (Dark) */
-  --brand: #0a84ff;                 /* Apple Dark System Blue */
-  --brand-soft: rgba(10, 132, 255, 0.16);
+  /* Calibrated System Accents (Dark, WCAG 2.2 AA) */
+  --brand: #4da3ff;                 /* AA Dark System Blue */
+  --brand-soft: rgba(77, 163, 255, 0.16);
   --owed: #30d158;                  /* Apple Dark System Green */
   --owed-soft: rgba(48, 209, 88, 0.16);
-  --owe: #ff453a;                   /* Apple Dark System Red */
-  --owe-soft: rgba(255, 69, 58, 0.16);
+  --owe: #ff6961;                   /* AA Dark System Red */
+  --owe-soft: rgba(255, 105, 97, 0.16);
+  --on-accent: #000000;             /* Text on solid brand/owe fills */
   --system-gray: #8e8e93;
 }
 
@@ -103,6 +106,7 @@
   --color-owe-soft: var(--owe-soft);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
+  --color-on-accent: var(--on-accent);
   --color-system-gray: var(--system-gray);
 
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);

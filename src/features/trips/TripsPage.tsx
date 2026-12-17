@@ -41,7 +41,7 @@ export function TripsPage() {
             </Link>
             <Link
               to="/trips/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-accent hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
             >
               <Plus size={17} /> New trip
             </Link>
@@ -61,7 +61,7 @@ export function TripsPage() {
               action={
                 <Link
                   to="/trips/new"
-                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-on-accent shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
                 >
                   Create trip
                 </Link>

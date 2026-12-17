@@ -489,9 +489,9 @@ export function ExpenseFormPage() {
         // A later rejection cannot prove the earlier uncertain request did not commit.
         setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
       }
-    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
+    }} className="min-h-11 rounded-xl bg-brand px-4 text-on-accent font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
   </div>
-  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
+  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-on-accent font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
   if (expenseId && existingLoading) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
@@ -740,7 +740,7 @@ export function ExpenseFormPage() {
                   aria-pressed={isActive}
                   className={`min-h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-all duration-150 ease-spring active:scale-[0.98] ${
                     isActive
-                      ? "bg-brand text-white shadow-xs font-bold"
+                      ? "bg-brand text-on-accent shadow-xs font-bold"
                       : "text-ink-soft hover:text-ink hover:bg-surface/60"
                   }`}
                 >
@@ -794,7 +794,7 @@ export function ExpenseFormPage() {
                   aria-label={m.name}
                   className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ease-spring active:scale-[0.98] ${
                     isSelected
-                      ? "border-brand bg-brand text-white shadow-xs ring-1 ring-brand/30"
+                      ? "border-brand bg-brand text-on-accent shadow-xs ring-1 ring-brand/30"
                       : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:border-hair-glass"
                   }`}
                 >
@@ -808,7 +808,7 @@ export function ExpenseFormPage() {
                   <span
                     className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold transition-transform ${
                       isSelected
-                        ? "bg-white/20 text-white"
+                        ? "bg-on-accent/10 text-on-accent"
                         : "bg-canvas text-ink-faint group-hover:bg-hair"
                     }`}
                   >
@@ -937,7 +937,7 @@ export function ExpenseFormPage() {
               setIsUploadingReceipt(false)
             }
           }}
-          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white file:cursor-pointer hover:file:opacity-90 transition-all"
+          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-on-accent file:cursor-pointer hover:file:opacity-90 transition-all"
         />
         <input type="hidden" {...register("receiptPath")} />
         {localReceiptPreview && (
@@ -954,7 +954,7 @@ export function ExpenseFormPage() {
                 setValue("receiptPath", null as any, { shouldDirty: true })
               }}
               aria-label="Remove receipt"
-              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
+              className="absolute -top-2 -right-2 flex h-11 w-11 items-center justify-center rounded-full bg-owe text-on-accent text-xs font-bold shadow-xs active:scale-95 transition-transform"
             >
               ×
             </button>
@@ -988,7 +988,7 @@ export function ExpenseFormPage() {
           type="submit"
           disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
           aria-disabled={isArchived}
-          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
+          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-on-accent shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
         >
           {isSubmitting
             ? "Saving…"
