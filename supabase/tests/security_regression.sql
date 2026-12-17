@@ -104,5 +104,41 @@ do $$ begin
  exception when raise_exception then
   if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
  end;
+ begin
+  perform public.get_trip_members_list('00000000-0000-0000-0000-00000000a001');
+  raise exception 'nonmember payout handles read succeeded';
+ exception when raise_exception then
+  if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+ end;
+end $$;
+-- Payout handle validation, save, clear, and member-scoped exposure
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000a01',true);
+do $$
+declare v_members jsonb; v_owner jsonb;
+begin
+ if has_function_privilege('anon','public.update_profile(text,text,text,text)','execute') then
+  raise exception 'anon can execute update_profile';
+ end if;
+ if not has_function_privilege('authenticated','public.update_profile(text,text,text,text)','execute') then
+  raise exception 'authenticated lacks update_profile';
+ end if;
+ begin
+  perform public.update_profile('Owner A', 'not-a-valid-vpa', null, null);
+  raise exception 'invalid upi_vpa accepted';
+ exception when raise_exception then
+  if sqlerrm <> 'VALIDATION_FAILED upi_vpa' then raise; end if;
+ end;
+ perform public.update_profile('Owner A', 'owner.a@okaxis', '@owner-venmo', 'https://paypal.me/ownerpaypal/');
+ v_members := public.get_trip_members_list('00000000-0000-0000-0000-00000000a001');
+ select elem into strict v_owner from jsonb_array_elements(v_members) elem where elem->>'user_id' = '00000000-0000-0000-0000-000000000a01';
+ if v_owner->>'upi_vpa' <> 'owner.a@okaxis' or v_owner->>'venmo_handle' <> 'owner-venmo' or v_owner->>'paypal_handle' <> 'ownerpaypal' then
+  raise exception 'payout handles not returned as expected: %', v_owner;
+ end if;
+ perform public.update_profile('Owner A', '', null, '');
+ v_members := public.get_trip_members_list('00000000-0000-0000-0000-00000000a001');
+ select elem into strict v_owner from jsonb_array_elements(v_members) elem where elem->>'user_id' = '00000000-0000-0000-0000-000000000a01';
+ if v_owner->>'upi_vpa' is not null or v_owner->>'venmo_handle' is not null or v_owner->>'paypal_handle' is not null then
+  raise exception 'payout handles were not cleared: %', v_owner;
+ end if;
 end $$;
 rollback;

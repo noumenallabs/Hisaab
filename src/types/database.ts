@@ -12,12 +12,12 @@ export interface Database {
     Tables: {
       profiles: {
         Row: {
-          id: string; name: string; email: string; avatar_path: string | null; is_platform_admin: boolean; created_at: string; updated_at: string
+          id: string; name: string; email: string; avatar_path: string | null; upi_vpa: string | null; venmo_handle: string | null; paypal_handle: string | null; is_platform_admin: boolean; created_at: string; updated_at: string
         }
         Insert: {
-          id: string; name: string; email: string; avatar_path?: string | null; is_platform_admin?: boolean
+          id: string; name: string; email: string; avatar_path?: string | null; upi_vpa?: string | null; venmo_handle?: string | null; paypal_handle?: string | null; is_platform_admin?: boolean
         }
-        Update: { name?: string; avatar_path?: string | null }
+        Update: { name?: string; avatar_path?: string | null; upi_vpa?: string | null; venmo_handle?: string | null; paypal_handle?: string | null }
       }
       trips: {
         Row: {
@@ -189,7 +189,15 @@ export interface Database {
       reopen_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
       archive_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
       delete_trip: { Args: { p_trip_id: string; p_request_id: string }; Returns: void }
-      update_profile: { Args: { p_name: string }; Returns: void }
+      update_profile: {
+        Args: {
+          p_name: string
+          p_upi_vpa?: string | null
+          p_venmo_handle?: string | null
+          p_paypal_handle?: string | null
+        }
+        Returns: void
+      }
       add_trip_member: {
         Args: {
           p_trip_id: string
