@@ -1,7 +1,8 @@
 import { Link, useParams } from "react-router"
 import { useActivity } from "./hooks"
 import { getSupabase } from "@/lib/supabase"
-import { Skeleton } from "@/components/feedback/Skeleton"
+import { ActivitySkeleton } from "@/components/feedback/Skeleton"
+import { SegmentedControl } from "@/components/navigation/SegmentedControl"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { useTrip } from "@/features/trips/hooks"
@@ -81,43 +82,30 @@ export function ActivityPage() {
   if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
 
   if (q.isLoading) {
-    return <Skeleton className="h-48 rounded-xl" />
+    return <ActivitySkeleton />
   }
+
+  const filterOptions = [
+    { value: "all", label: "All" },
+    { value: "expenses", label: "Expenses" },
+    { value: "settlements", label: "Settlements" },
+    { value: "members", label: "Members" },
+  ] as const
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-bold">Activity log</h2>
-        <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold overflow-x-auto max-w-full">
-          <div
-            className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-brand shadow-xs transition-all duration-200 ease-spring"
-            style={{
-              width: "calc((100% - 8px) / 4)",
-              transform: `translateX(${
-                filter === "all"
-                  ? "0%"
-                  : filter === "expenses"
-                  ? "100%"
-                  : filter === "settlements"
-                  ? "200%"
-                  : "300%"
-              })`,
-            }}
-            aria-hidden="true"
-          />
-          {["all", "expenses", "settlements", "members"].map((f) => (
-            <button
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={`relative z-10 flex-1 rounded-lg px-2.5 sm:px-3 py-1.5 text-center capitalize transition-all duration-200 active:scale-[0.98] cursor-pointer whitespace-nowrap text-[11px] sm:text-xs ${
-                filter === f ? "text-white font-bold" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+          ariaLabel="Activity filter"
+          variant="brand"
+          size="md"
+          layout="auto"
+          className="w-full sm:w-auto"
+        />
       </div>
 
       {!getSupabase() && (
