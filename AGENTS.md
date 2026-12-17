@@ -38,12 +38,40 @@ index.html             — Vite HTML shell with Figma Make comment slots
 ## Build & test commands
 
 ```bash
-pnpm build              # vite build (production)
-pnpm typecheck          # tsc --noEmit
-pnpm test               # vitest run (unit + integration)
-pnpm test:e2e           # playwright test (needs dev server or built preview)
-pnpm verify             # typecheck + test + build + e2e (full CI gate)
-pnpm format             # oxfmt (project formatter)
+pnpm typecheck                                    # tsc --noEmit (CI: typecheck)
+pnpm test                                         # vitest run (CI: test)
+pnpm build                                        # vite build (CI: build)
+pnpm budget                                       # check initial JS gzip size <= 262144 bytes from dist/index.html (CI: build)
+pnpm exec playwright test e2e/flows.spec.ts       # browser flow tests (CI: e2e)
+pnpm exec playwright test e2e/a11y.spec.ts        # axe accessibility tests (CI: axe)
+pnpm test:e2e                                     # all Playwright tests (needs dev server or built preview)
+pnpm verify                                       # typecheck + test + build + budget + e2e
+pnpm format                                       # oxfmt (project formatter)
+```
+
+### Database & local Supabase CI checks
+
+Requires Docker and `psql`:
+
+```bash
+# CI: db — start local Supabase, apply migrations, run SQL security/RLS tests, and stop
+pnpm exec supabase start
+pnpm exec supabase db reset
+for test_file in supabase/tests/*.sql; do
+  psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -X -v ON_ERROR_STOP=1 -f "$test_file"
+done
+pnpm exec supabase stop --no-backup
+
+# CI: local-supabase-e2e — authenticated Playwright fixture against local Supabase
+pnpm exec supabase start
+pnpm exec supabase db reset
+eval "$(pnpm exec supabase status -o env)"
+VITE_SUPABASE_URL="$API_URL" \
+VITE_SUPABASE_ANON_KEY="$ANON_KEY" \
+LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY" \
+LOCAL_SUPABASE_E2E=1 \
+  pnpm exec playwright test e2e/local-supabase.spec.ts
+pnpm exec supabase stop --no-backup
 ```
 
 ## Conventions
