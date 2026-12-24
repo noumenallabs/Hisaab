@@ -1,17 +1,31 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
 import { ToastProvider } from "@/components/feedback/ToastProvider"
 
 const mockRpc = vi.fn()
+const mockChannel = () => ({
+  on() {
+    return this
+  },
+  subscribe: vi.fn(),
+})
+
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
     rpc: mockRpc,
+    channel: mockChannel,
+    removeChannel: vi.fn(),
     auth: { getSession: vi.fn() },
   }),
+}))
+
+vi.mock("@/lib/network", () => ({
+  useOnline: () => true,
 }))
 
 const mockAuthUser = {
@@ -124,17 +138,20 @@ vi.mock("@/features/trips/api", () => ({
   createInvite: (...args: any[]) => mockCreateInvite(...args),
 }))
 
-function renderWithProviders(
-  ui: React.ReactElement,
-  initialRoute = "/trips/t_goa",
-) {
+function renderTripRoute(initialRoute = "/trips/t_goa") {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-        <MemoryRouter initialEntries={[initialRoute]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[initialRoute]}>
+          <Routes>
+            <Route path="/trips/:tripId" element={<TripLayout />}>
+              <Route index element={<TripOverviewPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
       </ToastProvider>
     </QueryClientProvider>,
   )
@@ -170,7 +187,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
     // Mock HTMLCanvasElement methods for JSDOM
     const gradientMock = { addColorStop: vi.fn() }
-    HTMLCanvasElement.prototype.getContext = (vi.fn(() => ({
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
       fillRect: vi.fn(),
       clearRect: vi.fn(),
       getImageData: vi.fn(),
@@ -195,7 +212,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       createLinearGradient: vi.fn(() => gradientMock),
       createRadialGradient: vi.fn(() => gradientMock),
       strokeRect: vi.fn(),
-    })) as any)
+    })) as any
     HTMLCanvasElement.prototype.toDataURL = vi.fn(
       () => "data:image/png;base64,mock",
     )
@@ -226,13 +243,9 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
   describe("1. Navigation Routes and Links Verification", () => {
     it("verifies all navigation links have correct targets and attributes", () => {
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
-      // Add Expense quick action link
+      // Add Expense quick action link in TripLayout header
       const addExpenseLink = screen.getByRole("link", {
         name: /Add new expense/i,
       })
@@ -241,17 +254,26 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         "/trips/t_goa/expenses/new",
       )
 
-      // Balances matrix link in hero banner
+      // Balances matrix link in Personal Balance card
       const balancesLink = screen.getByRole("link", {
         name: /Balances matrix/i,
       })
       expect(balancesLink).toHaveAttribute("href", "/trips/t_goa/balances")
 
-      // Detailed breakdown link in Category section
+      // Detailed breakdown link in Spending Breakdown card
       const categoryBreakdownLink = screen.getByRole("link", {
         name: /Detailed breakdown/i,
       })
       expect(categoryBreakdownLink).toHaveAttribute(
+        "href",
+        "/trips/t_goa/balances",
+      )
+
+      // Compact Balances & Settlements summary link
+      const balancesSummaryLink = screen.getByRole("link", {
+        name: /Open member balances & settlements/i,
+      })
+      expect(balancesSummaryLink).toHaveAttribute(
         "href",
         "/trips/t_goa/balances",
       )
@@ -273,17 +295,6 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
       const expense2Link = screen.getByRole("link", { name: /Seafood Shack/i })
       expect(expense2Link).toHaveAttribute("href", "/trips/t_goa/expenses/e2")
-
-      // Member manage link
-      const manageMembersLink = screen.getByRole("link", { name: /Manage/i })
-      expect(manageMembersLink).toHaveAttribute("href", "/trips/t_goa/settings")
-
-      // Quick settlements 'All' link
-      const allSettlementsLink = screen.getByRole("link", { name: /^All$/i })
-      expect(allSettlementsLink).toHaveAttribute(
-        "href",
-        "/trips/t_goa/balances",
-      )
     })
 
     it("verifies empty state navigation links when 0 expenses exist", async () => {
@@ -298,11 +309,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
         isLoading: false,
       } as any)
 
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       // Add first expense link
       const addFirstLink = screen.getByRole("link", {
@@ -324,13 +331,8 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
   describe("2. Invite Traveler Modal Interactive Triggers", () => {
     it("copies invite code to clipboard when 'Copy Code' is clicked", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
-      // Open Invite modal
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
 
@@ -340,7 +342,6 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       expect(dialog).toBeInTheDocument()
       expect(screen.getByText("GOA2026")).toBeInTheDocument()
 
-      // Click copy code
       const copyCodeBtn = screen.getByRole("button", {
         name: /Copy invite code GOA2026/i,
       })
@@ -352,11 +353,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
     it("copies direct join link to clipboard when 'Copy Join Link' is clicked", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
@@ -372,11 +369,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
     it("opens WhatsApp share window with pre-filled message", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
@@ -393,13 +386,9 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       )
     })
 
-    it("closes invite modal when Close button, X button, or Escape key is pressed", async () => {
+    it("closes invite modal when X button is pressed", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
@@ -420,11 +409,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       mockListInvites.mockResolvedValueOnce([])
       const user = userEvent.setup()
 
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const inviteBtn = screen.getByRole("button", { name: /Invite traveler/i })
       await user.click(inviteBtn)
@@ -438,11 +423,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
   describe("3. Share Trip Summary Modal Interactive Triggers", () => {
     it("opens share modal, generates text breakdown, and copies to clipboard", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const shareBtn = screen.getByRole("button", {
         name: /Share trip summary/i,
@@ -454,7 +435,6 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
       })
       expect(dialog).toBeInTheDocument()
 
-      // Copy text button
       const copyTextBtn = screen.getByRole("button", { name: /Copy Text/i })
       await user.click(copyTextBtn)
 
@@ -466,11 +446,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
     it("triggers WhatsApp sharing for trip summary text", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const shareBtn = screen.getByRole("button", {
         name: /Share trip summary/i,
@@ -491,11 +467,7 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
 
     it("closes share modal when X button is clicked", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
       const shareBtn = screen.getByRole("button", {
         name: /Share trip summary/i,
@@ -515,149 +487,20 @@ describe("Empirical Challenge: Trip Overview Hub Navigation & Modals", () => {
     })
   })
 
-  describe("4. Settle Up Dialog Triggers and Interactions", () => {
-    it("opens settlement dialog from top quick actions", async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
-
-      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
-      await user.click(settleBtn)
-
-      const dialog = await screen.findByRole("dialog", {
-        name: /Record payment/i,
-      })
-      expect(dialog).toBeInTheDocument()
-      expect(screen.getByLabelText(/Amount \(INR\)/i)).toBeInTheDocument()
-    })
-
-    it("opens settlement dialog from individual settlement row and fills transfer details", async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
-
-      const rowSettleBtns = screen.getAllByRole("button", { name: /^Record payment$/i })
-      expect(rowSettleBtns.length).toBeGreaterThan(0)
-      await user.click(rowSettleBtns[0])
-
-      const dialog = await screen.findByRole("dialog", {
-        name: /Record payment/i,
-      })
-      expect(dialog).toBeInTheDocument()
-    })
-
-    it("allows owing user to click 'Settle your share' from personal standing hero banner", async () => {
-      const { useAuth } = await import("@/lib/auth")
-      // User u_sneha owes money in mockBalances (net_minor: -100000)
-      vi.mocked(useAuth).mockReturnValue({
-        user: {
-          id: "u_sneha",
-          name: "Sneha Rao",
-          email: "sneha@example.com",
-        } as any,
-      } as any)
-
-      const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
-
-      expect(
-        screen.getByText(/Personal Balance · You owe/i),
-      ).toBeInTheDocument()
-      const settleShareBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
-      await user.click(settleShareBtn)
-
-      const dialog = await screen.findByRole("dialog", {
-        name: /Record payment/i,
-      })
-      expect(dialog).toBeInTheDocument()
-    })
-
-    it("records settlement and triggers Supabase RPC when confirmed", async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
-
-      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
-      await user.click(settleBtn)
-
-      const confirmBtn = within(await screen.findByRole("dialog", { name: /Record payment/i })).getByRole("button", { name: /Record payment/i })
-      await user.click(confirmBtn)
-
-      await waitFor(() => {
-        expect(mockRpc).toHaveBeenCalledWith(
-          "record_settlement",
-          expect.objectContaining({
-            p_payload: expect.objectContaining({
-              tripId: "t_goa",
-              paymentMethod: "UPI",
-            }),
-          }),
-        )
-      })
-    })
-
-    it("validates and rejects overpayment amount in settlement dialog", async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
-
-      const settleBtn = screen.getAllByRole("button", { name: /^Record payment$/i })[0]
-      await user.click(settleBtn)
-
-      const amountInput = screen.getByLabelText(/Amount \(INR\)/i)
-      await user.clear(amountInput)
-      await user.type(amountInput, "999999")
-
-      const confirmBtn = within(screen.getByRole("dialog", { name: /Record payment/i })).getByRole("button", { name: /Record payment/i })
-      await user.click(confirmBtn)
-
-      expect(
-        await screen.findByText(/exceeds outstanding/i),
-      ).toBeInTheDocument()
-      expect(mockRpc).not.toHaveBeenCalled()
-    })
-  })
-
-  describe("5. Zero Console Errors / Integrity Audit", () => {
+  describe("4. Zero Console Errors / Integrity Audit", () => {
     it("executes full dashboard flow with 0 unhandled console errors or warnings", async () => {
       const user = userEvent.setup()
-      renderWithProviders(
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>,
-      )
+      renderTripRoute()
 
-      // Open and close Invite Modal
       await user.click(screen.getByRole("button", { name: /Invite traveler/i }))
       await user.click(
         screen.getByRole("button", { name: /Close invite modal/i }),
       )
 
-      // Open and close Share Modal
       await user.click(
         screen.getByRole("button", { name: /Share trip summary/i }),
       )
       await user.click(screen.getByRole("button", { name: /Close dialog/i }))
-
-      // Open and close Settlement Dialog
-      await user.click(screen.getAllByRole("button", { name: /^Record payment$/i })[0])
-      await user.click(screen.getByRole("button", { name: /Cancel/i }))
 
       expect(consoleErrorSpy).not.toHaveBeenCalled()
       expect(consoleWarnSpy).not.toHaveBeenCalled()

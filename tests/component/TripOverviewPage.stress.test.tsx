@@ -2,10 +2,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
+import { ToastProvider } from "@/components/feedback/ToastProvider"
 
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => null,
+}))
+
+vi.mock("@/lib/network", () => ({
+  useOnline: () => true,
 }))
 
 let currentAuthUser: { id: string; name: string; email: string } | null = {
@@ -61,11 +67,15 @@ function renderTripOverview(tripId = "t_stress") {
   })
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
+          <Routes>
+            <Route path="/trips/:tripId" element={<TripLayout />}>
+              <Route index element={<TripOverviewPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
@@ -141,10 +151,9 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(
       screen.getByText("Personal Balance · You're all settled"),
     ).toBeInTheDocument()
-    expect(screen.getByText("Settled Up")).toBeInTheDocument()
     const amounts = screen.getAllByText("$45.00")
     expect(amounts.length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
+    expect(screen.getByText(/All 1 member is settled up/i)).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
@@ -197,9 +206,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(
       screen.getByText("Personal Balance · You're all settled"),
     ).toBeInTheDocument()
-    expect(screen.getByText("🎉 Group is 100% settled up!")).toBeInTheDocument()
-    const settledBadges = screen.getAllByText("Settled")
-    expect(settledBadges.length).toBeGreaterThan(0)
+    expect(screen.getByText(/All 2 members are settled up/i)).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
@@ -407,9 +414,7 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
 
     const coffeeAmounts = screen.getAllByText("$5.00")
     expect(coffeeAmounts.length).toBeGreaterThanOrEqual(1)
-    expect(
-      screen.getByText("Across 1 recorded transaction"),
-    ).toBeInTheDocument()
+    expect(screen.getByText("Active Coffee")).toBeInTheDocument()
     expect(screen.queryByText("Deleted Luxury")).not.toBeInTheDocument()
     expect(screen.queryByText("Soft Deleted Hotel")).not.toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
@@ -446,17 +451,19 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
 
     renderTripOverview("t_archived")
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Archived trip — read-only mode.",
+    const alerts = screen.getAllByRole("alert")
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]).toHaveTextContent(
+      /Archived — read-only\. No financial or membership changes allowed\./i,
     )
     expect(
       screen.queryByRole("link", { name: /Add new expense/i }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /Settle debts/i }),
+      screen.queryByRole("button", { name: /Invite traveler/i }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /Invite traveler/i }),
+      screen.queryByRole("button", { name: /Share trip summary/i }),
     ).not.toBeInTheDocument()
   })
 
@@ -573,8 +580,8 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
-  // 12. Unbalanced fallback split derivation when Supabase is offline / no balances RPC
-  it("calculates fallback balances and debt simplification accurately when balances RPC is empty", () => {
+  // 12. Empty balances RPC does not fabricate client-side balances
+  it("shows balance unavailable status when balances RPC returns empty array for a trip with members", () => {
     mockTripData = {
       id: "t_fallback",
       name: "Offline Math Trip",
@@ -605,12 +612,8 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
 
     const { container } = renderTripOverview("t_fallback")
 
-    // User One is owed $50.00
-    expect(
-      screen.getByText("Personal Balance · You are owed"),
-    ).toBeInTheDocument()
-    const owedAmounts = screen.getAllByText("$50.00")
-    expect(screen.getByText("+$50.00")).toBeInTheDocument()
+    expect(screen.getByText(/Current balance unavailable\./i)).toBeInTheDocument()
+    expect(screen.queryByText(/Personal Balance ·/)).not.toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 })

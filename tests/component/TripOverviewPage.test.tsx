@@ -3,10 +3,29 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { TripLayout } from "@/layouts/TripLayout"
 import { TripOverviewPage } from "@/features/trips/TripOverviewPage"
+import { ToastProvider } from "@/components/feedback/ToastProvider"
+
+const mockChannel = () => ({
+  on() {
+    return this
+  },
+  subscribe: vi.fn(),
+})
+
+let mockSupabaseClient: any = {
+  channel: mockChannel,
+  removeChannel: vi.fn(),
+  auth: { getSession: vi.fn() },
+}
 
 vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => null,
+  getSupabase: () => mockSupabaseClient,
+}))
+
+vi.mock("@/lib/network", () => ({
+  useOnline: () => true,
 }))
 
 const mockAuthUser = {
@@ -18,7 +37,7 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ user: mockAuthUser }),
 }))
 
-const mockTripData = {
+let mockTripData: any = {
   id: "t_goa",
   name: "Goa Vacation",
   destination: "Goa, India",
@@ -132,31 +151,49 @@ function renderTripOverview(tripId = "t_goa") {
   })
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
-        <Routes>
-          <Route path="/trips/:tripId" element={<TripOverviewPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/trips/${tripId}`]}>
+          <Routes>
+            <Route path="/trips/:tripId" element={<TripLayout />}>
+              <Route index element={<TripOverviewPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
 
-describe("TripOverviewPage - Travel Finance Hub", () => {
+describe("TripOverviewPage + TripLayout - Consolidated Header & Spending Charts", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockSupabaseClient = {
+      channel: mockChannel,
+      removeChannel: vi.fn(),
+      auth: { getSession: vi.fn() },
+    }
+    mockTripData = {
+      id: "t_goa",
+      name: "Goa Vacation",
+      destination: "Goa, India",
+      start_date: "2026-08-20",
+      end_date: "2026-08-25",
+      base_currency: "INR",
+      status: "active",
+      created_by: "u_arun",
+    }
   })
 
-  it("renders trip header details and action buttons", () => {
+  it("renders a single h1, single semantic ACTIVE badge, and live active-trip actions in TripLayout", () => {
     renderTripOverview()
-    expect(
-      screen.getByRole("heading", { name: "Goa Vacation", level: 1 }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Goa, India/)).toBeInTheDocument()
+    const headings = screen.getAllByRole("heading", { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent("Goa Vacation")
+    expect(screen.getByText(/Goa, India · 2026-08-20 → 2026-08-25/)).toBeInTheDocument()
+    expect(screen.getAllByText(/^active$/i)).toHaveLength(1)
+    expect(screen.getByText("INR")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: /Add new expense/i }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getAllByRole("button", { name: /Record payment/i })[0],
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Invite traveler/i }),
@@ -166,47 +203,74 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     ).toBeInTheDocument()
   })
 
-  it("renders asymmetric metric cards hierarchy with totals and counts", () => {
+  it("hides mutation actions and shows read-only notice in demo mode", () => {
+    mockSupabaseClient = null
     renderTripOverview()
-    expect(screen.getByText("Total Spending")).toBeInTheDocument()
-    expect(screen.getByText("Avg / Person")).toBeInTheDocument()
-    expect(screen.getByText("Expenses")).toBeInTheDocument()
-    expect(screen.getByText("Members")).toBeInTheDocument()
-    expect(
-      screen.getByText(/Across 2 recorded transactions/),
-    ).toBeInTheDocument()
+    expect(screen.getByText("Demo mode")).toBeInTheDocument()
+    expect(screen.getByText("Read-only sample")).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /Add new expense/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Invite traveler/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Share trip summary/i })).not.toBeInTheDocument()
   })
 
-  it("renders personal standing hero banner when user is owed money", () => {
+  it("renders a single archived banner and hides actions for archived trips", () => {
+    mockTripData = { ...mockTripData, status: "archived" }
+    renderTripOverview()
+    const alerts = screen.getAllByRole("alert")
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]).toHaveTextContent(/Archived — read-only/i)
+    expect(screen.queryByRole("link", { name: /Add new expense/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Invite traveler/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Share trip summary/i })).not.toBeInTheDocument()
+  })
+
+  it("renders compact 2x2 KPI strip without repeated count subtitles", () => {
+    renderTripOverview()
+    expect(screen.getByRole("heading", { name: "Total Spending" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Avg / Person" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Expenses" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Members" })).toBeInTheDocument()
+    expect(screen.queryByText(/Across 2 recorded transactions/i)).not.toBeInTheDocument()
+  })
+
+  it("renders personal standing hero card when user is owed money", () => {
     renderTripOverview()
     expect(
       screen.getByText(/Personal Balance · You are owed/i),
     ).toBeInTheDocument()
     expect(screen.getByText("₹8,000.00")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Balances matrix/i })).toHaveAttribute(
+      "href",
+      "/trips/t_goa/balances",
+    )
   })
 
-  it("renders daily spending trajectory widget", () => {
-    renderTripOverview()
+  it("renders Spending Breakdown charts visibly without a collapsed details wrapper", () => {
+    const { container } = renderTripOverview()
+    expect(container.querySelector("details")).toBeNull()
+    expect(screen.getByText("Spending Breakdown")).toBeInTheDocument()
     expect(screen.getByText("Spending Trajectory")).toBeInTheDocument()
-    expect(screen.getByText(/Day-by-day burn rate/)).toBeInTheDocument()
+    expect(screen.getByText("Spending by Category")).toBeInTheDocument()
     expect(screen.getByText(/Peak:/)).toBeInTheDocument()
     expect(screen.getByText(/Avg:/)).toBeInTheDocument()
-  })
-
-  it("renders interactive category spending section with Donut chart and breakdown pills", () => {
-    renderTripOverview()
-    expect(screen.getByText("Spending by Category")).toBeInTheDocument()
     expect(screen.getAllByText(/Stay/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Food/).length).toBeGreaterThan(0)
+    expect(screen.getByRole("link", { name: /Detailed breakdown/i })).toHaveAttribute(
+      "href",
+      "/trips/t_goa/balances",
+    )
   })
 
-  it("renders member financial breakdown with paid, share, and net badges", () => {
+  it("replaces duplicated Member Breakdown and Quick Settlements with a compact Balances summary link and keeps Recent Expenses", () => {
     renderTripOverview()
-    expect(screen.getByText(/Member Breakdown/)).toBeInTheDocument()
-    expect(screen.getAllByText("Arun Menon").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Sneha Rao").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Dev Patel").length).toBeGreaterThan(0)
-    expect(screen.getByText("+₹8,000.00")).toBeInTheDocument()
+    expect(screen.queryByText(/Member Breakdown/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Quick Settlements/i)).not.toBeInTheDocument()
+    expect(screen.getByText("Balances & Settlements")).toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: /Open member balances & settlements/i }),
+    ).toHaveAttribute("href", "/trips/t_goa/balances")
+    expect(screen.getByText("Recent Expenses")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Beach Villa Stay/i })).toBeInTheDocument()
   })
 
   it("opens invite traveler modal when Invite button is clicked", async () => {
@@ -227,16 +291,6 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     await user.click(shareBtn)
     expect(
       await screen.findByRole("dialog", { name: /Share Trip Summary/i }),
-    ).toBeInTheDocument()
-  })
-
-  it("opens settlement dialog when Settle up quick action is clicked", async () => {
-    const user = userEvent.setup()
-    renderTripOverview()
-    const settleBtn = screen.getAllByRole("button", { name: /Record payment/i })[0]
-    await user.click(settleBtn)
-    expect(
-      await screen.findByRole("dialog", { name: /Record payment/i }),
     ).toBeInTheDocument()
   })
 
