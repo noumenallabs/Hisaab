@@ -40,7 +40,7 @@ export function SettlementHistory({
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas"
           aria-label={isExpanded ? "Collapse history" : "Expand history"}
           aria-expanded={isExpanded}
         >

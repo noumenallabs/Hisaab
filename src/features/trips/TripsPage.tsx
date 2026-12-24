@@ -11,7 +11,7 @@ export function TripsPage() {
   return (
     <>
         {!supabaseOn && (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="mt-4 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning">
             Read-only sample: explore the example trip. Creating trips and recording expenses require a connected backend.
           </div>
         )}
@@ -41,7 +41,7 @@ export function TripsPage() {
             </Link>
             <Link
               to="/trips/new"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
             >
               <Plus size={17} /> New trip
             </Link>
@@ -61,7 +61,7 @@ export function TripsPage() {
               action={
                 <Link
                   to="/trips/new"
-                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-brand-hover active:scale-[0.98] transition-all"
                 >
                   Create trip
                 </Link>

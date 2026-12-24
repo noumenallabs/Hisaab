@@ -117,7 +117,7 @@ export function ExpensesPage() {
           {canAdd ? (
             <Link
               to={`/trips/${tripId}/expenses/new`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 ease-spring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-brand-hover active:scale-[0.98] transition-all duration-150 ease-spring"
             >
               <Plus size={16} /> Add expense
             </Link>
@@ -288,7 +288,7 @@ export function ExpensesPage() {
             <div className="pt-2">
               <Link
                 to={`/trips/${tripId}/expenses/new`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover shadow-2xs active:scale-[0.98] transition-all duration-150 ease-spring"
               >
                 <Plus size={16} /> Add first expense
               </Link>
