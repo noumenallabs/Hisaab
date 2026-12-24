@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { getSupabase } from "@/lib/supabase"
-import { fetchTrips, fetchTrip, createTrip, joinByCode } from "./api"
+import { fetchTrips, fetchTrip, createTrip, joinByCode, claimPlaceholderByCode } from "./api"
 
 export const tripKeys = {
   all: ["trips"] as const,
@@ -36,6 +36,14 @@ export function useJoinTrip() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: joinByCode,
+    onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
+  })
+}
+export function useClaimPlaceholder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ code, placeholderUserId }: { code: string; placeholderUserId: string }) =>
+      claimPlaceholderByCode(code, placeholderUserId),
     onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
   })
 }

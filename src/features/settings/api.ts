@@ -72,12 +72,32 @@ export async function addTripMember(
   tripId: string,
   email: string,
   role: "owner" | "member" = "member",
+  name?: string,
 ) {
   const supabase = getSupabase()!
+  const cleanEmail = email.trim().toLowerCase()
+  const cleanName = name?.trim() ?? ""
   const { data, error } = await supabase.rpc("add_trip_member", {
     p_trip_id: tripId,
-    p_email: email.trim().toLowerCase(),
+    p_email: cleanEmail || null,
     p_role: role,
+    p_request_id: crypto.randomUUID(),
+    ...(cleanName ? { p_name: cleanName } : {}),
+  })
+  if (error) throw error
+  return data
+}
+
+export async function attachPlaceholderEmail(
+  tripId: string,
+  placeholderUserId: string,
+  email: string,
+) {
+  const supabase = getSupabase()!
+  const { data, error } = await supabase.rpc("attach_placeholder_email", {
+    p_trip_id: tripId,
+    p_placeholder_user_id: placeholderUserId,
+    p_email: email.trim().toLowerCase(),
     p_request_id: crypto.randomUUID(),
   })
   if (error) throw error

@@ -36,6 +36,40 @@ describe("trips api", () => {
     await expect(tripsApi.joinByCode(" lisbon24 ")).resolves.toBe(demoTripId)
     await expect(tripsApi.joinByCode("INVALID")).rejects.toThrow(/invalid/i)
   })
+  it("createTrip forwards structured participants to create_trip rpc", async () => {
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: "trip-uuid", error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+    const id = await tripsApi.createTrip({
+      name: "Goa",
+      destination: "Goa",
+      start_date: "2026-08-14",
+      end_date: "2026-08-15",
+      base_currency: "INR",
+      participants: [{ name: " Priya " }, { name: "Dev", email: "Dev@Test.Local" }],
+    })
+    expect(mockRpc).toHaveBeenCalledWith("create_trip", expect.objectContaining({
+      p_name: "Goa",
+      p_participants: [{ name: "Priya" }, { name: "Dev", email: "dev@test.local" }],
+    }))
+    expect(id).toBe("trip-uuid")
+  })
+  it("listInvitePlaceholders calls list_invite_placeholders rpc", async () => {
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: [{ user_id: "p1", name: "Priya" }], error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+    const list = await tripsApi.listInvitePlaceholders(" abc123 ")
+    expect(mockRpc).toHaveBeenCalledWith("list_invite_placeholders", { p_code: "ABC123" })
+    expect(list).toEqual([{ user_id: "p1", name: "Priya" }])
+  })
+  it("claimPlaceholderByCode calls claim_placeholder_by_code rpc", async () => {
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: "trip-1", error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+    const id = await tripsApi.claimPlaceholderByCode(" abc123 ", "p1")
+    expect(mockRpc).toHaveBeenCalledWith("claim_placeholder_by_code", {
+      p_code: "ABC123",
+      p_placeholder_user_id: "p1",
+    })
+    expect(id).toBe("trip-1")
+  })
   it("listInvites returns [] when no supabase", async () => {
     (getSupabase as any).mockReturnValue(null)
     expect(await tripsApi.listInvites("t1")).toEqual([])
@@ -66,6 +100,33 @@ describe("settings and membership api", () => {
       p_role: "member"
     }))
     expect(res).toEqual({ userId: "u2", email: "bob@test.local", name: "Bob" })
+  })
+  it("addTripMember supports name-only placeholders without email", async () => {
+    const { addTripMember } = await import("@/features/settings/api")
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: { userId: "p1", email: "", name: "Priya", isPlaceholder: true }, error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+
+    const res = await addTripMember("trip-1", "", "member", "Priya")
+    expect(mockRpc).toHaveBeenCalledWith("add_trip_member", expect.objectContaining({
+      p_trip_id: "trip-1",
+      p_email: null,
+      p_role: "member",
+      p_name: "Priya",
+    }))
+    expect(res).toEqual({ userId: "p1", email: "", name: "Priya", isPlaceholder: true })
+  })
+  it("attachPlaceholderEmail invokes attach_placeholder_email rpc", async () => {
+    const { attachPlaceholderEmail } = await import("@/features/settings/api")
+    const supa = { rpc: mockRpc.mockResolvedValue({ data: { userId: "p1", email: "priya@test.local" }, error: null }) }
+    ;(getSupabase as any).mockReturnValue(supa)
+
+    const res = await attachPlaceholderEmail("trip-1", "p1", " Priya@Test.Local ")
+    expect(mockRpc).toHaveBeenCalledWith("attach_placeholder_email", expect.objectContaining({
+      p_trip_id: "trip-1",
+      p_placeholder_user_id: "p1",
+      p_email: "priya@test.local",
+    }))
+    expect(res).toEqual({ userId: "p1", email: "priya@test.local" })
   })
 })
 
