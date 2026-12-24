@@ -485,7 +485,7 @@ export function BalancesPage() {
                     onClick={() => setSettleDate("all")}
                     className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                       settleDate === "all"
-                        ? "bg-brand text-white shadow-xs"
+                        ? "bg-brand text-on-accent shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
@@ -500,7 +500,7 @@ export function BalancesPage() {
                         onClick={() => setSettleDate(day.date)}
                         className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "bg-brand text-white shadow-xs"
+                            ? "bg-brand text-on-accent shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                         }`}
                       >
@@ -522,7 +522,7 @@ export function BalancesPage() {
                     onClick={() => setSettleCategory("all")}
                     className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                       settleCategory === "all"
-                        ? "bg-brand text-white shadow-xs"
+                        ? "bg-brand text-on-accent shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
@@ -538,7 +538,7 @@ export function BalancesPage() {
                         onClick={() => setSettleCategory(cat)}
                         className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "bg-brand text-white shadow-xs"
+                            ? "bg-brand text-on-accent shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                         }`}
                       >
@@ -632,7 +632,7 @@ export function BalancesPage() {
                             onClick={() => {
                               setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-on-accent shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
                             title="Record payment"
                             aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >

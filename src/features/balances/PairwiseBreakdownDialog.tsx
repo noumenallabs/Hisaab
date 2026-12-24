@@ -172,7 +172,7 @@ export function PairwiseBreakdownDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-xl bg-brand px-6 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 max-sm:w-full cursor-pointer"
+            className="min-h-11 rounded-xl bg-brand px-6 text-xs font-bold text-on-accent shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 max-sm:w-full cursor-pointer"
           >
             Done
           </button>
