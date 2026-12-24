@@ -1,7 +1,7 @@
 import { Link, useParams, useNavigate, useLocation } from "react-router"
 import { getSupabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
-import { formatMinor } from "@/lib/currency"
+import { formatMinor, formatFxRate } from "@/lib/currency"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
@@ -90,6 +90,11 @@ export function ExpenseDetailPage() {
   const splits = exp.expense_splits ?? exp.splits ?? []
   const amountMinor = exp.amount_minor ?? exp.amount ?? 0
   const currency = (exp.currency ?? (trip as any)?.base_currency ?? "INR") as string
+  const originalCurrency = (exp.original_currency ?? currency) as string
+  const originalAmountMinor = (exp.original_amount_minor ?? amountMinor) as number
+  const fxRate = Number(exp.fx_rate ?? 1)
+  const fxRateSource = (exp.fx_rate_source ?? "auto") as string
+  const isForeignCurrency = originalCurrency.toUpperCase() !== currency.toUpperCase()
 
   async function del() {
     setPendingDel(true); setDelError(null)
@@ -134,6 +139,24 @@ export function ExpenseDetailPage() {
           </span>
         </div>
         <p className="mt-4 font-mono text-2xl font-bold tracking-tight text-ink tnum">{formatMinor(amountMinor, currency)}</p>
+        {isForeignCurrency && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+            <span className="font-mono font-semibold text-ink tnum">
+              Original: {formatMinor(originalAmountMinor, originalCurrency)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tnum">
+              1 {originalCurrency} = {formatFxRate(fxRate)} {currency}
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+              fxRateSource === "manual"
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                : "bg-brand-soft text-brand"
+            }`}>
+              {fxRateSource === "manual" ? "Manual rate" : "Auto rate"}
+            </span>
+          </div>
+        )}
         <p className="mt-1 text-xs text-ink-faint">Updated {exp.updated_at ? new Date(exp.updated_at).toLocaleString() : "—"} {exp.updated_by ? `by ${nameOf(exp.updated_by)}` : ""}</p>
         {exp.notes && <p className="mt-3 text-sm leading-6 text-ink-soft bg-canvas/50 p-3 rounded-lg border border-hair/50">{exp.notes}</p>}
         {exp.receipt_path && (

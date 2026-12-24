@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router"
 import { useCreateTrip } from "./hooks"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { useState } from "react"
+import { CURRENCY_CATALOG } from "@/lib/currency"
 
 type Form = z.infer<typeof tripSchema>
 
@@ -112,13 +113,11 @@ export function CreateTripPage() {
         <label htmlFor="baseCurrency" className="block text-xs font-semibold text-ink-soft">
           BASE CURRENCY
           <select id="baseCurrency" {...register("baseCurrency")} className={input}>
-            <option value="INR">🇮🇳 INR — Indian Rupee</option>
-            <option value="USD">🇺🇸 USD — US Dollar</option>
-            <option value="EUR">🇪🇺 EUR — Euro</option>
-            <option value="GBP">🇬🇧 GBP — British Pound</option>
-            <option value="JPY">🇯🇵 JPY — Japanese Yen</option>
-            <option value="AED">🇦🇪 AED — UAE Dirham</option>
-            <option value="SGD">🇸🇬 SGD — Singapore Dollar</option>
+            {CURRENCY_CATALOG.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.flag} {c.code} — {c.name}
+              </option>
+            ))}
           </select>
           {errors.baseCurrency && (
             <span className="text-xs text-owe">

@@ -49,4 +49,30 @@ describe("generateExpensesCsv", () => {
     // Ignored deleted check
     expect(csv).not.toContain("Cancelled Booking")
   })
+
+  it("includes original currency, original amount, FX rate, and source for foreign-currency expenses", () => {
+    const fxExpenses = [
+      {
+        id: "exp-fx-1",
+        expense_date: "2026-08-23",
+        description: "Paris Dinner",
+        category: "food",
+        amount_minor: 407250,
+        currency: "INR",
+        original_currency: "EUR",
+        original_amount_minor: 4500,
+        fx_rate: 90.5,
+        fx_rate_source: "manual",
+        notes: "Card statement rate",
+        expense_payers: [{ user_id: "user-akhil", amount_paid_minor: 407250 }],
+        expense_splits: [
+          { user_id: "user-viru", amount_owed_minor: 203625 },
+          { user_id: "user-akhil", amount_owed_minor: 203625 },
+        ],
+      },
+    ]
+    const csv = generateExpensesCsv(fxExpenses, memberMap, "INR")
+    expect(csv).toContain("Original Amount,Original Currency,FX Rate,FX Source")
+    expect(csv).toContain('"4072.50","INR","qa.akhil","viruhemanth; qa.akhil","No","Card statement rate","45.00","EUR","90.5","manual"')
+  })
 })
