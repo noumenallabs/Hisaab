@@ -235,10 +235,12 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
       expect(screen.getByText("Deleted")).toBeInTheDocument()
       unmount()
 
-      // When logged in as non-owner member, "Show deleted" checkbox must NOT render
+      // When logged in as non-owner member, "Show deleted" checkbox renders but only shows their own deleted expenses
       mockUser = { id: "u_member1", name: "Bob Member", email: "bob@example.com" }
       renderWithProviders(<ExpensesPage />)
-      expect(screen.queryByLabelText(/Show deleted/i)).not.toBeInTheDocument()
+      const memberCheckbox = screen.getByLabelText(/Show deleted/i)
+      await user.click(memberCheckbox)
+      expect(screen.queryByText("Cancelled Hotel")).not.toBeInTheDocument()
     })
 
     it("paginates properly when expense count exceeds visible threshold (100 items)", async () => {

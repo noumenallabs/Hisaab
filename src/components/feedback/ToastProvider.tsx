@@ -1,23 +1,109 @@
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react"
+import { toUserMessage } from "@/lib/errors"
 
-type Toast = { id: number; message: string; kind: "info" | "success" | "error" }
-const Ctx = createContext<{ toast: (m: string, kind?: Toast["kind"]) => void } | null>(null)
-const defaultToastCtx = { toast: (_m: string, _kind?: any) => {} }
+export type ToastKind = "info" | "success" | "error"
+
+export type ToastAction = {
+  label: string
+  onClick: () => void | Promise<void>
+}
+
+export type ToastOptions = {
+  action?: ToastAction
+  durationMs?: number
+}
+
+type Toast = {
+  id: number
+  message: string
+  kind: ToastKind
+  action?: ToastAction
+  pending?: boolean
+}
+
+type ToastContextValue = {
+  toast: (message: string, kind?: ToastKind, options?: ToastOptions) => void
+}
+
+const Ctx = createContext<ToastContextValue | null>(null)
+const defaultToastCtx: ToastContextValue = { toast: () => {} }
+
 export function useToast() {
   const v = useContext(Ctx)
   return v ?? defaultToastCtx
 }
 
+const UNDO_TOAST_DURATION_MS = 8000
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
-  function toast(message: string, kind: Toast["kind"] = "info") {
-    const id = Date.now() + Math.random()
-    setToasts((p) => [...p, { id, message, kind }])
-    // error persists until dismissed per spec §6.2
-    const ttl = kind === "error" ? 6000 : 2800
-    setTimeout(() => setToasts((p) => p.filter((t) => t.id !== id)), ttl)
-  }
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
+  const runningIdsRef = useRef<Set<number>>(new Set())
+
+  const clearTimer = useCallback((id: number) => {
+    const timer = timersRef.current.get(id)
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      timersRef.current.delete(id)
+    }
+  }, [])
+
+  const dismiss = useCallback(
+    (id: number) => {
+      clearTimer(id)
+      runningIdsRef.current.delete(id)
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    },
+    [clearTimer]
+  )
+
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
+  }, [])
+
+  const toast = useCallback(
+    (message: string, kind: ToastKind = "info", options?: ToastOptions) => {
+      const id = Date.now() + Math.random()
+      const action = options?.action
+      setToasts((prev) => [...prev, { id, message, kind, action }])
+      // error persists longer; undoable action toasts stay visible for 8s
+      const ttl =
+        options?.durationMs ??
+        (action ? UNDO_TOAST_DURATION_MS : kind === "error" ? 6000 : 2800)
+      const timer = setTimeout(() => {
+        timersRef.current.delete(id)
+        runningIdsRef.current.delete(id)
+        setToasts((prev) => prev.filter((t) => t.id !== id))
+      }, ttl)
+      timersRef.current.set(id, timer)
+    },
+    []
+  )
+
+  const handleAction = useCallback(
+    async (t: Toast) => {
+      if (!t.action || runningIdsRef.current.has(t.id)) return
+      runningIdsRef.current.add(t.id)
+      clearTimer(t.id)
+      setToasts((prev) =>
+        prev.map((item) => (item.id === t.id ? { ...item, pending: true } : item))
+      )
+      try {
+        await t.action.onClick()
+        dismiss(t.id)
+      } catch (err: any) {
+        dismiss(t.id)
+        toast(toUserMessage(err?.message ?? err), "error")
+      }
+    },
+    [clearTimer, dismiss, toast]
+  )
+
   return (
     <Ctx.Provider value={{ toast }}>
       {children}
@@ -60,13 +146,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </span>
               <span className="truncate text-ink">{t.message}</span>
             </div>
-            <button
-              onClick={() => setToasts((p) => p.filter((x) => x.id !== t.id))}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.90] transition-all cursor-pointer"
-              aria-label="Dismiss toast"
-            >
-              <X className="h-4 w-4 opacity-70 hover:opacity-100" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {t.action && (
+                <button
+                  type="button"
+                  disabled={!!t.pending}
+                  onClick={() => void handleAction(t)}
+                  className="min-h-8 rounded-lg border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand/20 disabled:opacity-50 active:scale-[0.96] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  {t.pending ? "Working…" : t.action.label}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!!t.pending}
+                onClick={() => dismiss(t.id)}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink disabled:opacity-50 active:scale-[0.90] transition-all cursor-pointer"
+                aria-label="Dismiss toast"
+              >
+                <X className="h-4 w-4 opacity-70 hover:opacity-100" />
+              </button>
+            </div>
           </div>
         ))}
       </div>
