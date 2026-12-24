@@ -185,16 +185,20 @@ describe("TripOverviewPage - Travel Finance Hub", () => {
     expect(screen.getByText("₹8,000.00")).toBeInTheDocument()
   })
 
-  it("renders daily spending trajectory widget", () => {
+  it("renders daily spending trajectory widget", async () => {
+    const user = userEvent.setup()
     renderTripOverview()
+    await user.click(screen.getByText("Spending breakdown"))
     expect(screen.getByText("Spending Trajectory")).toBeInTheDocument()
     expect(screen.getByText(/Day-by-day burn rate/)).toBeInTheDocument()
     expect(screen.getByText(/Peak:/)).toBeInTheDocument()
     expect(screen.getByText(/Avg:/)).toBeInTheDocument()
   })
 
-  it("renders interactive category spending section with Donut chart and breakdown pills", () => {
+  it("renders interactive category spending section with Donut chart and breakdown pills", async () => {
+    const user = userEvent.setup()
     renderTripOverview()
+    await user.click(screen.getByText("Spending breakdown"))
     expect(screen.getByText("Spending by Category")).toBeInTheDocument()
     expect(screen.getAllByText(/Stay/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Food/).length).toBeGreaterThan(0)

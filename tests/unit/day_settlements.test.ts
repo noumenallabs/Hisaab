@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
+import * as balanceMath from "@/features/balances/balanceMath"
 import { computeDayDebts, computeDayTimeline, computeMemberDayBreakdown } from "@/features/balances/dayMath"
 
 describe("dayMath", () => {
@@ -125,12 +126,85 @@ describe("dayMath", () => {
       expect(breakdown[0].paidMinor).toBe(3000)
       expect(breakdown[0].owedMinor).toBe(1500)
       expect(breakdown[0].netMinor).toBe(1500)
+      expect(breakdown[0].totalDayMinor).toBe(4500)
 
       // Day 2: user-a paid 0, owed 2000, net = -2000
       expect(breakdown[1].date).toBe("2026-08-21")
       expect(breakdown[1].paidMinor).toBe(0)
       expect(breakdown[1].owedMinor).toBe(2000)
       expect(breakdown[1].netMinor).toBe(-2000)
+      expect(breakdown[1].totalDayMinor).toBe(6000)
+    })
+
+    it("handles multi-day, multi-payer, unsorted, and soft-deleted expenses without calling simplifyDebts", () => {
+      const simplifySpy = vi.spyOn(balanceMath, "simplifyDebts")
+      const fixtures = [
+        {
+          id: "e-day3",
+          expense_date: "2026-08-23",
+          amount_minor: 5000,
+          expense_payers: [
+            { user_id: "user-a", amount_paid_minor: 2000 },
+            { user_id: "user-b", amount_paid_minor: 3000 },
+          ],
+          expense_splits: [
+            { user_id: "user-a", amount_owed_minor: 2500 },
+            { user_id: "user-b", amount_owed_minor: 2500 },
+          ],
+        },
+        {
+          id: "e-day1",
+          expense_date: "2026-08-20",
+          amount_minor: 4000,
+          expense_payers: [
+            { user_id: "user-a", amount_paid_minor: 1500 },
+            { user_id: "user-c", amount_paid_minor: 2500 },
+          ],
+          expense_splits: [
+            { user_id: "user-a", amount_owed_minor: 1000 },
+            { user_id: "user-b", amount_owed_minor: 1500 },
+            { user_id: "user-c", amount_owed_minor: 1500 },
+          ],
+        },
+        {
+          id: "e-day1-deleted-flag",
+          expense_date: "2026-08-20",
+          amount_minor: 9000,
+          deleted: true,
+          expense_payers: [{ user_id: "user-a", amount_paid_minor: 9000 }],
+          expense_splits: [{ user_id: "user-a", amount_owed_minor: 9000 }],
+        },
+        {
+          id: "e-day1-deleted-at",
+          expense_date: "2026-08-20",
+          amount_minor: 7000,
+          deleted_at: "2026-08-20T18:00:00Z",
+          expense_payers: [{ user_id: "user-a", amount_paid_minor: 7000 }],
+          expense_splits: [{ user_id: "user-b", amount_owed_minor: 7000 }],
+        },
+      ]
+
+      const breakdown = computeMemberDayBreakdown(fixtures, "user-a", "2026-08-20")
+      expect(simplifySpy).not.toHaveBeenCalled()
+      simplifySpy.mockRestore()
+
+      expect(breakdown).toHaveLength(2)
+      expect(breakdown[0]).toMatchObject({
+        date: "2026-08-20",
+        dayNumber: 1,
+        paidMinor: 1500,
+        owedMinor: 1000,
+        netMinor: 500,
+        totalDayMinor: 4000,
+      })
+      expect(breakdown[1]).toMatchObject({
+        date: "2026-08-23",
+        dayNumber: 4,
+        paidMinor: 2000,
+        owedMinor: 2500,
+        netMinor: -500,
+        totalDayMinor: 5000,
+      })
     })
   })
 })
