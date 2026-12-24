@@ -269,7 +269,8 @@ export function BalancesPage() {
               return (
                 <div
                   key={m.id}
-                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                  data-testid="member-position-card"
+                  className="relative overflow-hidden flex flex-col rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -317,7 +318,7 @@ export function BalancesPage() {
                   </div>
 
                   <p
-                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
+                    className={`mt-3 mb-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
                       isPositive
                         ? "text-emerald-600 dark:text-emerald-400"
                         : isNegative
@@ -328,7 +329,10 @@ export function BalancesPage() {
                     {formatMinor(v, baseCurrency)}
                   </p>
 
-                  <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
+                  <div
+                    data-testid="member-position-summary"
+                    className="mt-auto flex-1 content-start rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60"
+                  >
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
                       <span className="font-mono font-bold text-xs text-ink tnum truncate block">
@@ -388,33 +392,31 @@ export function BalancesPage() {
 
               {/* My Debts vs All Filter */}
               {user?.id && currentTransfers.length > 0 && (
-                <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
-                  <div
-                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
-                    style={{
-                      width: "calc((100% - 4px) / 2)",
-                      transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
-                    }}
-                    aria-hidden="true"
-                  />
+                <div
+                  role="group"
+                  aria-label="Filter suggested payments"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold"
+                >
                   <button
                     type="button"
+                    aria-pressed={debtFilter === "all"}
                     onClick={() => setDebtFilter("all")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
                       debtFilter === "all"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
+                        ? "bg-surface text-brand font-bold shadow-2xs border border-hair/50"
+                        : "border border-transparent text-ink-soft hover:text-ink"
                     }`}
                   >
                     All
                   </button>
                   <button
                     type="button"
+                    aria-pressed={debtFilter === "mine"}
                     onClick={() => setDebtFilter("mine")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
                       debtFilter === "mine"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
+                        ? "bg-surface text-brand font-bold shadow-2xs border border-hair/50"
+                        : "border border-transparent text-ink-soft hover:text-ink"
                     }`}
                   >
                     My debts

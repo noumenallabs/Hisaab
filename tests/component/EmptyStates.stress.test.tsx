@@ -150,7 +150,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
       expect(screen.getByText("Swiss Fondue Dinner")).toBeInTheDocument()
 
       // Type a query that yields zero matches
-      const searchInput = screen.getByPlaceholderText(/Search description/i)
+      const searchInput = screen.getByPlaceholderText(/Search expenses/i)
       await user.type(searchInput, "Nonexistent Search Term")
 
       expect(screen.getByText("No matching expenses")).toBeInTheDocument()
