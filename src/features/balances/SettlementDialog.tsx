@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { Link, useInRouterContext } from "react-router"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
-import { ArrowRight } from "lucide-react"
+import { getPaymentActionsForTransfer, type PayoutHandles } from "@/lib/payoutLinks"
+import { QrCode } from "@/components/feedback/QrCode"
+import { ArrowRight, ExternalLink, QrCode as QrCodeIcon } from "lucide-react"
 
 type PendingPayment = { requestId: string; settledAt: string }
 const pendingPayments = new Map<string, PendingPayment>()
@@ -45,6 +48,8 @@ export function SettlementDialog({
   onSuccess,
   balanceAvailable = true,
   actorId,
+  creditorHandles,
+  tripName,
 }: {
   open: boolean
   onClose: () => void
@@ -59,6 +64,8 @@ export function SettlementDialog({
   onSuccess?: () => void
   balanceAvailable?: boolean
   actorId?: string
+  creditorHandles?: PayoutHandles | null
+  tripName?: string
 }) {
   const baseCurrency = currency
   const dec = decimalsFor(baseCurrency)
@@ -74,7 +81,27 @@ export function SettlementDialog({
   onCloseRef.current = onClose
   const submittingRef = useRef(submitting)
   submittingRef.current = submitting
-  const amountMinor = parseCurrencyInput(amountStr, baseCurrency) ?? 0
+  const inRouter = useInRouterContext()
+  const parsedAmountMinor = parseCurrencyInput(amountStr, baseCurrency)
+  const amountMinor = parsedAmountMinor ?? 0
+  const validPaymentMinor =
+    parsedAmountMinor !== null && parsedAmountMinor > 0 && parsedAmountMinor <= outstandingMinor
+      ? parsedAmountMinor
+      : null
+
+  const paymentActions = useMemo(() => {
+    if (!validPaymentMinor || !creditorHandles) return []
+    const defaultTxnNote = note.trim() || (tripName ? `${tripName} settlement` : "Hissaab settlement")
+    return getPaymentActionsForTransfer({
+      currency: baseCurrency,
+      amountMinor: validPaymentMinor,
+      payeeName: toName,
+      handles: creditorHandles,
+      note: defaultTxnNote,
+    })
+  }, [validPaymentMinor, creditorHandles, baseCurrency, toName, note, tripName])
+
+  const upiAction = paymentActions.find((a) => a.kind === "upi") ?? null
 
   useEffect(() => {
     if (open) {
@@ -233,7 +260,78 @@ export function SettlementDialog({
           Outstanding {formatMinor(outstandingMinor, baseCurrency)} · Recording {formatMinor(amountMinor, baseCurrency)}
         </p>
 
-        <p className="mt-3 text-xs text-ink-soft">Send the payment outside the app, then record it here. Partial payments are supported.</p>
+        {paymentActions.length > 0 ? (
+          <div className="mt-3.5 rounded-xl border border-brand/25 bg-brand/5 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand">
+                Pay directly
+              </span>
+              <span className="text-[11px] text-ink-soft">
+                Then click Record payment below
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {paymentActions.map((action) => (
+                <a
+                  key={action.kind}
+                  href={action.url}
+                  target={action.external ? "_blank" : undefined}
+                  rel={action.external ? "noopener noreferrer" : undefined}
+                  onClick={() => setMethod(action.paymentMethod)}
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                  <span>{action.label}</span>
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+
+            {upiAction && (
+              <div className="flex flex-col sm:flex-row items-center gap-3 rounded-xl border border-hair bg-surface p-3">
+                <QrCode
+                  value={upiAction.url}
+                  size={132}
+                  label={`UPI QR code to pay ${toName ?? "creditor"} ${formatMinor(validPaymentMinor!, baseCurrency)}`}
+                  className="shrink-0"
+                />
+                <div className="text-center sm:text-left space-y-1 min-w-0">
+                  <p className="inline-flex items-center gap-1 text-xs font-bold text-ink">
+                    <QrCodeIcon size={13} className="text-brand shrink-0" />
+                    Scan with any UPI app
+                  </p>
+                  <p className="text-[11px] font-mono text-ink-soft break-all">
+                    {upiAction.handle}
+                  </p>
+                  <p className="text-[11px] text-ink-faint">
+                    Pre-filled for {formatMinor(validPaymentMinor!, baseCurrency)}. Updates automatically if you edit the amount.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-ink-soft">
+            Send the payment outside the app, then record it here. Partial payments are supported.{" "}
+            {inRouter ? (
+              <Link
+                to="/profile"
+                onClick={onClose}
+                className="font-semibold text-brand hover:underline"
+              >
+                Add payout handles in Profile
+              </Link>
+            ) : (
+              <a
+                href="/profile"
+                className="font-semibold text-brand hover:underline"
+              >
+                Add payout handles in Profile
+              </a>
+            )}
+            .
+          </p>
+        )}
 
         <label htmlFor="settle-method" className="mt-3.5 block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Payment Method
@@ -244,7 +342,7 @@ export function SettlementDialog({
           onChange={(e) => setMethod(e.target.value)}
           className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-surface px-3 py-3 text-sm font-medium outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
         >
-          {["UPI", "Cash", "Bank Transfer", "Card", "Other"].map((m) => (
+          {["UPI", "Venmo", "PayPal", "Cash", "Bank Transfer", "Card", "Other"].map((m) => (
             <option key={m} value={m}>
               {m}
             </option>

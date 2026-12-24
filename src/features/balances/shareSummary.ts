@@ -37,6 +37,71 @@ export function generateTripShareText(opts: TripShareOptions): string {
   return text
 }
 
+export type DebtorReminderOptions = {
+  fromName: string
+  toName: string
+  amountMinor: number
+  currency: string
+  tripName: string
+  tripUrl: string
+  paymentLink?: string | null
+  paymentLabel?: string | null
+  upiVpa?: string | null
+}
+
+export function generateDebtorReminderText(opts: DebtorReminderOptions): string {
+  const { fromName, toName, amountMinor, currency, tripName, tripUrl, paymentLink, upiVpa } = opts
+  const formattedAmount = formatMinor(amountMinor, currency)
+  const lines = [
+    `Hi ${fromName}, friendly reminder from *${tripName}*: you owe *${toName}* *${formattedAmount}*.`,
+  ]
+  if (paymentLink) {
+    lines.push(`💳 Pay now: ${paymentLink}`)
+  }
+  if (upiVpa && currency.toUpperCase() === "INR") {
+    lines.push(`UPI ID: ${upiVpa}`)
+  }
+  lines.push(`🔗 Trip balances: ${tripUrl}`)
+  return lines.join("\n")
+}
+
+export function buildWhatsAppUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`
+}
+
+async function copyTextFallback(text: string): Promise<"copied"> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return "copied"
+  }
+  const ta = document.createElement("textarea")
+  ta.value = text
+  ta.setAttribute("readonly", "")
+  ta.style.position = "fixed"
+  ta.style.opacity = "0"
+  document.body.appendChild(ta)
+  ta.select()
+  document.execCommand("copy")
+  ta.remove()
+  return "copied"
+}
+
+export async function shareDebtorReminder(opts: DebtorReminderOptions): Promise<"shared" | "copied"> {
+  const text = generateDebtorReminderText(opts)
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try {
+      await navigator.share({
+        title: `${opts.tripName} — Payment reminder`,
+        text,
+      })
+      return "shared"
+    } catch (err: any) {
+      if (err?.name === "AbortError") return "shared"
+    }
+  }
+  return copyTextFallback(text)
+}
+
 export async function shareTripSummary(opts: TripShareOptions): Promise<"shared" | "copied"> {
   const text = generateTripShareText(opts)
   if (typeof navigator !== "undefined" && navigator.share) {
@@ -53,19 +118,5 @@ export async function shareTripSummary(opts: TripShareOptions): Promise<"shared"
   }
 
   // Fallback: clipboard
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text)
-    return "copied"
-  } else {
-    const ta = document.createElement("textarea")
-    ta.value = text
-    ta.setAttribute("readonly", "")
-    ta.style.position = "fixed"
-    ta.style.opacity = "0"
-    document.body.appendChild(ta)
-    ta.select()
-    document.execCommand("copy")
-    ta.remove()
-    return "copied"
-  }
+  return copyTextFallback(text)
 }

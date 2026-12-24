@@ -12,7 +12,9 @@ import { CategoryBreakdown } from "./CategoryBreakdown"
 import { SettlementHistory } from "./SettlementHistory"
 import { PairwiseBreakdownDialog } from "./PairwiseBreakdownDialog"
 import { ShareSummaryModal } from "./ShareSummaryModal"
-import { shareTripSummary } from "./shareSummary"
+import { ReminderModal } from "./ReminderModal"
+import { type DebtorReminderOptions } from "./shareSummary"
+import { getPrimaryPaymentLink, type PayoutHandles } from "@/lib/payoutLinks"
 import { DailyBreakdown } from "./DailyBreakdown"
 import { computeDayDebts, computeDayTimeline } from "./dayMath"
 import {
@@ -26,7 +28,7 @@ import { useState, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
-import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
+import { Share2, Info, Check, Filter, Calendar, Bell } from "lucide-react"
 
 export function BalancesPage() {
   const { tripId } = useParams()
@@ -59,13 +61,36 @@ export function BalancesPage() {
     toName: string
     amount: number
   } | null>(null)
+  const [remindTarget, setRemindTarget] = useState<DebtorReminderOptions & { toId: string } | null>(null)
 
   const members: any[] = useMemo(
-    () => (membersData ?? []).map((m: any) => ({ id: m.user_id ?? m.id, name: m.name, avatar: (m.name ?? "?").slice(0, 2).toUpperCase() })),
+    () =>
+      (membersData ?? []).map((m: any) => ({
+        id: m.user_id ?? m.id,
+        name: m.name,
+        avatar: (m.name ?? "?").slice(0, 2).toUpperCase(),
+        upi_vpa: m.upi_vpa ?? null,
+        venmo_handle: m.venmo_handle ?? null,
+        paypal_handle: m.paypal_handle ?? null,
+      })),
     [membersData]
   )
   const memberMap = useMemo(
     () => new Map(members.map((m) => [m.id, m.name])),
+    [members]
+  )
+  const memberHandlesMap = useMemo(
+    () =>
+      new Map<string, PayoutHandles>(
+        members.map((m) => [
+          m.id,
+          {
+            upi_vpa: m.upi_vpa ?? null,
+            venmo_handle: m.venmo_handle ?? null,
+            paypal_handle: m.paypal_handle ?? null,
+          },
+        ])
+      ),
     [members]
   )
 
@@ -569,12 +594,17 @@ export function BalancesPage() {
             ) : (
               <ul className="mt-4 space-y-3">
                 {visibleTransfers.map((t, i) => {
+                  const isTripOwner =
+                    (membersData as any)?.find((m: any) => (m.user_id ?? m.id) === user?.id)?.role === "owner"
+                  const isActiveTrip =
+                    (trip as any)?.status === "active" && !isArchived && !isSettled
                   const canSettle =
-                    !!supabase && (trip as any)?.status === "active" && settleViewMode === "total" && !isFetching && !isError &&
-                    !isArchived &&
-                    !isSettled &&
-                    (user?.id === t.fromId ||
-                      (membersData as any)?.find((m: any) => m.user_id === user?.id)?.role === "owner")
+                    !!supabase && isActiveTrip && settleViewMode === "total" && !isFetching && !isError &&
+                    (user?.id === t.fromId || isTripOwner)
+                  const canRemind =
+                    isActiveTrip &&
+                    settleViewMode === "total" &&
+                    (user?.id === t.toId || isTripOwner)
                   const fromMemberName = memberMap.get(t.fromId) ?? "Member"
                   const toMemberName = memberMap.get(t.toId) ?? "Member"
                   const isMyDebt = user?.id === t.fromId
@@ -626,18 +656,54 @@ export function BalancesPage() {
                           <Info size={12} /> Why this amount?
                         </button>
                       </div>
-                      {canSettle && (
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          <button
-                            onClick={() => {
-                              setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
-                            }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
-                            title="Record payment"
-                            aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
-                          >
-                            Record payment
-                          </button>
+                      {(canSettle || canRemind) && (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 ml-2">
+                          {canRemind && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const creditorHandles = memberHandlesMap.get(t.toId) ?? null
+                                const tripName = (trip as any)?.name ?? "Trip"
+                                const primaryAction = getPrimaryPaymentLink({
+                                  currency: baseCurrency,
+                                  amountMinor: t.amount,
+                                  payeeName: toMemberName,
+                                  handles: creditorHandles,
+                                  note: `${tripName} settlement`,
+                                })
+                                setRemindTarget({
+                                  toId: t.toId,
+                                  fromName: fromMemberName,
+                                  toName: toMemberName,
+                                  amountMinor: t.amount,
+                                  currency: baseCurrency,
+                                  tripName,
+                                  tripUrl: typeof window !== "undefined" ? window.location.href : "",
+                                  paymentLink: primaryAction?.url ?? null,
+                                  paymentLabel: primaryAction?.label ?? null,
+                                  upiVpa: creditorHandles?.upi_vpa ?? null,
+                                })
+                              }}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-hair bg-canvas/70 px-3 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                              title={`Remind ${fromMemberName}`}
+                              aria-label={`Remind ${fromMemberName} to pay ${formatMinor(t.amount, baseCurrency)}`}
+                            >
+                              <Bell size={13} className="text-brand" aria-hidden="true" />
+                              Remind
+                            </button>
+                          )}
+                          {canSettle && (
+                            <button
+                              onClick={() => {
+                                setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
+                              }}
+                              className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                              title="Record payment"
+                              aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
+                            >
+                              Record payment
+                            </button>
+                          )}
                         </div>
                       )}
                     </li>
@@ -690,6 +756,8 @@ export function BalancesPage() {
           toName={memberMap.get(settle.toId)}
           outstandingMinor={settle.amount}
           currency={baseCurrency}
+          creditorHandles={memberHandlesMap.get(settle.toId)}
+          tripName={(trip as any)?.name}
           onSuccess={() => {
             toast("🎉 Settlement recorded successfully!", "success")
             queryClient.invalidateQueries({ queryKey: ["balances", tripId] })
@@ -722,6 +790,16 @@ export function BalancesPage() {
         onClose={() => setIsShareModalOpen(false)}
         opts={summaryCardOptions}
       />
+
+      {/* Per-Debtor Payment Reminder Dialog */}
+      {remindTarget && (
+        <ReminderModal
+          open
+          onClose={() => setRemindTarget(null)}
+          opts={remindTarget}
+          isCreditorSelf={user?.id === remindTarget.toId}
+        />
+      )}
     </div>
   )
 }
