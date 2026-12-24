@@ -53,6 +53,54 @@ describe("DB migration static checks", () => {
     expect(combined.toLowerCase()).toContain("avatars")
     expect(combined.toLowerCase()).toContain("receipts")
   })
+  it("consolidates trip balance scans and membership checks in a forward migration", () => {
+    const idx24 = migFiles.indexOf("20260821000024_restore_rpc_security.sql")
+    expect(idx24).toBeGreaterThanOrEqual(0)
+    const forwardFiles = migFiles.slice(idx24 + 1)
+    expect(forwardFiles.length).toBeGreaterThan(0)
+
+    const targetFile = forwardFiles.find((f) => {
+      const sql = fs.readFileSync(path.resolve(migDir, f), "utf-8").toLowerCase()
+      return (
+        sql.includes("create or replace function public.get_trip_balances") &&
+        sql.includes("create or replace function public.save_expense") &&
+        sql.includes("create or replace function public.record_settlement")
+      )
+    })
+    expect(targetFile).toBeDefined()
+
+    const sql = fs.readFileSync(path.resolve(migDir, targetFile!), "utf-8").toLowerCase()
+
+    // Preserves security definer, search_path, stable volatility, and authenticated grants
+    expect(sql).toMatch(/create or replace function public\.get_trip_balances[\s\S]*security definer set search_path = public, pg_temp stable/)
+    expect(sql).toMatch(/revoke all on function[\s\S]*public\.get_trip_balances\(uuid\)[\s\S]*public\.save_expense\(jsonb\)[\s\S]*public\.record_settlement\(jsonb\)[\s\S]*from public, anon, authenticated/)
+    expect(sql).toMatch(/grant execute on function[\s\S]*public\.get_trip_balances\(uuid\)[\s\S]*public\.save_expense\(jsonb\)[\s\S]*public\.record_settlement\(jsonb\)[\s\S]*to authenticated/)
+
+    // get_trip_balances: single active_expenses materialized CTE + single settlements scan with lateral values
+    expect(sql).toContain("active_expenses as materialized")
+    expect(sql).toContain("cross join lateral")
+    expect(sql).toContain("from public.settlements")
+
+    // record_settlement: single get_trip_balances lookup with conditional FILTER aggregation
+    const recordSettlementStart = sql.indexOf("create or replace function public.record_settlement")
+    const recordSettlementEnd = sql.indexOf("revoke all on function", recordSettlementStart)
+    const recordSettlementBody = sql.slice(recordSettlementStart, recordSettlementEnd)
+    const balanceCallMatches = recordSettlementBody.match(/public\.get_trip_balances\s*\(/g) ?? []
+    expect(balanceCallMatches.length).toBe(1)
+    expect(recordSettlementBody).toMatch(/filter\s*\(\s*where user_id = v_from\s*\)/)
+    expect(recordSettlementBody).toMatch(/filter\s*\(\s*where user_id = v_to\s*\)/)
+
+    // save_expense: set-based trip_members lookup instead of per-row is_trip_member loops
+    const saveExpenseStart = sql.indexOf("create or replace function public.save_expense")
+    const saveExpenseEnd = sql.indexOf("create or replace function public.record_settlement")
+    const saveExpenseBody = sql.slice(saveExpenseStart, saveExpenseEnd)
+    expect(saveExpenseBody).toContain("left join public.trip_members")
+    expect(saveExpenseBody).not.toMatch(/for\s+v_row\s+in\s+select/i)
+    expect(saveExpenseBody).toContain("validation_failed payer_not_member")
+    expect(saveExpenseBody).toContain("validation_failed payer_amount")
+    expect(saveExpenseBody).toContain("validation_failed split_not_member")
+    expect(saveExpenseBody).toContain("validation_failed split_amount")
+  })
 })
 
 // Live DB checks — one real security assertion that fails the build on regression
