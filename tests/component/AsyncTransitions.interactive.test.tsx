@@ -84,7 +84,7 @@ describe("Async Transitions, Skeletons, and Offline Resilience", () => {
   it("renders offline banner when offline and hides it when online", async () => {
     // Render initially in online state
     render(<OfflineBanner />)
-    expect(screen.queryByRole("status", { name: /Offline — writes paused/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("status", { name: /Offline/i })).not.toBeInTheDocument()
 
     // Trigger offline event with navigator.onLine = false
     act(() => {
@@ -92,8 +92,8 @@ describe("Async Transitions, Skeletons, and Offline Resilience", () => {
       window.dispatchEvent(new Event("offline"))
     })
 
-    // Banner should appear
-    expect(await screen.findByText(/You’re offline — writes are paused/i)).toBeInTheDocument()
+    // Banner should appear with offline queueing status
+    expect(await screen.findByText(/You're offline — cached trips remain available/i)).toBeInTheDocument()
 
     // Trigger online event with navigator.onLine = true
     act(() => {
@@ -103,7 +103,7 @@ describe("Async Transitions, Skeletons, and Offline Resilience", () => {
 
     // Banner should disappear
     await waitFor(() => {
-      expect(screen.queryByText(/You’re offline — writes are paused/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/You're offline — cached trips remain available/i)).not.toBeInTheDocument()
     })
   })
 
