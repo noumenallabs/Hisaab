@@ -84,7 +84,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("initializes with a blank amount for INR", async () => {
     mockTripCurrency = "INR"
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     expect(amountInput.value).toBe("")
@@ -93,7 +92,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("initializes with a blank amount for JPY", async () => {
     mockTripCurrency = "JPY"
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(JPY\)/i) as HTMLInputElement
     expect(amountInput.value).toBe("")
@@ -105,7 +103,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("clears description validation error reactively upon typing valid description", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const descInput = screen.getByLabelText(/Description/i)
     const submitBtn = screen.getByRole("button", { name: /^save expense$/i })
@@ -126,7 +123,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("updates single payer and split allocations reactively when amount changes", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     await user.clear(amountInput)
@@ -144,7 +140,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("switching split modes immediately initializes valid allocations without errors", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
     await user.type(screen.getByLabelText(/Amount \(INR\)/i), "10.00")
 
     // Switch to shares mode
@@ -176,7 +171,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("exact split mode: typing individual amounts updates total allocated and clears errors when balanced", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     await user.clear(amountInput)
@@ -208,7 +202,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("percent split mode: editing percentages recalculates minor splits dynamically", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     await user.clear(amountInput)
@@ -239,7 +232,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("shares split mode: editing share counts recalculates integer minor split proportions", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     await user.clear(amountInput)
@@ -269,7 +261,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("participant toggling in shares mode preserves existing share weights", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     // Switch to shares mode
     await user.click(screen.getByRole("button", { name: /^shares$/i }))
@@ -292,7 +283,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("participant chips: 'Select all', 'Clear', and 'Invert' update selected participants reactively", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     expect(screen.getByText(/Participants \(3 of 3\)/i)).toBeInTheDocument()
 
@@ -321,7 +311,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("multi-payer rows: adding and removing payers updates totals and clears payer validation errors", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(INR\)/i) as HTMLInputElement
     await user.clear(amountInput)
@@ -363,7 +352,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
   it("visual category selection updates selected category styling", async () => {
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     // Click Transport category button
     const transportBtn = screen.getByRole("button", { name: /Transport/i })
@@ -381,7 +369,6 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
     mockTripCurrency = "JPY"
     const user = userEvent.setup()
     renderExpenseForm()
-    await userEvent.setup().click(screen.getByLabelText("Review payer and split details"))
 
     const amountInput = screen.getByLabelText(/Amount \(JPY\)/i) as HTMLInputElement
     await user.clear(amountInput)
