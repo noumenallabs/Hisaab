@@ -5,28 +5,22 @@ import { getSupabase } from "@/lib/supabase"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { formatMinor } from "@/lib/currency"
-import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
+import { BalancesSkeleton } from "@/components/feedback/Skeleton"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
 import { CategoryBreakdown } from "./CategoryBreakdown"
 import { SettlementHistory } from "./SettlementHistory"
 import { PairwiseBreakdownDialog } from "./PairwiseBreakdownDialog"
 import { ShareSummaryModal } from "./ShareSummaryModal"
-import { shareTripSummary } from "./shareSummary"
 import { DailyBreakdown } from "./DailyBreakdown"
-import { computeDayDebts, computeDayTimeline } from "./dayMath"
-import {
-  computeCategoryDebts,
-  computeGroupCategorySummary,
-  type ExpenseCategory,
-  CATEGORY_META,
-} from "./categoryMath"
+import { computeDayTimeline } from "./dayMath"
+import { computeGroupCategorySummary } from "./categoryMath"
 import { useToast } from "@/components/feedback/ToastProvider"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useRef, type KeyboardEvent } from "react"
 import { useAuth } from "@/lib/auth"
 import { useTrip, tripKeys } from "@/features/trips/hooks"
 import { queryClient } from "@/lib/queryClient"
-import { Share2, Info, Check, Filter, Calendar } from "lucide-react"
+import { Share2, Info, Check } from "lucide-react"
 
 export function BalancesPage() {
   const { tripId } = useParams()
@@ -48,10 +42,10 @@ export function BalancesPage() {
     toId: string
     amount: number
   } | null>(null)
-  const [settleViewMode, setSettleViewMode] = useState<"total" | "day" | "category">("total")
+  const [activeTab, setActiveTab] = useState<"settle" | "spending">("settle")
   const [debtFilter, setDebtFilter] = useState<"all" | "mine">("all")
-  const [settleCategory, setSettleCategory] = useState<ExpenseCategory | "all">("all")
-  const [settleDate, setSettleDate] = useState<string>("all")
+  const settleTabRef = useRef<HTMLButtonElement>(null)
+  const spendingTabRef = useRef<HTMLButtonElement>(null)
   const [pairwisePair, setPairwisePair] = useState<{
     fromId: string
     toId: string
@@ -91,41 +85,37 @@ export function BalancesPage() {
     transfers = simplifyDebts(net)
   }
 
-  const categorySettlements = useMemo(() => {
-    if (settleCategory === "all") {
-      return { transfers, net }
-    }
-    return computeCategoryDebts(expensesData ?? [], settleCategory)
-  }, [settleCategory, transfers, net, expensesData])
-
   const dayTimeline = useMemo(
     () => computeDayTimeline(expensesData ?? [], (trip as any)?.start_date),
     [expensesData, trip]
   )
 
-  const daySettlements = useMemo(() => {
-    if (settleDate === "all") {
-      return { transfers, net }
-    }
-    return computeDayDebts(expensesData ?? [], settleDate)
-  }, [settleDate, transfers, net, expensesData])
-
-  const currentTransfers = useMemo(() => {
-    if (settleViewMode === "category") {
-      return categorySettlements.transfers
-    }
-    if (settleViewMode === "day") {
-      return daySettlements.transfers
-    }
-    return transfers
-  }, [settleViewMode, categorySettlements.transfers, daySettlements.transfers, transfers])
-
   const visibleTransfers = useMemo(() => {
     if (debtFilter === "mine" && user?.id) {
-      return currentTransfers.filter((t) => t.fromId === user.id || t.toId === user.id)
+      return transfers.filter((t) => t.fromId === user.id || t.toId === user.id)
     }
-    return currentTransfers
-  }, [currentTransfers, debtFilter, user?.id])
+    return transfers
+  }, [transfers, debtFilter, user?.id])
+
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
+      e.preventDefault()
+      const nextTab: "settle" | "spending" =
+        e.key === "Home"
+          ? "settle"
+          : e.key === "End"
+          ? "spending"
+          : activeTab === "settle"
+          ? "spending"
+          : "settle"
+      setActiveTab(nextTab)
+      if (nextTab === "settle") {
+        settleTabRef.current?.focus()
+      } else {
+        spendingTabRef.current?.focus()
+      }
+    }
+  }
 
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
 
@@ -178,17 +168,6 @@ export function BalancesPage() {
       groupCategorySummary,
     ]
   )
-
-  const activeCategories = useMemo(() => {
-    const cats = new Set<ExpenseCategory>()
-    for (const exp of activeExpenses) {
-      const cat = exp.category as ExpenseCategory
-      if (cat && CATEGORY_META[cat]) {
-        cats.add(cat)
-      }
-    }
-    return Array.from(cats)
-  }, [activeExpenses])
 
   if (isLoading || membersLoading) return <BalancesSkeleton />
   if (!data || (members.length > 0 && members.some(m => !data.some(r => r.user_id === m.id)))) return <div role="alert">Unable to load current balances. <button className="underline" onClick={() => refetch()}>Retry</button></div>
@@ -248,433 +227,390 @@ export function BalancesPage() {
         </p>
       )}
 
-      {/* 2-Column Responsive Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Net Position Summary Cards */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
-              Individual Positions ({members.length})
-            </h2>
-            <span className="text-xs text-ink-faint">All active expenses</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {members.map((m) => {
-              const r = rows[m.id] ?? { paid: 0, owed: 0, sent: 0, received: 0, net: 0 }
-              const v = r.net
-              const isPositive = v > 0
-              const isNegative = v < 0
-
-              return (
-                <div
-                  key={m.id}
-                  className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar
-                        name={m.name}
-                        id={m.id}
-                        isCurrentUser={m.id === user?.id}
-                        size="md"
-                      />
-                      <p className="text-sm font-bold text-ink">
-                        {m.name}
-                        {m.id === user?.id && (
-                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
-                            You
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
-                        isPositive
-                          ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
-                          : isNegative
-                          ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
-                          : "border border-hair bg-canvas/80 text-ink-soft"
-                      }`}
-                    >
-                      {isPositive ? (
-                        <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Receives
-                        </>
-                      ) : isNegative ? (
-                        <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                          Owes
-                        </>
-                      ) : (
-                        <>
-                          <Check size={10} className="text-ink-soft" />
-                          Settled
-                        </>
-                      )}
-                    </span>
-                  </div>
-
-                  <p
-                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
-                      isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-ink"
-                    }`}
-                  >
-                    {formatMinor(v, baseCurrency)}
-                  </p>
-
-                  <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
-                    <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.paid, baseCurrency)}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.owed, baseCurrency)}
-                      </span>
-                    </div>
-                    {(r.sent > 0 || r.received > 0) && (
-                      <>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.sent, baseCurrency)}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.received, baseCurrency)}
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Right Column: Simplified Transfers / Settle */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs sticky top-20">
-            {/* Header Title + My Debts toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
-                  {settleViewMode === "total" ? "Suggested payments" : "Spending breakdown"}
-                </h2>
-                <p className="mt-0.5 text-xs text-ink-faint">
-                  {settleViewMode === "total"
-                    ? "Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer."
-                    : settleViewMode === "day"
-                    ? settleDate === "all"
-                      ? "Expense-only shares across all days; payments are excluded."
-                      : `Expense-only shares for ${dayTimeline.find((d) => d.date === settleDate)?.label ?? settleDate}; payments are excluded.`
-                    : settleCategory === "all"
-                    ? "Expense-only shares across categories; payments are excluded."
-                    : `Expense-only shares for ${CATEGORY_META[settleCategory]?.emoji} ${CATEGORY_META[settleCategory]?.label}; payments are excluded.`}
-                </p>
-              </div>
-
-              {/* My Debts vs All Filter */}
-              {user?.id && currentTransfers.length > 0 && (
-                <div className="relative flex rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
-                  <div
-                    className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
-                    style={{
-                      width: "calc((100% - 4px) / 2)",
-                      transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("all")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "all"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDebtFilter("mine")}
-                    className={`relative z-10 flex-1 rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
-                      debtFilter === "mine"
-                        ? "text-brand font-bold"
-                        : "text-ink-soft hover:text-ink"
-                    }`}
-                  >
-                    My debts
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* View Mode Switcher: Total / By Day / By Category */}
-            <div className="pt-3 pb-2 border-b border-hair/40">
-              <div className="relative flex items-center rounded-xl bg-canvas p-1 text-xs font-semibold">
-                <div
-                  className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-surface shadow-2xs border border-hair/60 transition-all duration-300 ease-spring"
-                  style={{
-                    width: "calc((100% - 8px) / 3)",
-                    transform: `translateX(${
-                      settleViewMode === "total"
-                        ? "0%"
-                        : settleViewMode === "day"
-                        ? "100%"
-                        : "200%"
-                    })`,
-                  }}
-                  aria-hidden="true"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("total")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "total"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  🌐 Overall
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("day")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "day"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  📅 By Day ({dayTimeline.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSettleViewMode("category")}
-                  className={`relative z-10 flex-1 py-1.5 rounded-lg text-center transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                    settleViewMode === "category"
-                      ? "text-brand font-bold"
-                      : "text-ink-soft hover:text-ink"
-                  }`}
-                >
-                  🏷️ By Category
-                </button>
-              </div>
-            </div>
-
-            {/* Day Filter Pills Ribbon (when in Day mode) */}
-            {settleViewMode === "day" && dayTimeline.length > 0 && (
-              <div className="pt-2 pb-1 border-b border-hair/40">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-                  <button
-                    type="button"
-                    onClick={() => setSettleDate("all")}
-                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-                      settleDate === "all"
-                        ? "bg-brand text-white shadow-xs"
-                        : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
-                    }`}
-                  >
-                    <span>🌐</span> All Days
-                  </button>
-                  {dayTimeline.map((day) => {
-                    const isSelected = settleDate === day.date
-                    return (
-                      <button
-                        key={day.date}
-                        type="button"
-                        onClick={() => setSettleDate(day.date)}
-                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-                          isSelected
-                            ? "bg-brand text-white shadow-xs"
-                            : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
-                        }`}
-                      >
-                        <span>D{day.dayNumber}</span>
-                        <span className="font-normal opacity-90">{day.date.slice(5)}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Category Filter Pills Ribbon (when in Category mode) */}
-            {settleViewMode === "category" && activeCategories.length > 0 && (
-              <div className="pt-2 pb-1 border-b border-hair/40">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-                  <button
-                    type="button"
-                    onClick={() => setSettleCategory("all")}
-                    className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-                      settleCategory === "all"
-                        ? "bg-brand text-white shadow-xs"
-                        : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
-                    }`}
-                  >
-                    <span>🌐</span> All
-                  </button>
-                  {activeCategories.map((cat) => {
-                    const meta = CATEGORY_META[cat]
-                    const isSelected = settleCategory === cat
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSettleCategory(cat)}
-                        className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-                          isSelected
-                            ? "bg-brand text-white shadow-xs"
-                            : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
-                        }`}
-                      >
-                        <span>{meta.emoji}</span>
-                        <span>{meta.label.split(" ")[0]}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {settleViewMode !== "total" && (expensesError || expensesLoading) ? (
-              <p role="status" className="mt-4 text-sm text-ink-soft">{expensesError ? "Spending breakdown unavailable." : "Loading spending breakdown…"}</p>
-            ) : currentTransfers.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-800/60 dark:bg-emerald-950/40">
-                <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                  🎉 All settled up!
-                </p>
-                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
-                  {settleViewMode === "total" ? "No outstanding transfers required in this trip." : "This breakdown excludes payments. See Total for current balances."}
-                </p>
-              </div>
-            ) : visibleTransfers.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-dashed border-hair bg-canvas/30 p-4 text-center text-xs text-ink-soft">
-                No shares match this filter.
-              </div>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {visibleTransfers.map((t, i) => {
-                  const canSettle =
-                    !!supabase && (trip as any)?.status === "active" && settleViewMode === "total" && !isFetching && !isError &&
-                    !isArchived &&
-                    !isSettled &&
-                    (user?.id === t.fromId ||
-                      (membersData as any)?.find((m: any) => m.user_id === user?.id)?.role === "owner")
-                  const fromMemberName = memberMap.get(t.fromId) ?? "Member"
-                  const toMemberName = memberMap.get(t.toId) ?? "Member"
-                  const isMyDebt = user?.id === t.fromId
-                  const isOwedToMe = user?.id === t.toId
-
-                  return (
-                    <li
-                      key={i}
-                      className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-hair bg-surface p-4 text-sm shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <UserAvatar id={t.fromId} name={fromMemberName} size="xs" />
-                          <span className="font-bold text-xs text-rose-600 dark:text-rose-400">
-                            {fromMemberName}
-                          </span>
-                          <span className="text-[11px] text-ink-soft font-medium">pays</span>
-                          <UserAvatar id={t.toId} name={toMemberName} size="xs" />
-                          <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
-                            {toMemberName}
-                          </span>
-                          {isMyDebt && (
-                            <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
-                              You pay
-                            </span>
-                          )}
-                          {isOwedToMe && (
-                            <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
-                              You receive
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1.5 font-mono text-base font-bold text-ink tnum tracking-tight">
-                          {formatMinor(t.amount, baseCurrency)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPairwisePair({
-                              fromId: t.fromId,
-                              toId: t.toId,
-                              fromName: fromMemberName,
-                              toName: toMemberName,
-                              amount: t.amount,
-                            })
-                          }
-                          className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-brand transition-colors cursor-pointer"
-                        >
-                          <Info size={12} /> Why this amount?
-                        </button>
-                      </div>
-                      {canSettle && (
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          <button
-                            onClick={() => {
-                              setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
-                            }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
-                            title="Record payment"
-                            aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
-                          >
-                            Record payment
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
+      {/* Two-Tab View Switcher: Settle Up / Spending Breakdown */}
+      <div
+        role="tablist"
+        aria-label="Balances views"
+        className="inline-flex items-center rounded-xl border border-hair bg-hair-opaque/70 p-1 dark:bg-surface-inset/80"
+      >
+        <button
+          ref={settleTabRef}
+          id="balances-tab-settle"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "settle"}
+          aria-controls="balances-panel-settle"
+          tabIndex={activeTab === "settle" ? 0 : -1}
+          onClick={() => setActiveTab("settle")}
+          onKeyDown={handleTabKeyDown}
+          className={`min-h-9 rounded-lg px-4 py-1.5 text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+            activeTab === "settle"
+              ? "bg-surface font-bold text-brand shadow-2xs"
+              : "font-medium text-ink-soft hover:text-ink"
+          }`}
+        >
+          Settle Up
+        </button>
+        <button
+          ref={spendingTabRef}
+          id="balances-tab-spending"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "spending"}
+          aria-controls="balances-panel-spending"
+          tabIndex={activeTab === "spending" ? 0 : -1}
+          onClick={() => setActiveTab("spending")}
+          onKeyDown={handleTabKeyDown}
+          className={`min-h-9 rounded-lg px-4 py-1.5 text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+            activeTab === "spending"
+              ? "bg-surface font-bold text-brand shadow-2xs"
+              : "font-medium text-ink-soft hover:text-ink"
+          }`}
+        >
+          Spending Breakdown
+        </button>
       </div>
 
-      {/* Day-Wise Settlement Timeline Section */}
-      {expensesError && <p role="alert">Spending breakdown could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
-      {!expensesError && !expensesLoading && <><DailyBreakdown
-        timeline={dayTimeline}
-        currency={baseCurrency}
-        memberMap={memberMap}
-        currentUserId={user?.id}
-      />
+      {activeTab === "settle" ? (
+        <div
+          id="balances-panel-settle"
+          role="tabpanel"
+          aria-labelledby="balances-tab-settle"
+          className="space-y-6"
+        >
+          {/* 2-Column Responsive Layout */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Left Column: Net Position Summary Cards */}
+            <div className="space-y-4 lg:col-span-7">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
+                  Individual Positions ({members.length})
+                </h2>
+                <span className="text-xs text-ink-faint">All active expenses</span>
+              </div>
 
-      {/* Category-Level Breakdown Section */}
-      <CategoryBreakdown
-        expenses={expensesData ?? []}
-        members={members}
-        currentUserId={user?.id}
-        baseCurrency={baseCurrency}
-      />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {members.map((m) => {
+                  const r = rows[m.id] ?? { paid: 0, owed: 0, sent: 0, received: 0, net: 0 }
+                  const v = r.net
+                  const isPositive = v > 0
+                  const isNegative = v < 0
 
-      </>}
+                  return (
+                    <div
+                      key={m.id}
+                      className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar
+                            name={m.name}
+                            id={m.id}
+                            isCurrentUser={m.id === user?.id}
+                            size="md"
+                          />
+                          <p className="text-sm font-bold text-ink">
+                            {m.name}
+                            {m.id === user?.id && (
+                              <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                                You
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                            isPositive
+                              ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : isNegative
+                              ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
+                              : "border border-hair bg-canvas/80 text-ink-soft"
+                          }`}
+                        >
+                          {isPositive ? (
+                            <>
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              Receives
+                            </>
+                          ) : isNegative ? (
+                            <>
+                              <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                              Owes
+                            </>
+                          ) : (
+                            <>
+                              <Check size={10} className="text-ink-soft" />
+                              Settled
+                            </>
+                          )}
+                        </span>
+                      </div>
 
-      {/* Settlement History Ledger */}
-      {historyError && <p role="alert">Payment history could not be loaded. <button className="underline" onClick={() => refetchHistory()}>Retry</button></p>}
-      {!historyError && !historyLoading && <SettlementHistory
-        settlements={settlementsData ?? []}
-        memberMap={memberMap}
-        baseCurrency={baseCurrency}
-      />}
+                      <p
+                        className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
+                          isPositive
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : isNegative
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-ink"
+                        }`}
+                      >
+                        {formatMinor(v, baseCurrency)}
+                      </p>
+
+                      <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
+                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                            {formatMinor(r.paid, baseCurrency)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
+                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                            {formatMinor(r.owed, baseCurrency)}
+                          </span>
+                        </div>
+                        {(r.sent > 0 || r.received > 0) && (
+                          <>
+                            <div className="min-w-0">
+                              <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
+                              <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                                {formatMinor(r.sent, baseCurrency)}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
+                              <span className="font-mono font-bold text-xs text-ink tnum truncate block">
+                                {formatMinor(r.received, baseCurrency)}
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Right Column: Simplified Transfers / Settle */}
+            <div className="space-y-4 lg:col-span-5">
+              <div className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs">
+                {/* Header Title + My Debts toggle */}
+                <div className="border-b border-hair/40 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+                      Suggested payments
+                    </h2>
+
+                    {/* My Debts vs All Filter */}
+                    {user?.id && transfers.length > 0 && (
+                      <div className="relative grid shrink-0 grid-cols-2 rounded-xl border border-hair bg-canvas p-0.5 text-xs font-semibold">
+                        <div
+                          className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-lg bg-surface shadow-2xs border border-hair/50 transition-all duration-200 ease-spring"
+                          style={{
+                            width: "calc((100% - 4px) / 2)",
+                            transform: `translateX(${debtFilter === "all" ? "0%" : "100%"})`,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setDebtFilter("all")}
+                          className={`relative z-10 flex-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                            debtFilter === "all"
+                              ? "text-brand font-bold"
+                              : "text-ink-soft hover:text-ink"
+                          }`}
+                        >
+                          All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDebtFilter("mine")}
+                          className={`relative z-10 flex-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-center transition-all active:scale-[0.98] cursor-pointer ${
+                            debtFilter === "mine"
+                              ? "text-brand font-bold"
+                              : "text-ink-soft hover:text-ink"
+                          }`}
+                        >
+                          My debts
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-faint">
+                    Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer.
+                  </p>
+                </div>
+
+                {transfers.length === 0 ? (
+                  <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-800/60 dark:bg-emerald-950/40">
+                    <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                      🎉 All settled up!
+                    </p>
+                    <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                      No outstanding transfers required in this trip.
+                    </p>
+                  </div>
+                ) : visibleTransfers.length === 0 ? (
+                  <div className="mt-6 rounded-xl border border-dashed border-hair bg-canvas/30 p-4 text-center text-xs text-ink-soft">
+                    No shares match this filter.
+                  </div>
+                ) : (
+                  <ul className="mt-4 space-y-3">
+                    {visibleTransfers.map((t, i) => {
+                      const canSettle =
+                        !!supabase &&
+                        (trip as any)?.status === "active" &&
+                        !isFetching &&
+                        !isError &&
+                        !isArchived &&
+                        !isSettled &&
+                        (user?.id === t.fromId ||
+                          (membersData as any)?.find((m: any) => m.user_id === user?.id)?.role === "owner")
+                      const fromMemberName = memberMap.get(t.fromId) ?? "Member"
+                      const toMemberName = memberMap.get(t.toId) ?? "Member"
+                      const isMyDebt = user?.id === t.fromId
+                      const isOwedToMe = user?.id === t.toId
+
+                      return (
+                        <li
+                          key={i}
+                          className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-hair bg-surface p-4 text-sm shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <UserAvatar id={t.fromId} name={fromMemberName} size="xs" />
+                              <span className="font-bold text-xs text-rose-600 dark:text-rose-400">
+                                {fromMemberName}
+                              </span>
+                              <span className="text-[11px] text-ink-soft font-medium">pays</span>
+                              <UserAvatar id={t.toId} name={toMemberName} size="xs" />
+                              <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                                {toMemberName}
+                              </span>
+                              {isMyDebt && (
+                                <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
+                                  You pay
+                                </span>
+                              )}
+                              {isOwedToMe && (
+                                <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                                  You receive
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1.5 font-mono text-base font-bold text-ink tnum tracking-tight">
+                              {formatMinor(t.amount, baseCurrency)}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPairwisePair({
+                                  fromId: t.fromId,
+                                  toId: t.toId,
+                                  fromName: fromMemberName,
+                                  toName: toMemberName,
+                                  amount: t.amount,
+                                })
+                              }
+                              className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-brand transition-colors cursor-pointer"
+                            >
+                              <Info size={12} /> Why this amount?
+                            </button>
+                          </div>
+                          {canSettle && (
+                            <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                              <button
+                                onClick={() => {
+                                  setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
+                                }}
+                                className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                                title="Record payment"
+                                aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
+                              >
+                                Record payment
+                              </button>
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Settlement History Ledger */}
+          {historyError && (
+            <p role="alert">
+              Payment history could not be loaded.{" "}
+              <button className="underline" onClick={() => refetchHistory()}>
+                Retry
+              </button>
+            </p>
+          )}
+          {!historyError && !historyLoading && (
+            <SettlementHistory
+              settlements={settlementsData ?? []}
+              memberMap={memberMap}
+              baseCurrency={baseCurrency}
+            />
+          )}
+        </div>
+      ) : (
+        <div
+          id="balances-panel-spending"
+          role="tabpanel"
+          aria-labelledby="balances-tab-spending"
+          className="space-y-6"
+        >
+          <div
+            role="note"
+            className="flex items-start gap-2.5 rounded-xl border border-hair bg-surface px-4 py-3 text-xs text-ink-soft shadow-2xs"
+          >
+            <Info size={15} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+            <p>
+              Expense-only breakdowns exclude recorded payments. Switch to{" "}
+              <span className="font-semibold text-ink">Settle Up</span> to view net balances and record payments.
+            </p>
+          </div>
+
+          {expensesError && (
+            <p role="alert">
+              Spending breakdown could not be loaded.{" "}
+              <button className="underline" onClick={() => refetchExpenses()}>
+                Retry
+              </button>
+            </p>
+          )}
+          {!expensesError && expensesLoading && (
+            <p role="status" className="text-sm text-ink-soft">
+              Loading spending breakdown…
+            </p>
+          )}
+          {!expensesError && !expensesLoading && (
+            <>
+              <DailyBreakdown
+                timeline={dayTimeline}
+                currency={baseCurrency}
+                memberMap={memberMap}
+                currentUserId={user?.id}
+              />
+
+              <CategoryBreakdown
+                expenses={expensesData ?? []}
+                members={members}
+                currentUserId={user?.id}
+                baseCurrency={baseCurrency}
+              />
+            </>
+          )}
+        </div>
+      )}
 
       {/* Settlement Dialog */}
       {settle && !!supabase && (
