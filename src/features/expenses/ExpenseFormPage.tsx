@@ -534,7 +534,7 @@ export function ExpenseFormPage() {
           <input
             id="exp-desc"
             {...register("description")}
-            className={`mt-1 w-full min-h-11 rounded-xl border bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-ink-faint ${
+            className={`mt-1 w-full min-h-11 rounded-xl border bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm outline-none transition-colors duration-200 placeholder:text-ink-faint ${
               justReset
                 ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20"
                 : "border-hair focus:border-brand focus:ring-1 focus:ring-brand"
@@ -584,7 +584,7 @@ export function ExpenseFormPage() {
                 }
               }}
               placeholder={dec === 0 ? "1200" : "1250.50"}
-              className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-base font-semibold font-mono tabular-nums tnum focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint"
+              className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-base font-semibold font-mono tabular-nums tnum focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-colors placeholder:text-ink-faint"
               aria-describedby="exp-amount-hint"
               inputMode="decimal"
             />
@@ -593,7 +593,7 @@ export function ExpenseFormPage() {
           </label>
           <input type="hidden" {...register("amountMinor", { valueAsNumber: true })} />
           <label htmlFor="exp-date" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Expense Date
-            <input id="exp-date" type="date" {...register("expenseDate")} className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all text-ink" />
+            <input id="exp-date" type="date" {...register("expenseDate")} className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-colors text-ink" />
           </label>
           <input id="exp-currency" {...register("currency")} readOnly className="sr-only" aria-hidden="true" tabIndex={-1} />
         </div>
@@ -611,7 +611,7 @@ export function ExpenseFormPage() {
                 type="button"
                 onClick={() => setValue("category", cat.id as any, { shouldDirty: true })}
                 aria-pressed={isSelected}
-                className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-xs transition-all duration-150 ease-spring active:scale-[0.98] ${
+                className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-xs transition-[background-color,border-color,color,transform] duration-150 ease-spring active:scale-[0.98] ${
                   isSelected
                     ? "border-brand bg-brand-soft text-brand font-bold shadow-xs ring-1 ring-brand/30"
                     : "border-hair bg-canvas/40 text-ink-soft hover:bg-canvas hover:border-hair-glass"
@@ -657,7 +657,7 @@ export function ExpenseFormPage() {
                   setPayerInputs(next)
                   setValue("payers", next.map((x) => ({ userId: x.userId, amountPaidMinor: x.amountMinor })) as any, { shouldValidate: true })
                 }}
-                className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-all"
+                className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-colors"
               >
                 <option value="">Select payer</option>
                 {members.map((m: any) => (
@@ -681,7 +681,7 @@ export function ExpenseFormPage() {
                     clearErrors("payers")
                   }
                 }}
-                className="w-32 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                className="w-32 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-colors placeholder:text-ink-faint"
                 aria-label={`Payer amount for ${currentMember?.name ?? p.userId}`}
               />
               {payerInputs.length > 1 && (
@@ -738,7 +738,7 @@ export function ExpenseFormPage() {
                   type="button"
                   onClick={() => switchSplitMode(m)}
                   aria-pressed={isActive}
-                  className={`min-h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-all duration-150 ease-spring active:scale-[0.98] ${
+                  className={`min-h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-[background-color,border-color,color,transform] duration-150 ease-spring active:scale-[0.98] ${
                     isActive
                       ? "bg-brand text-white shadow-xs font-bold"
                       : "text-ink-soft hover:text-ink hover:bg-surface/60"
@@ -760,7 +760,7 @@ export function ExpenseFormPage() {
                 type="button"
                 onClick={selectAllMembers}
                 aria-label="Select all"
-                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-brand shadow-2xs hover:bg-brand-soft/40 hover:border-brand/30 active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-brand shadow-2xs hover:bg-brand-soft/40 hover:border-brand/30 active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
               >
                 Select all
               </button>
@@ -768,7 +768,7 @@ export function ExpenseFormPage() {
                 type="button"
                 onClick={invertSelectedMembers}
                 aria-label="Invert"
-                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-ink-soft shadow-2xs hover:bg-canvas hover:text-ink hover:border-hair-glass active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-ink-soft shadow-2xs hover:bg-canvas hover:text-ink hover:border-hair-glass active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
               >
                 Invert
               </button>
@@ -776,7 +776,7 @@ export function ExpenseFormPage() {
                 type="button"
                 onClick={clearSelectedMembers}
                 aria-label="Clear"
-                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-ink-faint shadow-2xs hover:bg-owe-soft/50 hover:text-owe hover:border-owe/30 active:scale-[0.98] transition-all duration-150 ease-spring"
+                className="rounded-lg border border-hair bg-surface px-2.5 py-1 text-ink-faint shadow-2xs hover:bg-owe-soft/50 hover:text-owe hover:border-owe/30 active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ease-spring"
               >
                 Clear
               </button>
@@ -792,7 +792,7 @@ export function ExpenseFormPage() {
                   onClick={() => toggleParticipant(m.id)}
                   aria-pressed={isSelected}
                   aria-label={m.name}
-                  className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ease-spring active:scale-[0.98] ${
+                  className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-spring active:scale-[0.98] ${
                     isSelected
                       ? "border-brand bg-brand text-white shadow-xs ring-1 ring-brand/30"
                       : "border-hair bg-surface text-ink-soft hover:bg-canvas hover:border-hair-glass"
@@ -822,7 +822,7 @@ export function ExpenseFormPage() {
 
         {/* Custom Split Inputs */}
         {splitMode !== "equal" && (
-          <div className="space-y-2.5 border-t border-hair pt-3.5 animate-in fade-in duration-200">
+          <div className="space-y-2.5 border-t border-hair pt-3.5 motion-disclosure">
             {selectedIds.map((id, i) => {
               const member = members.find((m: any) => m.id === id)
               const memberName = member?.name ?? id.slice(0, 8)
@@ -850,7 +850,7 @@ export function ExpenseFormPage() {
                           next[i] = { ...next[i], userId: id, amountOwedMinor: minor ?? 0 }
                           syncSplitsToForm(next)
                         }}
-                        className="w-full min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="w-full min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-colors placeholder:text-ink-faint"
                         placeholder={dec === 0 ? "0" : "0.00"}
                       />
                     </div>
@@ -862,7 +862,7 @@ export function ExpenseFormPage() {
                         type="number"
                         value={percentInputs[i] ?? 0}
                         onChange={(e) => handlePercentChange(i, Number(e.target.value))}
-                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-colors placeholder:text-ink-faint"
                         placeholder="%"
                       />
                       <span className="rounded-md bg-canvas px-2 py-1 text-xs font-bold text-ink-soft border border-hair">%</span>
@@ -875,7 +875,7 @@ export function ExpenseFormPage() {
                         type="number"
                         value={shareInputs[i] ?? 1}
                         onChange={(e) => handleSharesChange(i, Number(e.target.value))}
-                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-colors placeholder:text-ink-faint"
                         placeholder="shares"
                       />
                       <span className="rounded-md bg-canvas px-2 py-1 text-xs font-bold text-ink-soft border border-hair">share(s)</span>
@@ -937,7 +937,7 @@ export function ExpenseFormPage() {
               setIsUploadingReceipt(false)
             }
           }}
-          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white file:cursor-pointer hover:file:opacity-90 transition-all"
+          className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-xl file:border-0 file:bg-brand file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-white file:cursor-pointer hover:file:opacity-90 transition-opacity"
         />
         <input type="hidden" {...register("receiptPath")} />
         {localReceiptPreview && (
@@ -975,7 +975,7 @@ export function ExpenseFormPage() {
       {/* Section 6: Notes */}
       <div className="space-y-1">
         <label htmlFor="exp-notes" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Notes
-          <textarea id="exp-notes" {...register("notes")} className="mt-1 w-full rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint text-ink" rows={2} maxLength={2000} placeholder="Additional details or reference notes" />
+          <textarea id="exp-notes" {...register("notes")} className="mt-1 w-full rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-colors placeholder:text-ink-faint text-ink" rows={2} maxLength={2000} placeholder="Additional details or reference notes" />
         </label>
         <span className="block text-right text-[11px] font-mono tnum text-ink-faint">{(watch("notes") as any ?? "").length}/2000</span>
       </div>
@@ -988,7 +988,7 @@ export function ExpenseFormPage() {
           type="submit"
           disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
           aria-disabled={isArchived}
-          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
+          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-[background-color,border-color,color,opacity,transform] duration-150 ease-spring"
         >
           {isSubmitting
             ? "Saving…"

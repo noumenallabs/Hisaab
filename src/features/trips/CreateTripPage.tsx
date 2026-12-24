@@ -130,7 +130,7 @@ export function CreateTripPage() {
         <button
           disabled={isSubmitting || create.isPending}
           aria-busy={isSubmitting || create.isPending}
-          className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+          className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 shadow-sm active:scale-[0.98] transition-[background-color,border-color,color,transform] cursor-pointer"
         >
           {create.isPending ? "Creating trip…" : <>Create trip <ArrowRight size={17} /></>}
         </button>
@@ -154,7 +154,7 @@ function FlowShell({
       <section className="mx-auto w-full max-w-[520px] pt-5 sm:pt-0">
         <Link
           to="/trips"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-all"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform]"
         >
           <ArrowLeft size={17} /> All trips
         </Link>

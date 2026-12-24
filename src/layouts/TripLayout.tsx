@@ -103,7 +103,7 @@ export function TripLayout() {
         <div className="flex items-center justify-between mb-2">
           <Link
             to="/trips"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink hover:bg-canvas/60 rounded-xl px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand -ml-1 transition-all active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink hover:bg-canvas/60 rounded-xl px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand -ml-1 transition-[background-color,border-color,color,transform] active:scale-[0.98]"
             aria-label="Back to all trips"
           >
             <ArrowLeft size={16} /> All trips
@@ -153,7 +153,7 @@ export function TripLayout() {
               to={t.to}
               end={"end" in t && t.end}
               className={({ isActive }) =>
-                `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
+                `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-[background-color,border-color,color,transform] active:scale-[0.92] ${
                   isActive ? "text-brand font-semibold" : "text-ink-soft hover:text-ink"
                 }`
               }

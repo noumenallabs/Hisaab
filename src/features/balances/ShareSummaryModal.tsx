@@ -8,6 +8,7 @@ import {
 } from "./generateSummaryCanvas"
 import { generateTripShareText, shareTripSummary } from "./shareSummary"
 import { useToast } from "@/components/feedback/ToastProvider"
+import { useOverlayPresence } from "@/lib/useOverlayPresence"
 import { Share2, Download, Copy, X, Check, Image as ImageIcon, MessageCircle } from "lucide-react"
 
 export function ShareSummaryModal({
@@ -23,15 +24,19 @@ export function ShareSummaryModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [copiedText, setCopiedText] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const { mounted, state } = useOverlayPresence(open)
   const prevFocus = useRef<HTMLElement | null>(null)
 
   const tripUrl = typeof window !== "undefined" ? window.location.href : ""
 
   useEffect(() => {
-    if (!open) {
+    if (!mounted) {
       setPreviewUrl(null)
-      return
     }
+  }, [mounted])
+
+  useEffect(() => {
+    if (!open) return
     prevFocus.current = document.activeElement as HTMLElement | null
     // Generate snapshot card on open
     try {
@@ -76,7 +81,7 @@ export function ShareSummaryModal({
     }
   }, [open, opts, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
 
   const shareText = generateTripShareText({
     tripName: opts.tripName,
@@ -134,16 +139,18 @@ export function ShareSummaryModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto ${state === "closed" ? "pointer-events-none" : ""}`}
     >
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/70 backdrop-blur-md motion-backdrop"
+        data-state={state}
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         id="share-dialog"
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-lg sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        data-state={state}
+        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-lg sm:rounded-2xl sm:my-8 motion-dialog"
       >
         {/* Mobile Grab Bar */}
         <div className="sm:hidden -mt-2 mb-2 flex justify-center" aria-hidden="true">
@@ -163,7 +170,7 @@ export function ShareSummaryModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft hover:bg-canvas hover:text-ink active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -201,7 +208,7 @@ export function ShareSummaryModal({
             type="button"
             onClick={handleShareImage}
             disabled={sharing}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             <Share2 size={16} />
             {sharing ? "Preparing Image…" : "📸 Share / Save Image Card"}
@@ -212,7 +219,7 @@ export function ShareSummaryModal({
             <button
               type="button"
               onClick={handleCopyText}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-hair bg-canvas/60 px-3 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-hair bg-canvas/60 px-3 text-xs font-bold text-ink shadow-2xs hover:bg-canvas active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               {copiedText ? (
                 <>
@@ -228,7 +235,7 @@ export function ShareSummaryModal({
             <button
               type="button"
               onClick={handleShareWhatsApp}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-[background-color,border-color,color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <MessageCircle size={14} /> WhatsApp
             </button>
