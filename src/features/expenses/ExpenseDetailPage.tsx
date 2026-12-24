@@ -1,7 +1,7 @@
 import { Link, useParams, useNavigate, useLocation } from "react-router"
 import { getSupabase } from "@/lib/supabase"
 import { useAuth } from "@/lib/auth"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
@@ -124,7 +124,7 @@ export function ExpenseDetailPage() {
         <ArrowLeft size={16} /> Back to expenses
       </Link>
       <div className="rounded-xl border border-hair bg-surface p-6 shadow-sm">
-        <h2 className="text-xl font-bold">{exp.description}</h2>
+        <h2 className="text-xl font-bold text-balance">{exp.description}</h2>
         <div className="flex items-center gap-2 mt-1.5">
           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
             {CATEGORY_META[exp.category as keyof typeof CATEGORY_META]?.emoji ?? "📦"} {exp.category}
@@ -133,9 +133,11 @@ export function ExpenseDetailPage() {
             {exp.expense_date ? new Date(exp.expense_date).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—"}
           </span>
         </div>
-        <p className="mt-4 font-mono text-2xl font-bold tracking-tight text-ink tnum">{formatMinor(amountMinor, currency)}</p>
+        <p className="mt-4">
+          <CurrencyAmount minor={amountMinor} currency={currency} size="2xl" className="font-bold tracking-tight" />
+        </p>
         <p className="mt-1 text-xs text-ink-faint">Updated {exp.updated_at ? new Date(exp.updated_at).toLocaleString() : "—"} {exp.updated_by ? `by ${nameOf(exp.updated_by)}` : ""}</p>
-        {exp.notes && <p className="mt-3 text-sm leading-6 text-ink-soft bg-canvas/50 p-3 rounded-lg border border-hair/50">{exp.notes}</p>}
+        {exp.notes && <p className="mt-3 text-sm leading-6 text-ink-soft bg-canvas/50 p-3 rounded-lg border border-hair/50 text-pretty">{exp.notes}</p>}
         {exp.receipt_path && (
           <div className="mt-3 rounded-xl border border-hair bg-canvas/40 p-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Receipt Attachment</p>
@@ -177,7 +179,11 @@ export function ExpenseDetailPage() {
                       <UserAvatar id={uid} name={nameOf(uid)} size="xs" />
                       <span className="font-semibold text-ink truncate">{nameOf(uid)}</span>
                     </div>
-                    <span className="font-mono text-ink font-bold tnum shrink-0 ml-2">{formatMinor(p.amount_paid_minor ?? p.amount ?? p.amountPaidMinor ?? 0, currency)}</span>
+                    <CurrencyAmount
+                      minor={p.amount_paid_minor ?? p.amount ?? p.amountPaidMinor ?? 0}
+                      currency={currency}
+                      className="font-bold shrink-0 ml-2"
+                    />
                   </li>
                 )
               })}
@@ -194,7 +200,11 @@ export function ExpenseDetailPage() {
                       <UserAvatar id={uid} name={nameOf(uid)} size="xs" />
                       <span className="font-semibold text-ink truncate">{nameOf(uid)}</span>
                     </div>
-                    <span className="font-mono text-ink font-bold tnum shrink-0 ml-2">{formatMinor(s.amount_owed_minor ?? s.amount ?? s.amountOwedMinor ?? 0, currency)}</span>
+                    <CurrencyAmount
+                      minor={s.amount_owed_minor ?? s.amount ?? s.amountOwedMinor ?? 0}
+                      currency={currency}
+                      className="font-bold shrink-0 ml-2"
+                    />
                   </li>
                 )
               })}

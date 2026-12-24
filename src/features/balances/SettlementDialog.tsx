@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor, parseCurrencyInput, fromMinor, decimalsFor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { ArrowRight } from "lucide-react"
 
 type PendingPayment = { requestId: string; settledAt: string }
@@ -187,7 +188,7 @@ export function SettlementDialog({
           <div className="h-1.5 w-12 rounded-full bg-hair" />
         </div>
 
-        <h2 id="settle-title" className="text-lg font-bold text-ink">
+        <h2 id="settle-title" className="text-lg font-bold text-ink text-balance">
           Record payment
         </h2>
         <div className="mt-1.5 rounded-xl border border-hair bg-surface-inset/70 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -196,9 +197,12 @@ export function SettlementDialog({
             <ArrowRight size={13} className="text-brand shrink-0" />
             <span className="font-bold text-ink truncate">{toName ?? toId.slice(0, 8)}</span>
           </div>
-          <span className="font-mono font-bold text-ink tnum shrink-0">
-            Outstanding {formatMinor(outstandingMinor, baseCurrency)}
-          </span>
+          <CurrencyAmount
+            minor={outstandingMinor}
+            currency={baseCurrency}
+            prefix="Outstanding "
+            className="font-bold shrink-0"
+          />
         </div>
 
         <div className="mt-4 flex items-center justify-between">
@@ -213,7 +217,12 @@ export function SettlementDialog({
             }}
             className="min-h-11 inline-flex items-center text-xs font-bold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-1 cursor-pointer"
           >
-            Full amount: {formatMinor(outstandingMinor, baseCurrency)}
+            <CurrencyAmount
+              minor={outstandingMinor}
+              currency={baseCurrency}
+              prefix="Full amount: "
+              tone="inherit"
+            />
           </button>
         </div>
         <input
@@ -229,11 +238,11 @@ export function SettlementDialog({
           aria-describedby="settle-hint"
           aria-invalid={!!err}
         />
-        <p id="settle-hint" className="mt-1 text-xs text-ink-faint">
-          Outstanding {formatMinor(outstandingMinor, baseCurrency)} · Recording {formatMinor(amountMinor, baseCurrency)}
+        <p id="settle-hint" className="mt-1 text-xs text-ink-faint text-pretty">
+          <CurrencyAmount minor={outstandingMinor} currency={baseCurrency} prefix="Outstanding " tone="inherit" /> · <CurrencyAmount minor={amountMinor} currency={baseCurrency} prefix="Recording " tone="inherit" />
         </p>
 
-        <p className="mt-3 text-xs text-ink-soft">Send the payment outside the app, then record it here. Partial payments are supported.</p>
+        <p className="mt-3 text-xs text-ink-soft text-pretty">Send the payment outside the app, then record it here. Partial payments are supported.</p>
 
         <label htmlFor="settle-method" className="mt-3.5 block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Payment Method

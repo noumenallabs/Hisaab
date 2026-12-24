@@ -1,5 +1,4 @@
 import { CurrencyAmount } from "./CurrencyAmount"
-import { formatMinor } from "@/lib/currency"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { ChevronRight } from "lucide-react"
 
@@ -26,7 +25,7 @@ export function BalanceRow({
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink truncate">{name}</p>
           <p className="text-xs text-ink-soft tnum font-mono">
-            paid {formatMinor(paid, currency)} · share {formatMinor(owed, currency)}
+            paid <CurrencyAmount minor={paid} currency={currency} tone="inherit" /> · share <CurrencyAmount minor={owed} currency={currency} tone="inherit" />
           </p>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { getSupabase } from "@/lib/supabase"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
@@ -211,8 +212,8 @@ export function BalancesPage() {
       {/* Top Header with Share Button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">Balances & Settlements</h1>
-          <p className="text-xs text-ink-soft">
+          <h1 className="text-xl font-bold tracking-tight text-ink text-balance">Balances & Settlements</h1>
+          <p className="text-xs text-ink-soft text-pretty">
             Review each member's net position and settle debts with minimum transfers
           </p>
         </div>
@@ -316,44 +317,60 @@ export function BalancesPage() {
                     </span>
                   </div>
 
-                  <p
-                    className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
-                      isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-ink"
-                    }`}
-                  >
-                    {formatMinor(v, baseCurrency)}
+                  <p className="mt-3">
+                    <CurrencyAmount
+                      minor={v}
+                      currency={baseCurrency}
+                      tone="inherit"
+                      size="2xl"
+                      className={`font-bold tracking-tight ${
+                        isPositive
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : isNegative
+                          ? "text-rose-600 dark:text-rose-400"
+                          : "text-ink"
+                      }`}
+                    />
                   </p>
 
                   <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.paid, baseCurrency)}
-                      </span>
+                      <CurrencyAmount
+                        minor={r.paid}
+                        currency={baseCurrency}
+                        size="xs"
+                        className="font-bold truncate block"
+                      />
                     </div>
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
-                      <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                        {formatMinor(r.owed, baseCurrency)}
-                      </span>
+                      <CurrencyAmount
+                        minor={r.owed}
+                        currency={baseCurrency}
+                        size="xs"
+                        className="font-bold truncate block"
+                      />
                     </div>
                     {(r.sent > 0 || r.received > 0) && (
                       <>
                         <div className="min-w-0">
                           <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.sent, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={r.sent}
+                            currency={baseCurrency}
+                            size="xs"
+                            className="font-bold truncate block"
+                          />
                         </div>
                         <div className="min-w-0">
                           <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
-                          <span className="font-mono font-bold text-xs text-ink tnum truncate block">
-                            {formatMinor(r.received, baseCurrency)}
-                          </span>
+                          <CurrencyAmount
+                            minor={r.received}
+                            currency={baseCurrency}
+                            size="xs"
+                            className="font-bold truncate block"
+                          />
                         </div>
                       </>
                     )}
@@ -370,10 +387,10 @@ export function BalancesPage() {
             {/* Header Title + My Debts toggle */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair/40 pb-3">
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-ink text-balance">
                   {settleViewMode === "total" ? "Suggested payments" : "Spending breakdown"}
                 </h2>
-                <p className="mt-0.5 text-xs text-ink-faint">
+                <p className="mt-0.5 text-xs text-ink-faint text-pretty">
                   {settleViewMode === "total"
                     ? "Suggested routes combine net balances to reduce transfers. Payments may go to someone other than the original payer."
                     : settleViewMode === "day"
@@ -607,8 +624,13 @@ export function BalancesPage() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-1.5 font-mono text-base font-bold text-ink tnum tracking-tight">
-                          {formatMinor(t.amount, baseCurrency)}
+                        <p className="mt-1.5">
+                          <CurrencyAmount
+                            minor={t.amount}
+                            currency={baseCurrency}
+                            size="base"
+                            className="font-bold tracking-tight"
+                          />
                         </p>
                         <button
                           type="button"

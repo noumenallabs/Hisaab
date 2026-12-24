@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
 import { computePairwiseLedger } from "./categoryMath"
 import { X, Receipt } from "lucide-react"
 
@@ -96,11 +96,11 @@ export function PairwiseBreakdownDialog({
         <div className="flex items-start justify-between border-b border-hair pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 id="pairwise-title" className="text-lg font-bold tracking-tight text-ink">
+              <h2 id="pairwise-title" className="text-lg font-bold tracking-tight text-ink text-balance">
                 Pairwise Expense Ledger
               </h2>
             </div>
-            <p className="text-xs text-ink-soft">
+            <p className="text-xs text-ink-soft text-pretty">
               Direct shared expenses between <b className="text-ink">{fromName}</b> and <b className="text-ink">{toName}</b>
             </p>
           </div>
@@ -117,17 +117,23 @@ export function PairwiseBreakdownDialog({
         <div className="rounded-2xl border border-hair bg-canvas/40 p-4 text-xs space-y-2">
           <div className="flex justify-between items-center">
             <span className="font-semibold text-ink-soft">Simplified Transfer Required:</span>
-            <span className="font-mono text-sm font-bold text-brand">
-              {formatMinor(transferAmountMinor, baseCurrency)}
-            </span>
+            <CurrencyAmount
+              minor={transferAmountMinor}
+              currency={baseCurrency}
+              tone="brand"
+              size="sm"
+              className="font-bold"
+            />
           </div>
           <div className="flex justify-between items-center text-ink-faint border-t border-hair/50 pt-2">
             <span>Direct Shared Difference:</span>
-            <span className="font-mono font-semibold text-ink">
-              {formatMinor(Math.abs(ledger.netPairwiseMinor), baseCurrency)}
-            </span>
+            <CurrencyAmount
+              minor={Math.abs(ledger.netPairwiseMinor)}
+              currency={baseCurrency}
+              className="font-semibold"
+            />
           </div>
-          <p className="text-[11px] text-ink-faint leading-4">
+          <p className="text-xs text-ink-faint leading-4 text-pretty">
             💡 <span className="font-semibold text-ink">Note:</span> Hissaab simplifies group debts so fewer total payments are needed. Even if you didn't share all expenses directly with {toName}, paying them helps clear the entire group's balance.
           </p>
         </div>
@@ -150,16 +156,14 @@ export function PairwiseBreakdownDialog({
                       <Receipt size={14} className="text-brand shrink-0" />
                       <span className="truncate">{item.description}</span>
                     </div>
-                    <span className="font-mono font-bold text-ink">
-                      {formatMinor(item.totalMinor, baseCurrency)}
-                    </span>
+                    <CurrencyAmount minor={item.totalMinor} currency={baseCurrency} className="font-bold" />
                   </div>
-                  <div className="flex justify-between text-[11px] text-ink-soft pl-5">
+                  <div className="flex justify-between text-xs text-ink-soft pl-5">
                     <span>
-                      {fromName}'s share: {formatMinor(item.amountOwedByB, baseCurrency)}
+                      {fromName}'s share: <CurrencyAmount minor={item.amountOwedByB} currency={baseCurrency} tone="inherit" />
                     </span>
                     <span>
-                      {toName}'s share: {formatMinor(item.amountOwedByA, baseCurrency)}
+                      {toName}'s share: <CurrencyAmount minor={item.amountOwedByA} currency={baseCurrency} tone="inherit" />
                     </span>
                   </div>
                 </li>
