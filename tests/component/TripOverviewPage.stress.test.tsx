@@ -573,8 +573,8 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 
-  // 12. Unbalanced fallback split derivation when Supabase is offline / no balances RPC
-  it("calculates fallback balances and debt simplification accurately when balances RPC is empty", () => {
+  // 12. Unavailable balance notice when balances RPC returns empty rows for a trip with members
+  it("displays balance unavailable notice with retry when balances RPC is empty", () => {
     mockTripData = {
       id: "t_fallback",
       name: "Offline Math Trip",
@@ -605,12 +605,9 @@ describe("TripOverviewPage — Empirical Adversarial & Stress Testing", () => {
 
     const { container } = renderTripOverview("t_fallback")
 
-    // User One is owed $50.00
-    expect(
-      screen.getByText("Personal Balance · You are owed"),
-    ).toBeInTheDocument()
-    const owedAmounts = screen.getAllByText("$50.00")
-    expect(screen.getByText("+$50.00")).toBeInTheDocument()
+    expect(screen.getByText(/Current balance unavailable\./i)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument()
+    expect(screen.queryByText(/Personal Balance ·/)).not.toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\bNaN\b/)
   })
 })

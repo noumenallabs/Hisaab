@@ -81,6 +81,9 @@ vi.mock("@/lib/auth", () => ({
   useAuth: () => ({
     user: mockAuthUser,
     session: { user: { id: mockAuthUser.id } },
+    recoveryUserId: mockAuthUser.id,
+    clearRecovery: vi.fn(),
+    signOut: vi.fn().mockResolvedValue(undefined),
     setCustomUser: mockSetCustomUser,
     signUp: mockSignUp,
     signInWithGoogle: vi.fn(),
@@ -467,6 +470,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
 
       render(
         <SettlementDialog
+          actorId="u2"
           open={true}
           onClose={onClose}
           tripId="trip-adv-1"
@@ -489,20 +493,20 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       await user.type(amountInput, "150.50")
 
       expect(screen.getByText(/Recording ₹150\.50/i)).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /Confirm ₹150\.50/i })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /Record payment/i })).toBeInTheDocument()
 
       // Click "Full amount: ₹400.00" button
       const fullAmountBtn = screen.getByRole("button", { name: /Full amount: ₹400\.00/i })
       await user.click(fullAmountBtn)
 
       expect(amountInput.value).toBe("400")
-      expect(screen.getByRole("button", { name: /Confirm ₹400\.00/i })).toBeInTheDocument()
+      expect(screen.getByText(/Recording ₹400\.00/i)).toBeInTheDocument()
 
       // Try typing an amount greater than outstanding: 500.00 -> should show error on submit
       await user.clear(amountInput)
       await user.type(amountInput, "500.00")
 
-      const submitBtn = screen.getByRole("button", { name: /Confirm ₹500\.00/i })
+      const submitBtn = screen.getByRole("button", { name: /Record payment/i })
       await user.click(submitBtn)
 
       expect(await screen.findByText(/exceeds outstanding/i)).toBeInTheDocument()
@@ -514,7 +518,7 @@ describe("Adversarial Stress Testing: Interactive State Machines & User Events",
       expect(screen.queryByText(/exceeds outstanding/i)).not.toBeInTheDocument()
 
       // Submit valid settlement
-      await user.click(screen.getByRole("button", { name: /Confirm ₹300\.00/i }))
+      await user.click(screen.getByRole("button", { name: /Record payment/i }))
 
       await waitFor(() => {
         expect(mockRpc).toHaveBeenCalledWith(

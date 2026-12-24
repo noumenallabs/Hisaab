@@ -42,9 +42,16 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
-    channel: () => ({
-      on: () => ({ on: () => ({ on: () => ({ on: () => ({ on: () => ({ subscribe: vi.fn() }) }) }) }) }),
-    }),
+    channel: () => {
+      const ch = {
+        on: () => ch,
+        subscribe: vi.fn((cb?: (status: string) => void) => {
+          cb?.("SUBSCRIBED")
+          return ch
+        }),
+      }
+      return ch
+    },
     removeChannel: vi.fn(),
   }),
 }))
@@ -146,7 +153,8 @@ describe("Milestone 1 Ergonomics & Layout Stability Challenger Suite", () => {
       }
     })
 
-    it("renders all 5 mobile navigation tabs with WCAG 44px minimum tap targets", () => {
+    it("renders mobile navigation tabs and More menu with WCAG 44px minimum tap targets", async () => {
+      const user = userEvent.setup()
       renderWithProviders(
         <Routes>
           <Route path="/trips/:tripId" element={<TripLayout />}>
@@ -160,14 +168,12 @@ describe("Milestone 1 Ergonomics & Layout Stability Challenger Suite", () => {
       expect(bottomNav).toBeDefined()
 
       const links = bottomNav.querySelectorAll("a")
-      expect(links.length).toBe(5)
+      expect(links.length).toBe(3)
 
       const expectedTabs = [
         { label: "Overview", href: "/trips/t_test_1" },
         { label: "Expenses", href: "/trips/t_test_1/expenses" },
         { label: "Balances", href: "/trips/t_test_1/balances" },
-        { label: "Activity", href: "/trips/t_test_1/activity" },
-        { label: "Settings", href: "/trips/t_test_1/settings" },
       ]
 
       expectedTabs.forEach((tab, index) => {
@@ -185,6 +191,21 @@ describe("Milestone 1 Ergonomics & Layout Stability Challenger Suite", () => {
       expect(links[0]).toHaveClass("font-semibold")
       // Inactive tabs
       expect(links[1]).toHaveClass("text-ink-soft")
+
+      // More menu exposes Activity and Trip settings with 44px targets
+      const moreBtn = screen.getByRole("button", { name: "More" })
+      expect(moreBtn).toHaveClass("min-h-11")
+      await user.click(moreBtn)
+      const moreMenu = document.getElementById("trip-more-menu")!
+      expect(moreMenu).toBeInTheDocument()
+      const menuLinks = moreMenu.querySelectorAll("a")
+      expect(menuLinks.length).toBe(2)
+      expect(menuLinks[0]).toHaveTextContent("Activity")
+      expect(menuLinks[0]).toHaveAttribute("href", "/trips/t_test_1/activity")
+      expect(menuLinks[0]).toHaveClass("min-h-11")
+      expect(menuLinks[1]).toHaveTextContent("Trip settings")
+      expect(menuLinks[1]).toHaveAttribute("href", "/trips/t_test_1/settings")
+      expect(menuLinks[1]).toHaveClass("min-h-11")
     })
 
     it("renders header with live sync indicator, back link, destination, and status badge", () => {

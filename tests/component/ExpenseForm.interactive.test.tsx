@@ -97,8 +97,8 @@ describe("ExpenseFormPage Interactive & State Machine Tests", () => {
 
     const amountInput = screen.getByLabelText(/Amount \(JPY\)/i) as HTMLInputElement
     expect(amountInput.value).toBe("")
-    expect(screen.getByText(/Total ¥10 \/ ¥10/i)).toBeInTheDocument()
-    expect(screen.getByText(/Allocated ¥10 \/ ¥10/i)).toBeInTheDocument()
+    expect(screen.getByText(/Total ¥0 \/ ¥0/i)).toBeInTheDocument()
+    expect(screen.getByText(/Allocated ¥0 \/ ¥0/i)).toBeInTheDocument()
   })
 
   // 2. Keystroke typing and reactive error clearance

@@ -1,5 +1,6 @@
 import { Outlet, useParams, NavLink, Link, useLocation } from "react-router"
 import { TripNavigation } from "@/components/navigation/TripNavigation"
+import { AccountControls } from "@/components/navigation/AccountControls"
 import { tripKeys, useTrip } from "@/features/trips/hooks"
 import { Home, Receipt, Scale, MoreHorizontal, ArrowLeft } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -100,23 +101,26 @@ export function TripLayout() {
     <div className="mx-auto flex min-h-[100dvh] max-w-6xl flex-col bg-canvas">
       <a href="#trip-content" className="skip-link">Skip to content</a>
       <header className="border-b border-hair/60 bg-surface/90 backdrop-blur-md px-4 py-5 sm:px-8 transition-colors">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <Link
             to="/trips"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink hover:bg-canvas/60 rounded-xl px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand -ml-1 transition-all active:scale-[0.98]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 text-sm font-semibold text-ink-soft hover:text-ink hover:bg-canvas/60 rounded-xl px-1.5 sm:px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand -ml-1 transition-all active:scale-[0.98] whitespace-nowrap"
             aria-label="Back to all trips"
           >
             <ArrowLeft size={16} /> All trips
           </Link>
-          <div className="flex items-center gap-1.5 rounded-full border border-hair/60 bg-canvas/70 px-2.5 py-1 text-xs font-medium text-ink-soft shadow-2xs backdrop-blur-xs">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                online && syncStatus === "live"
-                  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                  : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
-              }`}
-            />
-            <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 shrink items-center gap-1.5 rounded-full border border-hair/60 bg-canvas/70 px-2 sm:px-2.5 py-1 text-xs font-medium text-ink-soft shadow-2xs backdrop-blur-xs">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  online && syncStatus === "live"
+                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+                    : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
+                }`}
+              />
+              <span className="truncate text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
+            </div>
+            <AccountControls variant="compact" />
           </div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
