@@ -3,17 +3,19 @@ import { getSupabase } from "@/lib/supabase"
 import { demoTripId } from "@/lib/demo"
 import { demoBalances, demoSettlements } from "@/lib/demoBalances"
 
+export async function fetchBalances(tripId: string) {
+  const supabase = getSupabase()
+  if (!supabase && tripId === demoTripId) return demoBalances
+  if (!supabase) throw new Error("Balances are unavailable without a connection.")
+  const { data, error } = await supabase.rpc("get_trip_balances", { p_trip_id: tripId })
+  if (error) throw error
+  return data ?? []
+}
+
 export function useBalances(tripId: string) {
   return useQuery({
     queryKey: ["balances", tripId],
-    queryFn: async () => {
-      const supabase = getSupabase()
-      if (!supabase && tripId === demoTripId) return demoBalances
-      if (!supabase) throw new Error("Balances are unavailable without a connection.")
-      const { data, error } = await supabase.rpc("get_trip_balances", { p_trip_id: tripId })
-      if (error) throw error
-      return data ?? []
-    },
+    queryFn: () => fetchBalances(tripId),
     enabled: !!tripId,
   })
 }

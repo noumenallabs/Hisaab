@@ -33,7 +33,7 @@ export function ActivityPage() {
   const { tripId } = useParams()
   const [filter, setFilter] = useState<string>("all")
   const q = useActivity(tripId!)
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isLoading: tripLoading } = useTrip(tripId!)
   const { data: members } = useTripMembers(tripId!)
   const { data: expenses } = useExpenses(tripId!)
   const baseCurrency = (trip as any)?.base_currency ?? "INR"
@@ -78,11 +78,11 @@ export function ActivityPage() {
     })
   }, [pages, filter])
 
-  if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
-
-  if (q.isLoading) {
+  if (tripLoading || q.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />
   }
+
+  if (q.isError && !q.data) return <div role="alert">Unable to load activity. <button className="underline" onClick={() => q.refetch()}>Retry</button></div>
 
   return (
     <div className="space-y-6">

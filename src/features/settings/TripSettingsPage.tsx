@@ -13,11 +13,12 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { Skeleton } from "@/components/feedback/Skeleton"
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
   const navigate = useNavigate()
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isLoading: tripLoading } = useTrip(tripId!)
   const { data: realMembers, isLoading: membersLoading, isError: membersError, refetch: refetchMembers } = useTripMembers(tripId!)
   const { toast } = useToast()
   const [confirm, setConfirm] = useState<string | null>(null)
@@ -80,6 +81,8 @@ export function TripSettingsPage() {
       setIsAdding(false)
     }
   }
+
+  if (tripLoading) return <Skeleton className="h-48 rounded-2xl" />
 
   return (
     <div className="space-y-6">

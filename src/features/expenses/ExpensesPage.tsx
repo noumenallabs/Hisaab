@@ -14,7 +14,7 @@ export function ExpensesPage() {
   const { tripId } = useParams()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isLoading: tripLoading } = useTrip(tripId!)
   const { data: members } = useTripMembers(tripId ?? "")
   const memberMap = useMemo(
     () =>
@@ -75,7 +75,7 @@ export function ExpensesPage() {
     return arr
   }, [filtered, sortBy])
 
-  if (q.isLoading) return <Skeleton className="h-40" />
+  if (tripLoading || q.isLoading) return <Skeleton className="h-40" />
   if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"

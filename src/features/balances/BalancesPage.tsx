@@ -36,7 +36,7 @@ export function BalancesPage() {
   const { data: expensesData, isError: expensesError, isLoading: expensesLoading, refetch: refetchExpenses } = useExpenses(tripId!)
   const { data: settlementsData, isError: historyError, isLoading: historyLoading, refetch: refetchHistory } = useSettlements(tripId!)
   const { user } = useAuth()
-  const { data: trip } = useTrip(tripId!)
+  const { data: trip, isLoading: tripLoading } = useTrip(tripId!)
   const supabase = getSupabase()
 
   const isArchived = (trip as any)?.status === "archived"
@@ -190,7 +190,7 @@ export function BalancesPage() {
     return Array.from(cats)
   }, [activeExpenses])
 
-  if (isLoading || membersLoading) return <BalancesSkeleton />
+  if (tripLoading || isLoading || membersLoading) return <BalancesSkeleton />
   if (!data || (members.length > 0 && members.some(m => !data.some(r => r.user_id === m.id)))) return <div role="alert">Unable to load current balances. <button className="underline" onClick={() => refetch()}>Retry</button></div>
   if (membersError || (supabase && !membersLoading && members.length === 0))
     return (

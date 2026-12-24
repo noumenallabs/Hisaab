@@ -1,13 +1,39 @@
 import { Link } from "react-router"
+import { useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, Plus, Users } from "lucide-react"
-import { useTripsQuery } from "./hooks"
+import { tripKeys, useTripsQuery } from "./hooks"
+import { fetchTrip } from "./api"
+import { fetchTripMembers, tripMembersKeys } from "./useMembers"
+import { fetchExpenses } from "@/features/expenses/api"
+import { expenseKeys } from "@/features/expenses/hooks"
+import { fetchBalances } from "@/features/balances/hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { EmptyState } from "@/components/feedback/EmptyState"
 
 export function TripsPage() {
   const { data: trips, isLoading, error } = useTripsQuery() as any
+  const queryClient = useQueryClient()
   const supabaseOn = !!import.meta.env.VITE_SUPABASE_URL
+
+  function prefetchTrip(tripId: string) {
+    void queryClient.prefetchQuery({
+      queryKey: tripKeys.detail(tripId),
+      queryFn: () => fetchTrip(tripId),
+    })
+    void queryClient.prefetchQuery({
+      queryKey: tripMembersKeys.list(tripId),
+      queryFn: () => fetchTripMembers(tripId),
+    })
+    void queryClient.prefetchQuery({
+      queryKey: [...expenseKeys.list(tripId), "active"],
+      queryFn: () => fetchExpenses(tripId),
+    })
+    void queryClient.prefetchQuery({
+      queryKey: ["balances", tripId],
+      queryFn: () => fetchBalances(tripId),
+    })
+  }
   return (
     <>
         {!supabaseOn && (
@@ -74,6 +100,8 @@ export function TripsPage() {
               <Link
                 key={t.id}
                 to={`/trips/${t.id}`}
+                onMouseEnter={() => prefetchTrip(t.id)}
+                onFocus={() => prefetchTrip(t.id)}
                 className="group relative overflow-hidden rounded-2xl border border-hair bg-surface p-6 shadow-2xs transition-all active:scale-[0.98] hover:border-hair/80"
               >
                 <div className="relative flex items-start justify-between">
