@@ -25,6 +25,9 @@ const BalancesPage = lazy(() => import("@/features/balances/BalancesPage").then(
 const ActivityPage = lazy(() => import("@/features/activity/ActivityPage").then(m => ({ default: m.ActivityPage })))
 const TripSettingsPage = lazy(() => import("@/features/settings/TripSettingsPage").then(m => ({ default: m.TripSettingsPage })))
 const TripOverviewPage = lazy(() => import("@/features/trips/TripOverviewPage").then(m => ({ default: m.TripOverviewPage })))
+const DesignLabPage = import.meta.env.DEV
+  ? lazy(() => import("@/features/design-lab/DesignLabPage").then(m => ({ default: m.DesignLabPage })))
+  : null
 
 function SuspenseOutlet({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<FullPageSkeleton />}>{children}</Suspense>
@@ -133,5 +136,8 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  ...(DesignLabPage
+    ? [{ path: "/design-lab", element: <SuspenseOutlet><DesignLabPage /></SuspenseOutlet>, errorElement: <RouteErrorBoundary /> }]
+    : []),
   { path: "*", element: <NotFound /> },
 ])

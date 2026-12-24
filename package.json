@@ -8,12 +8,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
+    "lint:tokens": "node scripts/lint-tokens.mjs",
     "test": "vitest run --reporter=verbose",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test e2e/visual.spec.ts",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
+    "verify": "pnpm lint:tokens && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

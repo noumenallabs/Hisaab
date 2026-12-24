@@ -179,7 +179,12 @@ export function ShareSummaryModal({
             <span className="text-[11px] text-ink-faint">HD PNG · 1000px</span>
           </div>
 
-          <div className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Summary image preview"
+            className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner"
+          >
             {previewUrl ? (
               <img
                 src={previewUrl}

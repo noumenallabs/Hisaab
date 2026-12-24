@@ -2,13 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+:root,
+.light {
   color-scheme: light;
 
-  /* Apple HIG Grouped Light Mode */
+  /* Apple HIG Grouped Light Mode (WCAG 2.1 AA calibrated) */
   --ink: #000000;                   /* Primary Label */
-  --ink-soft: #6e6e73;              /* Secondary Label */
-  --ink-faint: #8e8e93;             /* Tertiary Label */
+  --ink-soft: #545458;              /* Secondary Label */
+  --ink-faint: #68686d;             /* Tertiary Label */
   --canvas: #f2f2f7;                /* iOS System Grouped Background */
   --canvas-glass: rgba(242, 242, 247, 0.82);
   --surface: #ffffff;               /* iOS Secondary System Grouped Background */
@@ -18,24 +19,26 @@
   --hair-opaque: #e5e5ea;
   --hair-glass: rgba(60, 60, 67, 0.10);
 
-  /* Calibrated Apple System Accents (Light) */
-  --brand: #007aff;                 /* Apple System Blue */
-  --brand-soft: rgba(0, 122, 255, 0.10);
-  --owed: #34c759;                  /* Apple System Green */
-  --owed-soft: rgba(52, 199, 89, 0.12);
-  --owe: #ff3b30;                   /* Apple System Red */
-  --owe-soft: rgba(255, 59, 48, 0.12);
-  --system-gray: #8e8e93;
+  /* Calibrated Apple System Accents (Light, AA >= 4.5:1) */
+  --brand: #005fcc;                 /* Apple Accessible System Blue */
+  --brand-solid: #005fcc;           /* Solid Brand Button Fill (AA with white text) */
+  --brand-soft: rgba(0, 95, 204, 0.10);
+  --owed: #146c2e;                  /* Apple Accessible System Green */
+  --owed-soft: rgba(20, 108, 46, 0.12);
+  --owe: #b91c1c;                   /* Apple Accessible System Red */
+  --owe-solid: #b91c1c;             /* Solid Destructive Button Fill (AA with white text) */
+  --owe-soft: rgba(185, 28, 28, 0.12);
+  --system-gray: #68686d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
 
-    /* Apple HIG OLED Dark Mode */
+    /* Apple HIG OLED Dark Mode (WCAG 2.1 AA calibrated) */
     --ink: #ffffff;                 /* Primary Label */
-    --ink-soft: #8e8e93;            /* Secondary Label */
-    --ink-faint: #636366;           /* Tertiary Label */
+    --ink-soft: #aeaeb2;            /* Secondary Label */
+    --ink-faint: #98989d;           /* Tertiary Label */
     --canvas: #000000;              /* OLED True Black Canvas */
     --canvas-glass: rgba(0, 0, 0, 0.82);
     --surface: #1c1c1e;             /* Secondary Grouped Card Background */
@@ -45,24 +48,26 @@
     --hair-opaque: #38383a;
     --hair-glass: rgba(255, 255, 255, 0.08);
 
-    /* Calibrated Apple System Accents (Dark) */
-    --brand: #0a84ff;               /* Apple Dark System Blue */
-    --brand-soft: rgba(10, 132, 255, 0.16);
+    /* Calibrated Apple System Accents (Dark, AA >= 4.5:1) */
+    --brand: #409cff;               /* Apple Accessible Dark System Blue */
+    --brand-solid: #005fcc;         /* Solid Brand Button Fill (AA with white text) */
+    --brand-soft: rgba(64, 156, 255, 0.16);
     --owed: #30d158;                /* Apple Dark System Green */
     --owed-soft: rgba(48, 209, 88, 0.16);
-    --owe: #ff453a;                 /* Apple Dark System Red */
-    --owe-soft: rgba(255, 69, 58, 0.16);
-    --system-gray: #8e8e93;
+    --owe: #ff6961;                 /* Apple Accessible Dark System Red */
+    --owe-solid: #b91c1c;           /* Solid Destructive Button Fill (AA with white text) */
+    --owe-soft: rgba(255, 105, 97, 0.16);
+    --system-gray: #98989d;
   }
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Apple HIG OLED Dark Mode */
+  /* Apple HIG OLED Dark Mode (WCAG 2.1 AA calibrated) */
   --ink: #ffffff;                   /* Primary Label */
-  --ink-soft: #8e8e93;              /* Secondary Label */
-  --ink-faint: #636366;             /* Tertiary Label */
+  --ink-soft: #aeaeb2;              /* Secondary Label */
+  --ink-faint: #98989d;             /* Tertiary Label */
   --canvas: #000000;                /* OLED True Black Canvas */
   --canvas-glass: rgba(0, 0, 0, 0.82);
   --surface: #1c1c1e;               /* Secondary Grouped Card Background */
@@ -72,14 +77,16 @@
   --hair-opaque: #38383a;
   --hair-glass: rgba(255, 255, 255, 0.08);
 
-  /* Calibrated Apple System Accents (Dark) */
-  --brand: #0a84ff;                 /* Apple Dark System Blue */
-  --brand-soft: rgba(10, 132, 255, 0.16);
+  /* Calibrated Apple System Accents (Dark, AA >= 4.5:1) */
+  --brand: #409cff;                 /* Apple Accessible Dark System Blue */
+  --brand-solid: #005fcc;           /* Solid Brand Button Fill (AA with white text) */
+  --brand-soft: rgba(64, 156, 255, 0.16);
   --owed: #30d158;                  /* Apple Dark System Green */
   --owed-soft: rgba(48, 209, 88, 0.16);
-  --owe: #ff453a;                   /* Apple Dark System Red */
-  --owe-soft: rgba(255, 69, 58, 0.16);
-  --system-gray: #8e8e93;
+  --owe: #ff6961;                   /* Apple Accessible Dark System Red */
+  --owe-solid: #b91c1c;             /* Solid Destructive Button Fill (AA with white text) */
+  --owe-soft: rgba(255, 105, 97, 0.16);
+  --system-gray: #98989d;
 }
 
 @theme {
@@ -108,6 +115,36 @@
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring-snappy: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.light,
+.dark {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-canvas: var(--canvas);
+  --color-canvas-glass: var(--canvas-glass);
+  --color-surface: var(--surface);
+  --color-surface-glass: var(--surface-glass);
+  --color-surface-inset: var(--surface-inset);
+  --color-hair: var(--hair);
+  --color-hair-opaque: var(--hair-opaque);
+  --color-hair-glass: var(--hair-glass);
+  --color-owed: var(--owed);
+  --color-owed-soft: var(--owed-soft);
+  --color-owe: var(--owe);
+  --color-owe-soft: var(--owe-soft);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-system-gray: var(--system-gray);
+}
+
+.dark .bg-brand.text-white {
+  background-color: var(--brand-solid);
+}
+
+.dark .bg-owe.text-white {
+  background-color: var(--owe-solid);
 }
 
 body {
