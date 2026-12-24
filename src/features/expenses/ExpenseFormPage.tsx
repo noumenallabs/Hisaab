@@ -14,19 +14,12 @@ import { allocateEqual, allocatePercent, allocateShares } from "./money"
 import { parseCurrencyInput, fromMinor, decimalsFor, formatMinor } from "@/lib/currency"
 import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipts"
 import { FormSkeleton } from "@/components/feedback/Skeleton"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Check, Plus } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { CATEGORY_LIST } from "@/lib/categories"
+import { CategoryIcon } from "@/components/CategoryIcon"
 
 type Form = z.infer<typeof expenseSchema>
-
-const CATEGORIES: { id: "food" | "transport" | "accommodation" | "tickets" | "shopping" | "other"; label: string; icon: string }[] = [
-  { id: "food", label: "Food", icon: "🍕" },
-  { id: "transport", label: "Transport", icon: "🚕" },
-  { id: "accommodation", label: "Stay", icon: "🏨" },
-  { id: "tickets", label: "Tickets", icon: "🎟️" },
-  { id: "shopping", label: "Shopping", icon: "🛍️" },
-  { id: "other", label: "Other", icon: "📦" },
-]
 
 export function ExpenseFormPage() {
   const { tripId, expenseId } = useParams()
@@ -603,13 +596,13 @@ export function ExpenseFormPage() {
       <div className="space-y-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Category</label>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {CATEGORIES.map((cat) => {
+          {CATEGORY_LIST.map((cat) => {
             const isSelected = currentCategory === cat.id
             return (
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setValue("category", cat.id as any, { shouldDirty: true })}
+                onClick={() => setValue("category", cat.id, { shouldDirty: true })}
                 aria-pressed={isSelected}
                 className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-xs transition-all duration-150 ease-spring active:scale-[0.98] ${
                   isSelected
@@ -617,8 +610,15 @@ export function ExpenseFormPage() {
                     : "border-hair bg-canvas/40 text-ink-soft hover:bg-canvas hover:border-hair-glass"
                 }`}
               >
-                <span className="text-lg">{cat.icon}</span>
-                <span className="mt-1 font-medium">{cat.label}</span>
+                <span className="flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.hex }}
+                    aria-hidden="true"
+                  />
+                  <CategoryIcon category={cat.id} size={16} />
+                </span>
+                <span className="mt-1.5 font-medium">{cat.shortLabel}</span>
               </button>
             )
           })}
@@ -635,9 +635,9 @@ export function ExpenseFormPage() {
       <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Paid By</span>
-          <span className="text-xs font-medium font-mono tnum text-ink-soft">
-            Total {formatMinor(totalPaid, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
-            {totalPaid === amountMinor ? <span className="text-emerald-600 font-bold">✓</span> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
+          <span className="inline-flex items-center gap-1 text-xs font-medium font-mono tnum text-ink-soft">
+            Total {formatMinor(totalPaid, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}
+            {totalPaid === amountMinor ? <Check size={14} strokeWidth={2} className="text-emerald-600" aria-label="Matched" /> : <span className="text-owe font-semibold">({formatMinor(amountMinor - totalPaid, baseCurrency)} left)</span>}
           </span>
         </div>
         {payerInputs.map((p, i) => {
@@ -812,7 +812,7 @@ export function ExpenseFormPage() {
                         : "bg-canvas text-ink-faint group-hover:bg-hair"
                     }`}
                   >
-                    {isSelected ? "✓" : "+"}
+                    {isSelected ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Plus size={14} strokeWidth={2} aria-hidden="true" />}
                   </span>
                 </button>
               )
@@ -887,10 +887,10 @@ export function ExpenseFormPage() {
           </div>
         )}
 
-        <p className="text-[11px] text-ink-faint font-medium font-mono tnum">
-          Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}{" "}
+        <p className="inline-flex items-center gap-1 text-[11px] text-ink-faint font-medium font-mono tnum">
+          Allocated {formatMinor(totalAllocatedMinor, baseCurrency)} / {formatMinor(amountMinor, baseCurrency)}
           {totalAllocatedMinor === amountMinor ? (
-            <span className="text-emerald-600 font-bold">✓</span>
+            <Check size={14} strokeWidth={2} className="text-emerald-600" aria-label="Matched" />
           ) : (
             <span className="text-owe font-semibold">({formatMinor(amountMinor - totalAllocatedMinor, baseCurrency)} remaining)</span>
           )}

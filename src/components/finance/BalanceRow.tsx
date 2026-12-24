@@ -32,7 +32,7 @@ export function BalanceRow({
       </div>
       <div className="flex items-center gap-2 shrink-0 ml-3">
         <CurrencyAmount minor={net} currency={currency} tone={tone} className="font-bold tnum text-sm font-mono" />
-        <ChevronRight size={15} className="text-ink-faint shrink-0" />
+        <ChevronRight size={16} className="text-ink-faint shrink-0" />
       </div>
     </div>
   )

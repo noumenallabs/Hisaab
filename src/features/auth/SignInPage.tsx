@@ -42,7 +42,7 @@ export function SignInPage() {
         <label className="block text-xs font-bold uppercase tracking-wider text-ink-soft">
           Email Address
           <div className="relative mt-1.5">
-            <Mail className="absolute left-3.5 top-3.5 text-ink-faint" size={17} />
+            <Mail className="absolute left-3.5 top-3.5 text-ink-faint" size={16} />
             <input
               {...register("email")}
               className="w-full min-h-11 rounded-xl border border-hair bg-surface py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
@@ -58,7 +58,7 @@ export function SignInPage() {
           <div className="relative mt-1.5">
             <LockKeyhole
               className="absolute left-3.5 top-3.5 text-ink-faint"
-              size={17}
+              size={16}
             />
             <input
               type="password"
@@ -75,7 +75,7 @@ export function SignInPage() {
           disabled={isSubmitting}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
-          Sign in <ArrowRight size={17} />
+          Sign in <ArrowRight size={16} />
         </button>
         <div className="my-4 flex items-center gap-3 text-[10px] font-semibold tracking-wider text-ink-faint before:h-px before:flex-1 before:bg-hair after:h-px after:flex-1 after:bg-hair">
           OR

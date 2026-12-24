@@ -9,7 +9,7 @@ export function AppHeader() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-hair/60 bg-canvas/80 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-20 w-full glass-header transition-colors">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
         <Link
           to="/trips"

@@ -51,7 +51,7 @@ export function AuthShell({
               to="/trips"
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
-              All trips <ArrowRight size={13} />
+              All trips <ArrowRight size={14} />
             </Link>
           </div>
         </div>

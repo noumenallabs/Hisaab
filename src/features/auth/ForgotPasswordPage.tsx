@@ -41,7 +41,9 @@ export function ForgotPasswordPage() {
     >
       {sent ? (
         <div className="py-4 text-center">
-          <CheckCircle2 className="mx-auto text-emerald-600" size={44} />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+            <CheckCircle2 size={20} />
+          </div>
           <h2 className="mt-4 text-lg font-bold text-ink">Check your inbox</h2>
           <p className="mt-2 text-xs leading-5 text-ink-soft">
             If an account exists for <b className="text-ink">{email}</b>, a password reset link has been dispatched.
@@ -60,7 +62,7 @@ export function ForgotPasswordPage() {
             <div className="relative mt-1.5">
               <Mail
                 className="absolute left-3.5 top-3.5 text-ink-faint"
-                size={17}
+                size={16}
               />
               <input
                 {...register("email")}
@@ -83,7 +85,7 @@ export function ForgotPasswordPage() {
             disabled={isSubmitting}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
           >
-            Email reset link <ArrowRight size={17} />
+            Email reset link <ArrowRight size={16} />
           </button>
           <p className="text-center text-xs">
             <Link to="/sign-in" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">

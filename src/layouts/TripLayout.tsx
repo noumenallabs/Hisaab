@@ -99,7 +99,7 @@ export function TripLayout() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-6xl flex-col bg-canvas">
       <a href="#trip-content" className="skip-link">Skip to content</a>
-      <header className="border-b border-hair/60 bg-surface/90 backdrop-blur-md px-4 py-5 sm:px-8 transition-colors">
+      <header className="glass-header px-4 py-5 sm:px-8 transition-colors">
         <div className="flex items-center justify-between mb-2">
           <Link
             to="/trips"
@@ -136,14 +136,14 @@ export function TripLayout() {
           </div>
         )}
       </header>
-      <div className="hidden md:block sticky top-0 z-20 backdrop-blur-md bg-surface/85 border-b border-hair/60 transition-colors shadow-xs">
+      <div className="hidden md:block sticky top-0 z-20 glass-header transition-colors shadow-xs">
         <TripNavigation tripId={tripId!} base={base} />
       </div>
       <div id="trip-content" className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:pt-8 md:pb-8">
         <Outlet />
       </div>
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-hair/60 backdrop-blur-md bg-surface/85 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] md:hidden transition-colors"
+        className="fixed bottom-0 left-0 right-0 z-30 glass-dock shadow-[0_-8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] md:hidden transition-colors"
         aria-label="Trip sections"
       >
         <div className="mx-auto grid h-[calc(60px+env(safe-area-inset-bottom,0px))] w-full max-w-6xl grid-cols-4 items-center pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
