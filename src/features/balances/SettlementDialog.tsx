@@ -287,7 +287,7 @@ export function SettlementDialog({
           </button>
           <button
             disabled={submitting || !balanceAvailable}
-            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+            className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand disabled:opacity-50 shadow-sm hover:bg-brand-hover active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
           >
             Record payment
           </button>

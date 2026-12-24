@@ -82,7 +82,7 @@ export function InviteJoinPage() {
       {user && !isDemo && <p className="text-sm">Signed in as {user.email}. {mismatch && <>This invitation is for {invitedEmail}. <button type="button" className="text-brand underline" onClick={() => signOut().catch(e => setError(e.message ?? "Could not sign out."))}>Sign out</button> to switch accounts.</>}</p>}
       {sent && <p role="status" className="text-sm">Check your email for the sign-in link, then return here to join.</p>}
       {error && <p role="alert" className="text-sm text-owe">{error}</p>}
-      <button disabled={pending || mismatch || lookup !== "valid" || checkedCode !== code.trim().toUpperCase()} className="w-full rounded-xl bg-brand p-3 font-bold text-white disabled:opacity-50">{pending ? "Please wait…" : isDemo ? "Open sample trip" : user ? "Join trip" : "Email me a sign-in link"}</button>
+      <button disabled={pending || mismatch || lookup !== "valid" || checkedCode !== code.trim().toUpperCase()} className="w-full rounded-xl bg-brand p-3 font-bold text-on-brand hover:bg-brand-hover disabled:opacity-50">{pending ? "Please wait…" : isDemo ? "Open sample trip" : user ? "Join trip" : "Email me a sign-in link"}</button>
       {!isDemo && !user && <Link to={`/sign-in?returnTo=${encodeURIComponent(`/join/${code}${invitedEmail ? `?email=${encodeURIComponent(invitedEmail)}` : ""}`)}`} className="block text-center text-sm text-brand">Sign in with password</Link>}
     </form>
   </AuthShell>

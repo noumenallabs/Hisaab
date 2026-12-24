@@ -1,8 +1,7 @@
 import { Link } from "react-router"
 import { CurrencyAmount } from "./CurrencyAmount"
 import { formatMinor } from "@/lib/currency"
-import { categoryMeta } from "@/data"
-import type { Category } from "@/data"
+import { getCategoryMeta, type ExpenseCategory } from "@/lib/categories"
 
 export function ExpenseRow({
   expense,
@@ -13,7 +12,7 @@ export function ExpenseRow({
   expense: {
     id: string
     description: string
-    category: Category
+    category: ExpenseCategory
     amount_minor?: number
     amount?: number
     currency?: string
@@ -28,7 +27,7 @@ export function ExpenseRow({
   const expenseCurrency = expense.currency ?? currency
   const amount = expense.amount_minor ?? expense.amount ?? 0
   const date = expense.expense_date ?? expense.date ?? ""
-  const c = categoryMeta[expense.category] ?? categoryMeta.other
+  const c = getCategoryMeta(expense.category)
   return (
     <Link
       to={`/trips/${tripId}/expenses/${expense.id}`}
@@ -38,10 +37,9 @@ export function ExpenseRow({
         <p className="font-semibold">{expense.description}</p>
         <p className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
           <span
-            className="rounded px-1.5 py-0.5 text-[11px] font-medium"
-            style={{ color: c.color, background: c.bg }}
+            className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${c.badgeClass}`}
           >
-            {c.label}
+            {c.shortLabel}
           </span>
           {date}{" "}
           {myContribution !== undefined && (

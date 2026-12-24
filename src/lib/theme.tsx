@@ -11,6 +11,10 @@ export interface ThemeContextValue {
 }
 
 export const THEME_STORAGE_KEY = "hissaab-theme"
+export const THEME_CANVAS_COLORS: Record<ResolvedTheme, string> = {
+  light: "#f2f2f7",
+  dark: "#000000",
+}
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
@@ -58,6 +62,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.add("light")
       root.classList.remove("dark")
+    }
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) {
+      meta.setAttribute("content", THEME_CANVAS_COLORS[resolvedTheme])
     }
   }, [resolvedTheme])
 

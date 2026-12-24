@@ -216,7 +216,7 @@ export function InviteTravelerModal({
                 >
                   {copiedCode === activeCode ? (
                     <>
-                      <Check size={14} className="text-emerald-500" /> Copied Code
+                      <Check size={14} className="text-owed" /> Copied Code
                     </>
                   ) : (
                     <>
@@ -230,12 +230,12 @@ export function InviteTravelerModal({
                   onClick={() =>
                     copyToClipboard(`${origin}/join/${activeCode}`, "link")
                   }
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 text-xs font-bold text-on-brand shadow-2xs hover:bg-brand-hover active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
                   aria-label="Copy direct join link"
                 >
                   {copiedLink === `${origin}/join/${activeCode}` ? (
                     <>
-                      <Check size={14} className="text-white" /> Copied Link
+                      <Check size={14} className="text-on-brand" /> Copied Link
                     </>
                   ) : (
                     <>
@@ -250,7 +250,7 @@ export function InviteTravelerModal({
             <button
               type="button"
               onClick={() => handleShareWhatsApp(activeCode)}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs hover:bg-emerald-500/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-owed-border bg-owed-soft px-4 text-xs font-bold text-owed shadow-2xs hover:bg-owed/20 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <MessageCircle size={16} /> Share via WhatsApp
             </button>
@@ -273,7 +273,7 @@ export function InviteTravelerModal({
               type="button"
               onClick={() => create.mutate()}
               disabled={create.isPending}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-2xs hover:bg-brand-hover disabled:opacity-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 cursor-pointer"
             >
               <Plus size={16} />{" "}
               {create.isPending ? "Generating…" : "Generate Invite Code"}

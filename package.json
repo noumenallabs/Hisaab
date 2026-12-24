@@ -12,8 +12,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "lint:tokens": "node scripts/check-design-tokens.mjs",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
+    "verify": "pnpm lint:tokens && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

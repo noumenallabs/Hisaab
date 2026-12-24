@@ -5,81 +5,172 @@
 :root {
   color-scheme: light;
 
-  /* Apple HIG Grouped Light Mode */
-  --ink: #000000;                   /* Primary Label */
-  --ink-soft: #6e6e73;              /* Secondary Label */
-  --ink-faint: #8e8e93;             /* Tertiary Label */
-  --canvas: #f2f2f7;                /* iOS System Grouped Background */
+  /* Apple HIG Grouped Light Mode (WCAG 2.2 AA calibrated) */
+  --ink: #000000;                      /* Primary Label */
+  --ink-soft: #59595e;                 /* Secondary Label */
+  --ink-faint: #6c6c70;                /* Tertiary Label */
+  --canvas: #f2f2f7;                   /* iOS System Grouped Background */
   --canvas-glass: rgba(242, 242, 247, 0.82);
-  --surface: #ffffff;               /* iOS Secondary System Grouped Background */
+  --surface: #ffffff;                  /* iOS Secondary System Grouped Background */
   --surface-glass: rgba(255, 255, 255, 0.85);
-  --surface-inset: #f2f2f7;         /* iOS Tertiary Inset Surface */
-  --hair: rgba(60, 60, 67, 0.14);   /* iOS Separator */
-  --hair-opaque: #e5e5ea;
-  --hair-glass: rgba(60, 60, 67, 0.10);
+  --surface-inset: #f2f2f7;            /* iOS Tertiary Inset Surface */
+  --hair: rgba(60, 60, 67, 0.58);      /* iOS Accessible Separator (>= 3:1) */
+  --hair-opaque: #8a8a8e;              /* Opaque Separator (>= 3:1) */
+  --hair-glass: rgba(60, 60, 67, 0.24);
 
   /* Calibrated Apple System Accents (Light) */
-  --brand: #007aff;                 /* Apple System Blue */
-  --brand-soft: rgba(0, 122, 255, 0.10);
-  --owed: #34c759;                  /* Apple System Green */
-  --owed-soft: rgba(52, 199, 89, 0.12);
-  --owe: #ff3b30;                   /* Apple System Red */
-  --owe-soft: rgba(255, 59, 48, 0.12);
-  --system-gray: #8e8e93;
+  --brand: #0062cc;                    /* Accessible Apple System Blue */
+  --brand-hover: #004fa8;
+  --on-brand: #ffffff;
+  --brand-soft: rgba(0, 98, 204, 0.10);
+  --brand-border: rgba(0, 98, 204, 0.28);
+
+  --owed: #157a3c;                     /* Accessible Apple System Green */
+  --owed-hover: #10612f;
+  --on-owed: #ffffff;
+  --owed-soft: rgba(21, 122, 60, 0.10);
+  --owed-border: rgba(21, 122, 60, 0.28);
+
+  --owe: #c8232c;                      /* Accessible Apple System Red */
+  --owe-hover: #a61b23;
+  --on-owe: #ffffff;
+  --owe-soft: rgba(200, 35, 44, 0.10);
+  --owe-border: rgba(200, 35, 44, 0.28);
+
+  --warning: #9a5200;                  /* Accessible Warning Amber */
+  --warning-soft: rgba(154, 82, 0, 0.10);
+  --warning-border: rgba(154, 82, 0, 0.28);
+
+  --system-gray: #6c6c70;
+
+  /* Expense Category Tokens (Light) */
+  --cat-food-fg: #b54006;
+  --cat-food-bg: #fff1e9;
+  --cat-food-bar: #d95b16;
+  --cat-transport-fg: #036399;
+  --cat-transport-bg: #e6f4fb;
+  --cat-transport-bar: #0284c7;
+  --cat-accommodation-fg: #6328c9;
+  --cat-accommodation-bg: #f1ebfe;
+  --cat-accommodation-bar: #7c3aed;
+  --cat-tickets-fg: #b0185f;
+  --cat-tickets-bg: #fdecf4;
+  --cat-tickets-bar: #db2777;
+  --cat-shopping-fg: #854d0e;
+  --cat-shopping-bg: #fbf3e0;
+  --cat-shopping-bar: #ca8a04;
+  --cat-other-fg: #475569;
+  --cat-other-bg: #eef1f4;
+  --cat-other-bar: #64748b;
+
+  /* Avatar Palette Tokens (Light) */
+  --avatar-1-bg: #dbeafe;
+  --avatar-1-fg: #1d4ed8;
+  --avatar-1-border: rgba(29, 78, 216, 0.28);
+  --avatar-2-bg: #ede9fe;
+  --avatar-2-fg: #6d28d9;
+  --avatar-2-border: rgba(109, 40, 217, 0.28);
+  --avatar-3-bg: #d1fae5;
+  --avatar-3-fg: #047857;
+  --avatar-3-border: rgba(4, 120, 87, 0.28);
+  --avatar-4-bg: #fef3c7;
+  --avatar-4-fg: #92400e;
+  --avatar-4-border: rgba(146, 64, 14, 0.28);
+  --avatar-5-bg: #ffe4e6;
+  --avatar-5-fg: #be123c;
+  --avatar-5-border: rgba(190, 18, 60, 0.28);
+  --avatar-6-bg: #e0e7ff;
+  --avatar-6-fg: #4338ca;
+  --avatar-6-border: rgba(67, 56, 202, 0.28);
+  --avatar-7-bg: #ccfbf1;
+  --avatar-7-fg: #0f766e;
+  --avatar-7-border: rgba(15, 118, 110, 0.28);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    color-scheme: dark;
-
-    /* Apple HIG OLED Dark Mode */
-    --ink: #ffffff;                 /* Primary Label */
-    --ink-soft: #8e8e93;            /* Secondary Label */
-    --ink-faint: #636366;           /* Tertiary Label */
-    --canvas: #000000;              /* OLED True Black Canvas */
-    --canvas-glass: rgba(0, 0, 0, 0.82);
-    --surface: #1c1c1e;             /* Secondary Grouped Card Background */
-    --surface-glass: rgba(28, 28, 30, 0.85);
-    --surface-inset: #2c2c2e;       /* Tertiary Inner Inset */
-    --hair: rgba(255, 255, 255, 0.12); /* iOS Dark Separator */
-    --hair-opaque: #38383a;
-    --hair-glass: rgba(255, 255, 255, 0.08);
-
-    /* Calibrated Apple System Accents (Dark) */
-    --brand: #0a84ff;               /* Apple Dark System Blue */
-    --brand-soft: rgba(10, 132, 255, 0.16);
-    --owed: #30d158;                /* Apple Dark System Green */
-    --owed-soft: rgba(48, 209, 88, 0.16);
-    --owe: #ff453a;                 /* Apple Dark System Red */
-    --owe-soft: rgba(255, 69, 58, 0.16);
-    --system-gray: #8e8e93;
-  }
-}
-
+/* Single source of truth for OLED Dark Mode (synced with prefers-color-scheme via index.html + ThemeProvider) */
 .dark {
   color-scheme: dark;
 
-  /* Apple HIG OLED Dark Mode */
-  --ink: #ffffff;                   /* Primary Label */
-  --ink-soft: #8e8e93;              /* Secondary Label */
-  --ink-faint: #636366;             /* Tertiary Label */
-  --canvas: #000000;                /* OLED True Black Canvas */
+  /* Apple HIG OLED Dark Mode (WCAG 2.2 AA calibrated) */
+  --ink: #ffffff;                      /* Primary Label */
+  --ink-soft: #a1a1a6;                 /* Secondary Label */
+  --ink-faint: #8e8e93;                /* Tertiary Label */
+  --canvas: #000000;                   /* OLED True Black Canvas */
   --canvas-glass: rgba(0, 0, 0, 0.82);
-  --surface: #1c1c1e;               /* Secondary Grouped Card Background */
+  --surface: #1c1c1e;                  /* Secondary Grouped Card Background */
   --surface-glass: rgba(28, 28, 30, 0.85);
-  --surface-inset: #2c2c2e;         /* Tertiary Inner Inset */
-  --hair: rgba(255, 255, 255, 0.12); /* iOS Dark Separator */
-  --hair-opaque: #38383a;
-  --hair-glass: rgba(255, 255, 255, 0.08);
+  --surface-inset: #2c2c2e;            /* Tertiary Inner Inset */
+  --hair: rgba(255, 255, 255, 0.36);   /* iOS Accessible Dark Separator (>= 3:1) */
+  --hair-opaque: #6e6e73;              /* Opaque Dark Separator (>= 3:1) */
+  --hair-glass: rgba(255, 255, 255, 0.18);
 
   /* Calibrated Apple System Accents (Dark) */
-  --brand: #0a84ff;                 /* Apple Dark System Blue */
-  --brand-soft: rgba(10, 132, 255, 0.16);
-  --owed: #30d158;                  /* Apple Dark System Green */
+  --brand: #409cff;                    /* Accessible Apple Dark System Blue */
+  --brand-hover: #64b0ff;
+  --on-brand: #000000;
+  --brand-soft: rgba(64, 156, 255, 0.16);
+  --brand-border: rgba(64, 156, 255, 0.34);
+
+  --owed: #30d158;                     /* Accessible Apple Dark System Green */
+  --owed-hover: #4cd964;
+  --on-owed: #000000;
   --owed-soft: rgba(48, 209, 88, 0.16);
-  --owe: #ff453a;                   /* Apple Dark System Red */
-  --owe-soft: rgba(255, 69, 58, 0.16);
+  --owed-border: rgba(48, 209, 88, 0.34);
+
+  --owe: #ff6961;                      /* Accessible Apple Dark System Red */
+  --owe-hover: #ff857e;
+  --on-owe: #000000;
+  --owe-soft: rgba(255, 105, 97, 0.16);
+  --owe-border: rgba(255, 105, 97, 0.34);
+
+  --warning: #ffb340;                  /* Accessible Dark Warning Amber */
+  --warning-soft: rgba(255, 179, 64, 0.16);
+  --warning-border: rgba(255, 179, 64, 0.34);
+
   --system-gray: #8e8e93;
+
+  /* Expense Category Tokens (Dark) */
+  --cat-food-fg: #fdba74;
+  --cat-food-bg: #3a2113;
+  --cat-food-bar: #fb923c;
+  --cat-transport-fg: #7dd3fc;
+  --cat-transport-bg: #122a3a;
+  --cat-transport-bar: #38bdf8;
+  --cat-accommodation-fg: #c4b5fd;
+  --cat-accommodation-bg: #271b40;
+  --cat-accommodation-bar: #a78bfa;
+  --cat-tickets-fg: #f9a8d4;
+  --cat-tickets-bg: #3a1729;
+  --cat-tickets-bar: #f472b6;
+  --cat-shopping-fg: #fcd34d;
+  --cat-shopping-bg: #352811;
+  --cat-shopping-bar: #fbbf24;
+  --cat-other-fg: #cbd5e1;
+  --cat-other-bg: #262c35;
+  --cat-other-bar: #94a3b8;
+
+  /* Avatar Palette Tokens (Dark) */
+  --avatar-1-bg: #172554;
+  --avatar-1-fg: #93c5fd;
+  --avatar-1-border: rgba(147, 197, 253, 0.34);
+  --avatar-2-bg: #2e1065;
+  --avatar-2-fg: #d8b4fe;
+  --avatar-2-border: rgba(216, 180, 254, 0.34);
+  --avatar-3-bg: #064e3b;
+  --avatar-3-fg: #6ee7b7;
+  --avatar-3-border: rgba(110, 231, 183, 0.34);
+  --avatar-4-bg: #451a03;
+  --avatar-4-fg: #fcd34d;
+  --avatar-4-border: rgba(252, 211, 77, 0.34);
+  --avatar-5-bg: #4c0519;
+  --avatar-5-fg: #fda4af;
+  --avatar-5-border: rgba(253, 164, 175, 0.34);
+  --avatar-6-bg: #1e1b4b;
+  --avatar-6-fg: #a5b4fc;
+  --avatar-6-border: rgba(165, 180, 252, 0.34);
+  --avatar-7-bg: #134e4a;
+  --avatar-7-fg: #5eead4;
+  --avatar-7-border: rgba(94, 234, 212, 0.34);
 }
 
 @theme {
@@ -97,13 +188,71 @@
   --color-hair: var(--hair);
   --color-hair-opaque: var(--hair-opaque);
   --color-hair-glass: var(--hair-glass);
-  --color-owed: var(--owed);
-  --color-owed-soft: var(--owed-soft);
-  --color-owe: var(--owe);
-  --color-owe-soft: var(--owe-soft);
+
   --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+
+  --color-owed: var(--owed);
+  --color-owed-hover: var(--owed-hover);
+  --color-on-owed: var(--on-owed);
+  --color-owed-soft: var(--owed-soft);
+  --color-owed-border: var(--owed-border);
+
+  --color-owe: var(--owe);
+  --color-owe-hover: var(--owe-hover);
+  --color-on-owe: var(--on-owe);
+  --color-owe-soft: var(--owe-soft);
+  --color-owe-border: var(--owe-border);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+
   --color-system-gray: var(--system-gray);
+
+  --color-cat-food-fg: var(--cat-food-fg);
+  --color-cat-food-bg: var(--cat-food-bg);
+  --color-cat-food-bar: var(--cat-food-bar);
+  --color-cat-transport-fg: var(--cat-transport-fg);
+  --color-cat-transport-bg: var(--cat-transport-bg);
+  --color-cat-transport-bar: var(--cat-transport-bar);
+  --color-cat-accommodation-fg: var(--cat-accommodation-fg);
+  --color-cat-accommodation-bg: var(--cat-accommodation-bg);
+  --color-cat-accommodation-bar: var(--cat-accommodation-bar);
+  --color-cat-tickets-fg: var(--cat-tickets-fg);
+  --color-cat-tickets-bg: var(--cat-tickets-bg);
+  --color-cat-tickets-bar: var(--cat-tickets-bar);
+  --color-cat-shopping-fg: var(--cat-shopping-fg);
+  --color-cat-shopping-bg: var(--cat-shopping-bg);
+  --color-cat-shopping-bar: var(--cat-shopping-bar);
+  --color-cat-other-fg: var(--cat-other-fg);
+  --color-cat-other-bg: var(--cat-other-bg);
+  --color-cat-other-bar: var(--cat-other-bar);
+
+  --color-avatar-1-bg: var(--avatar-1-bg);
+  --color-avatar-1-fg: var(--avatar-1-fg);
+  --color-avatar-1-border: var(--avatar-1-border);
+  --color-avatar-2-bg: var(--avatar-2-bg);
+  --color-avatar-2-fg: var(--avatar-2-fg);
+  --color-avatar-2-border: var(--avatar-2-border);
+  --color-avatar-3-bg: var(--avatar-3-bg);
+  --color-avatar-3-fg: var(--avatar-3-fg);
+  --color-avatar-3-border: var(--avatar-3-border);
+  --color-avatar-4-bg: var(--avatar-4-bg);
+  --color-avatar-4-fg: var(--avatar-4-fg);
+  --color-avatar-4-border: var(--avatar-4-border);
+  --color-avatar-5-bg: var(--avatar-5-bg);
+  --color-avatar-5-fg: var(--avatar-5-fg);
+  --color-avatar-5-border: var(--avatar-5-border);
+  --color-avatar-6-bg: var(--avatar-6-bg);
+  --color-avatar-6-fg: var(--avatar-6-fg);
+  --color-avatar-6-border: var(--avatar-6-border);
+  --color-avatar-7-bg: var(--avatar-7-bg);
+  --color-avatar-7-fg: var(--avatar-7-fg);
+  --color-avatar-7-border: var(--avatar-7-border);
 
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring-snappy: cubic-bezier(0.2, 0, 0, 1);

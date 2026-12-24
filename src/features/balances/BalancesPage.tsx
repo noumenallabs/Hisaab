@@ -237,7 +237,7 @@ export function BalancesPage() {
       {isSettled && (
         <p
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-100 px-4 py-2.5 text-sm font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300"
+          className="rounded-xl border border-owed-border bg-owed-soft px-4 py-2.5 text-sm font-semibold text-owed"
         >
           Settled — all balances zero. Owner can reopen.
         </p>
@@ -291,20 +291,20 @@ export function BalancesPage() {
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
                         isPositive
-                          ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
+                          ? "border border-owed-border bg-owed-soft text-owed"
                           : isNegative
-                          ? "border border-rose-200 bg-rose-100/90 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/70 dark:text-rose-300"
+                          ? "border border-owe-border bg-owe-soft text-owe"
                           : "border border-hair bg-canvas/80 text-ink-soft"
                       }`}
                     >
                       {isPositive ? (
                         <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-owed animate-pulse" />
                           Receives
                         </>
                       ) : isNegative ? (
                         <>
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-owe" />
                           Owes
                         </>
                       ) : (
@@ -319,9 +319,9 @@ export function BalancesPage() {
                   <p
                     className={`mt-3 font-mono text-2xl font-bold tabular-nums tracking-tight tnum ${
                       isPositive
-                        ? "text-emerald-600 dark:text-emerald-400"
+                        ? "text-owed"
                         : isNegative
-                        ? "text-rose-600 dark:text-rose-400"
+                        ? "text-owe"
                         : "text-ink"
                     }`}
                   >
@@ -485,7 +485,7 @@ export function BalancesPage() {
                     onClick={() => setSettleDate("all")}
                     className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                       settleDate === "all"
-                        ? "bg-brand text-white shadow-xs"
+                        ? "bg-brand text-on-brand shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
@@ -500,7 +500,7 @@ export function BalancesPage() {
                         onClick={() => setSettleDate(day.date)}
                         className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "bg-brand text-white shadow-xs"
+                            ? "bg-brand text-on-brand shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                         }`}
                       >
@@ -522,7 +522,7 @@ export function BalancesPage() {
                     onClick={() => setSettleCategory("all")}
                     className={`inline-flex items-center gap-1 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                       settleCategory === "all"
-                        ? "bg-brand text-white shadow-xs"
+                        ? "bg-brand text-on-brand shadow-xs"
                         : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                     }`}
                   >
@@ -538,7 +538,7 @@ export function BalancesPage() {
                         onClick={() => setSettleCategory(cat)}
                         className={`inline-flex items-center gap-1.5 shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
                           isSelected
-                            ? "bg-brand text-white shadow-xs"
+                            ? "bg-brand text-on-brand shadow-xs"
                             : "border border-hair bg-canvas/60 text-ink-soft hover:bg-canvas hover:text-ink"
                         }`}
                       >
@@ -554,11 +554,11 @@ export function BalancesPage() {
             {settleViewMode !== "total" && (expensesError || expensesLoading) ? (
               <p role="status" className="mt-4 text-sm text-ink-soft">{expensesError ? "Spending breakdown unavailable." : "Loading spending breakdown…"}</p>
             ) : currentTransfers.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center dark:border-emerald-800/60 dark:bg-emerald-950/40">
-                <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+              <div className="mt-6 rounded-xl border border-owed-border bg-owed-soft p-4 text-center">
+                <p className="text-sm font-bold text-owed">
                   🎉 All settled up!
                 </p>
-                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-xs text-owed">
                   {settleViewMode === "total" ? "No outstanding transfers required in this trip." : "This breakdown excludes payments. See Total for current balances."}
                 </p>
               </div>
@@ -588,21 +588,21 @@ export function BalancesPage() {
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <UserAvatar id={t.fromId} name={fromMemberName} size="xs" />
-                          <span className="font-bold text-xs text-rose-600 dark:text-rose-400">
+                          <span className="font-bold text-xs text-owe">
                             {fromMemberName}
                           </span>
                           <span className="text-[11px] text-ink-soft font-medium">pays</span>
                           <UserAvatar id={t.toId} name={toMemberName} size="xs" />
-                          <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                          <span className="font-bold text-xs text-owed">
                             {toMemberName}
                           </span>
                           {isMyDebt && (
-                            <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
+                            <span className="ml-1 rounded-md bg-owe-soft px-1.5 py-0.2 text-[10px] font-extrabold text-owe">
                               You pay
                             </span>
                           )}
                           {isOwedToMe && (
-                            <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                            <span className="ml-1 rounded-md bg-owed-soft px-1.5 py-0.2 text-[10px] font-extrabold text-owed">
                               You receive
                             </span>
                           )}
@@ -632,7 +632,7 @@ export function BalancesPage() {
                             onClick={() => {
                               setSettle({ fromId: t.fromId, toId: t.toId, amount: t.amount })
                             }}
-                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+                            className="min-h-9 rounded-xl bg-brand px-3.5 text-xs font-bold text-on-brand shadow-2xs hover:bg-brand-hover active:scale-[0.98] transition-all cursor-pointer"
                             title="Record payment"
                             aria-label={`Record payment ${formatMinor(t.amount, baseCurrency)}`}
                           >
