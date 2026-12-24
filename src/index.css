@@ -234,6 +234,75 @@ body {
   animation: badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* Modal & Inline Panel Entrance Keyframes */
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes inline-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modal-backdrop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-sheet {
+  animation: modal-sheet-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-dialog {
+  animation: modal-dialog-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-panel {
+  animation: modal-sheet-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 40rem) {
+  .animate-modal-panel {
+    animation: modal-dialog-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+.animate-panel-in {
+  animation: inline-panel-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Visible scrollbars — macOS/iOS styled thin */
 * {
   scrollbar-width: thin;
