@@ -153,7 +153,7 @@ export function ExpenseDetailPage() {
                     aria-label="View full receipt"
                   >
                     <img src={signedUrl} alt={`Receipt for ${exp.description}`} className="max-h-56 rounded-lg object-contain transition-transform group-hover:scale-105" />
-                    <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+                    <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-1 text-badge font-semibold text-white backdrop-blur-xs">
                       🔍 Tap to zoom
                     </span>
                   </button>

@@ -129,11 +129,11 @@ export function InviteManager({ tripId }: { tripId: string }) {
                 <p className="flex items-center gap-2 font-mono text-sm font-bold tracking-[.16em]">
                   {inv.code}
                   {inv.is_active ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-sans text-badge font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                       <Check size={12} /> Active
                     </span>
                   ) : (
-                    <span className="rounded-full bg-hair px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                    <span className="rounded-full bg-hair px-2 py-0.5 text-badge font-bold uppercase tracking-wider text-ink-soft">
                       {inv.revoked_at ? "Revoked" : new Date(inv.expires_at) <= new Date() ? "Expired" : inv.max_uses !== null && inv.use_count >= inv.max_uses ? "Used up" : "Unavailable"}
                     </span>
                   )}

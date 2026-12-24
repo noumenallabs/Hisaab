@@ -116,7 +116,7 @@ export function TripLayout() {
                   : "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
               }`}
             />
-            <span className="text-[11px]">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
+            <span className="text-caption">{!online ? "Offline" : !getSupabase() ? "Demo mode" : syncStatus === "live" ? "Live sync" : syncStatus === "unavailable" ? "Sync unavailable" : "Connecting"}</span>
           </div>
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
@@ -146,34 +146,34 @@ export function TripLayout() {
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-hair/60 backdrop-blur-md bg-surface/85 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)] md:hidden transition-colors"
         aria-label="Trip sections"
       >
-        <div className="mx-auto grid h-[calc(60px+env(safe-area-inset-bottom,0px))] w-full max-w-6xl grid-cols-4 items-center pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="mx-auto grid min-h-[calc(60px+env(safe-area-inset-bottom,0px))] w-full max-w-6xl grid-cols-4 items-center pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
           {bottomTabs.map((t) => (
             <NavLink
               key={t.label}
               to={t.to}
               end={"end" in t && t.end}
               className={({ isActive }) =>
-                `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
+                `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-1 px-1 text-caption transition-all active:scale-[0.92] ${
                   isActive ? "text-brand font-semibold" : "text-ink-soft hover:text-ink"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <t.Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
-                  <span style={{ fontWeight: isActive ? 600 : 500 }}>{t.label}</span>
+                  <t.Icon size={20} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
+                  <span className="max-w-full truncate" style={{ fontWeight: isActive ? 600 : 500 }}>{t.label}</span>
                 </>
               )}
             </NavLink>
           ))}
-          <div className="relative" onKeyDown={(event) => {
+          <div className="relative min-w-0" onKeyDown={(event) => {
             if (event.key === "Escape" && moreOpen) {
               setMoreOpen(false)
               document.getElementById("trip-more")?.focus()
             }
           }}>
-            <button id="trip-more" type="button" aria-expanded={moreOpen} aria-controls={moreOpen ? "trip-more-menu" : undefined} onClick={() => setMoreOpen(!moreOpen)} className={`flex min-h-11 w-full flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-2 focus-visible:outline-brand ${location.pathname.startsWith(`${base}/activity`) || location.pathname.startsWith(`${base}/settings`) ? "font-semibold text-brand" : "text-ink-soft"}`}>
-              <MoreHorizontal size={20} /><span>More</span>
+            <button id="trip-more" type="button" aria-expanded={moreOpen} aria-controls={moreOpen ? "trip-more-menu" : undefined} onClick={() => setMoreOpen(!moreOpen)} className={`flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-caption focus-visible:outline-2 focus-visible:outline-brand ${location.pathname.startsWith(`${base}/activity`) || location.pathname.startsWith(`${base}/settings`) ? "font-semibold text-brand" : "text-ink-soft"}`}>
+              <MoreHorizontal size={20} className="shrink-0" /><span className="max-w-full truncate">More</span>
             </button>
             {moreOpen && (
               <div id="trip-more-menu" className="absolute bottom-full right-2 mb-2 min-w-44 rounded-xl border border-hair bg-surface p-1 shadow-lg">

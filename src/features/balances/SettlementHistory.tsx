@@ -27,7 +27,7 @@ export function SettlementHistory({
               <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
                 Payment history
               </h2>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-badge font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                 {activeSettlements.length} confirmed
               </span>
             </div>
@@ -70,12 +70,12 @@ export function SettlementHistory({
                     <span className="font-bold text-ink">
                       {toName}
                     </span>
-                    <span className="rounded-md border border-hair bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-soft uppercase">
+                    <span className="rounded-md border border-hair bg-surface px-1.5 py-0.5 font-mono text-badge font-semibold text-ink-soft uppercase">
                       {s.payment_method || "Payment"}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-ink-faint pl-6">
+                  <p className="text-caption text-ink-faint pl-6">
                     {new Date(s.settled_at || s.created_at).toLocaleString(undefined, {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -83,7 +83,7 @@ export function SettlementHistory({
                     {s.reference && ` · Ref: ${s.reference}`}
                   </p>
                   {s.note && (
-                    <p className="text-[11px] text-ink-soft italic pl-6">
+                    <p className="text-caption text-ink-soft italic pl-6">
                       "{s.note}"
                     </p>
                   )}

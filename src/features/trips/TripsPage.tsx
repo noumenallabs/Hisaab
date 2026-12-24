@@ -22,7 +22,7 @@ export function TripsPage() {
         )}
         <div className="mt-10 flex flex-wrap items-end justify-between gap-5">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[.14em] text-brand">
+            <p className="font-mono text-label font-semibold uppercase tracking-[.14em] text-brand">
               Your workspaces
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">
@@ -78,7 +78,7 @@ export function TripsPage() {
               >
                 <div className="relative flex items-start justify-between">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    className={`rounded-full px-2.5 py-0.5 text-badge font-bold uppercase tracking-wider ${
                       t.status === "active"
                         ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : t.status === "settled"
@@ -104,19 +104,19 @@ export function TripsPage() {
                     <b className="block font-mono text-sm font-bold text-ink tnum tabular-nums truncate">
                       {t.total || t.total_minor ? formatMinor(t.total ?? t.total_minor ?? 0, t.base_currency ?? "INR") : "—"}
                     </b>
-                    <span className="text-ink-faint text-[10px] truncate block">Tracked</span>
+                    <span className="text-ink-faint text-label truncate block">Tracked</span>
                   </span>
                   <span className="min-w-0">
                     <b className="block text-sm font-bold text-ink truncate">
                       {t.memberCount ?? "—"}
                     </b>
-                    <span className="text-ink-faint text-[10px] truncate block">Travelers</span>
+                    <span className="text-ink-faint text-label truncate block">Travelers</span>
                   </span>
                   <span className="min-w-0">
                     <b className="block text-sm font-bold text-ink capitalize truncate">
                       {t.role ?? "member"}
                     </b>
-                    <span className="text-ink-faint text-[10px] truncate block">Your role</span>
+                    <span className="text-ink-faint text-label truncate block">Your role</span>
                   </span>
                 </div>
               </Link>

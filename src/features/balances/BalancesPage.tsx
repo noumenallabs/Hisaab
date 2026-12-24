@@ -271,25 +271,25 @@ export function BalancesPage() {
                   key={m.id}
                   className="relative overflow-hidden rounded-2xl border border-hair bg-surface p-4 shadow-2xs transition-all hover:bg-canvas/30 tactile-card"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <UserAvatar
                         name={m.name}
                         id={m.id}
                         isCurrentUser={m.id === user?.id}
                         size="md"
                       />
-                      <p className="text-sm font-bold text-ink">
+                      <p className="text-sm font-bold text-ink truncate">
                         {m.name}
                         {m.id === user?.id && (
-                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                          <span className="ml-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-badge font-bold text-brand">
                             You
                           </span>
                         )}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                      className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-badge font-extrabold uppercase tracking-wide ${
                         isPositive
                           ? "border border-emerald-200 bg-emerald-100/90 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/70 dark:text-emerald-300"
                           : isNegative
@@ -330,13 +330,13 @@ export function BalancesPage() {
 
                   <div className="mt-3 rounded-xl bg-canvas/50 p-2.5 text-xs grid grid-cols-2 gap-2 border border-hair/60">
                     <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Paid</span>
+                      <span className="block text-label uppercase font-bold text-ink-faint">Paid</span>
                       <span className="font-mono font-bold text-xs text-ink tnum truncate block">
                         {formatMinor(r.paid, baseCurrency)}
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold text-ink-faint">Share</span>
+                      <span className="block text-label uppercase font-bold text-ink-faint">Share</span>
                       <span className="font-mono font-bold text-xs text-ink tnum truncate block">
                         {formatMinor(r.owed, baseCurrency)}
                       </span>
@@ -344,13 +344,13 @@ export function BalancesPage() {
                     {(r.sent > 0 || r.received > 0) && (
                       <>
                         <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Sent</span>
+                          <span className="block text-label uppercase font-bold text-ink-faint">Sent</span>
                           <span className="font-mono font-bold text-xs text-ink tnum truncate block">
                             {formatMinor(r.sent, baseCurrency)}
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-[10px] uppercase font-bold text-ink-faint">Received</span>
+                          <span className="block text-label uppercase font-bold text-ink-faint">Received</span>
                           <span className="font-mono font-bold text-xs text-ink tnum truncate block">
                             {formatMinor(r.received, baseCurrency)}
                           </span>
@@ -591,18 +591,18 @@ export function BalancesPage() {
                           <span className="font-bold text-xs text-rose-600 dark:text-rose-400">
                             {fromMemberName}
                           </span>
-                          <span className="text-[11px] text-ink-soft font-medium">pays</span>
+                          <span className="text-caption text-ink-soft font-medium">pays</span>
                           <UserAvatar id={t.toId} name={toMemberName} size="xs" />
                           <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
                             {toMemberName}
                           </span>
                           {isMyDebt && (
-                            <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
+                            <span className="ml-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-badge font-extrabold text-rose-700 dark:text-rose-300">
                               You pay
                             </span>
                           )}
                           {isOwedToMe && (
-                            <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                            <span className="ml-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-badge font-extrabold text-emerald-700 dark:text-emerald-300">
                               You receive
                             </span>
                           )}
@@ -621,7 +621,7 @@ export function BalancesPage() {
                               amount: t.amount,
                             })
                           }
-                          className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-brand transition-colors cursor-pointer"
+                          className="mt-1 inline-flex items-center gap-1 text-caption text-ink-faint hover:text-brand transition-colors cursor-pointer"
                         >
                           <Info size={12} /> Why this amount?
                         </button>

@@ -9,7 +9,7 @@ export function AuditEntry({ entry }: { entry: { id: string | number; action: st
       {entry.previous_values || entry.new_values ? (
         <details className="mt-2 text-xs">
           <summary className="cursor-pointer font-semibold text-brand">Show changes</summary>
-          <pre className="mt-2 max-h-40 overflow-auto rounded bg-canvas p-3 text-[11px] leading-4">{JSON.stringify({ from: entry.previous_values, to: entry.new_values }, null, 2)}</pre>
+          <pre className="mt-2 max-h-40 overflow-auto rounded bg-canvas p-3 text-micro leading-4">{JSON.stringify({ from: entry.previous_values, to: entry.new_values }, null, 2)}</pre>
         </details>
       ) : null}
     </div>

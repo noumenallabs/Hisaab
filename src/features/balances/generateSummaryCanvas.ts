@@ -43,6 +43,18 @@ export function prepareSummaryCardData(opts: SummaryCardOptions) {
 }
 
 const CATEGORY_COLORS = ["#6366F1", "#F59E0B", "#F97316", "#A855F7", "#EC4899", "#64748B"]
+const CANVAS_FONT_SANS = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+const CANVAS_FONT_MONO = '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace'
+
+async function waitForFonts(): Promise<void> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    try {
+      await document.fonts.ready
+    } catch {
+      // Fall back gracefully if FontFaceSet rejects
+    }
+  }
+}
 
 export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasElement {
   const data = prepareSummaryCardData(opts)
@@ -95,14 +107,14 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   ctx.stroke()
 
   ctx.fillStyle = "#93C5FD"
-  ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ctx.font = `bold 15px ${CANVAS_FONT_SANS}`
   ctx.fillText("✨ HISSAAB STATEMENT", 80, y + 23)
 
   y += 75
 
   // 3. Trip Title
   ctx.fillStyle = "#FFFFFF"
-  ctx.font = "bold 38px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ctx.font = `bold 38px ${CANVAS_FONT_SANS}`
   const title = data.tripTitle.length > 35 ? data.tripTitle.slice(0, 33) + "…" : data.tripTitle
   ctx.fillText(title, 60, y)
 
@@ -114,7 +126,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   if (opts.dates) subParts.push(`🗓️ ${opts.dates}`)
   if (subParts.length > 0) {
     ctx.fillStyle = "#94A3B8"
-    ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `500 18px ${CANVAS_FONT_SANS}`
     ctx.fillText(subParts.join("  ·  "), 60, y)
     y += 40
   } else {
@@ -141,15 +153,15 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
     ctx.stroke()
 
     ctx.fillStyle = "#94A3B8"
-    ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `bold 13px ${CANVAS_FONT_SANS}`
     ctx.fillText(m.label, cardX + 20, y + 32)
 
     ctx.fillStyle = m.color
-    ctx.font = "bold 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `bold 26px ${CANVAS_FONT_MONO}`
     ctx.fillText(m.val, cardX + 20, y + 70)
 
     ctx.fillStyle = "#64748B"
-    ctx.font = "500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `500 12px ${CANVAS_FONT_SANS}`
     ctx.fillText(m.sub, cardX + 20, y + 95)
   })
 
@@ -158,7 +170,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   // 5. Category Breakdown Section
   if (data.categories.length > 0) {
     ctx.fillStyle = "#E2E8F0"
-    ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `bold 16px ${CANVAS_FONT_SANS}`
     ctx.fillText("📊 SPENDING BY CATEGORY", 60, y)
     y += 20
 
@@ -205,13 +217,13 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
       // Category Name
       ctx.fillStyle = "#F1F5F9"
-      ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `600 14px ${CANVAS_FONT_SANS}`
       ctx.fillText(`${cat.emoji} ${cat.label}`, px + 32, py + 26)
 
       // Amount & Percentage
       const amtStr = `${formatMinor(cat.totalMinor, opts.currency)} (${cat.percentage.toFixed(0)}%)`
       ctx.fillStyle = "#94A3B8"
-      ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 13px ${CANVAS_FONT_MONO}`
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, px + catColWidth - amtMetrics.width - 16, py + 26)
     })
@@ -221,7 +233,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
   // 6. Settlement Transfers Section
   ctx.fillStyle = "#E2E8F0"
-  ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ctx.font = `bold 16px ${CANVAS_FONT_SANS}`
   ctx.fillText("💰 SETTLEMENT PLAN (MINIMUM TRANSFERS)", 60, y)
   y += 22
 
@@ -235,7 +247,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
     ctx.stroke()
 
     ctx.fillStyle = "#6EE7B7"
-    ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `bold 20px ${CANVAS_FONT_SANS}`
     ctx.fillText("🎉 All Balances Settled Up!", 90, y + 48)
     y += 105
   } else {
@@ -250,23 +262,23 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
       // Payer -> Payee
       ctx.fillStyle = "#F87171"
-      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 15px ${CANVAS_FONT_SANS}`
       ctx.fillText(t.fromName, 80, y + 33)
 
       const fromW = ctx.measureText(t.fromName).width
       ctx.fillStyle = "#94A3B8"
-      ctx.font = "500 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `500 14px ${CANVAS_FONT_SANS}`
       ctx.fillText(" pays ", 80 + fromW, y + 33)
 
       const paysW = ctx.measureText(" pays ").width
       ctx.fillStyle = "#34D399"
-      ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 15px ${CANVAS_FONT_SANS}`
       ctx.fillText(t.toName, 80 + fromW + paysW, y + 33)
 
       // Amount
       const amtStr = formatMinor(t.amountMinor, opts.currency)
       ctx.fillStyle = "#FFFFFF"
-      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 17px ${CANVAS_FONT_MONO}`
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, width - 60 - amtMetrics.width - 24, y + 33)
 
@@ -284,11 +296,11 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   ctx.stroke()
 
   ctx.fillStyle = "#64748B"
-  ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ctx.font = `500 13px ${CANVAS_FONT_SANS}`
   ctx.fillText("Generated with Hissaab · Fair splits & easy settlements", 60, height - 42)
 
   ctx.fillStyle = "#94A3B8"
-  ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  ctx.font = `bold 13px ${CANVAS_FONT_SANS}`
   const urlStr = "hissaab.app"
   const urlMetrics = ctx.measureText(urlStr)
   ctx.fillText(urlStr, width - 60 - urlMetrics.width, height - 42)
@@ -310,20 +322,22 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-export function generateSummaryImageDataUrl(opts: SummaryCardOptions): string {
+export async function generateSummaryImageDataUrl(opts: SummaryCardOptions): Promise<string> {
+  await waitForFonts()
   const canvas = renderSummaryCardCanvas(opts)
   return canvas.toDataURL("image/png")
 }
 
 export async function generateSummaryImageBlob(opts: SummaryCardOptions): Promise<Blob | null> {
+  await waitForFonts()
   const canvas = renderSummaryCardCanvas(opts)
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), "image/png")
   })
 }
 
-export function downloadSummaryImage(opts: SummaryCardOptions) {
-  const dataUrl = generateSummaryImageDataUrl(opts)
+export async function downloadSummaryImage(opts: SummaryCardOptions): Promise<void> {
+  const dataUrl = await generateSummaryImageDataUrl(opts)
   const a = document.createElement("a")
   const slug = opts.tripName.toLowerCase().replace(/[^a-z0-9]+/g, "-")
   a.href = dataUrl
@@ -358,6 +372,6 @@ export async function shareSummaryImageCard(
   }
 
   // Fallback on desktop: Download image
-  downloadSummaryImage(opts)
+  await downloadSummaryImage(opts)
   return "downloaded_image"
 }
