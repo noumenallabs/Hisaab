@@ -822,7 +822,7 @@ export function ExpenseFormPage() {
 
         {/* Custom Split Inputs */}
         {splitMode !== "equal" && (
-          <div className="space-y-2.5 border-t border-hair pt-3.5 animate-in fade-in duration-200">
+          <div className="space-y-2.5 border-t border-hair pt-3.5 reveal-fade">
             {selectedIds.map((id, i) => {
               const member = members.find((m: any) => m.id === id)
               const memberName = member?.name ?? id.slice(0, 8)

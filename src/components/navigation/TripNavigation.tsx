@@ -30,6 +30,7 @@ export function TripNavigation({
             key={t.label}
             to={to}
             end={!t.to}
+            viewTransition
             className={({ isActive }) =>
               `inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-all duration-150 rounded-t-xl focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 active:scale-[0.98] ${
                 isActive
