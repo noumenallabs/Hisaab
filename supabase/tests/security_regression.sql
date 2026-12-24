@@ -6,7 +6,7 @@ begin
  ('public.get_trip_details(uuid)'),('public.get_trip_members_list(uuid)'),
  ('public.get_trip_expenses_list(uuid,boolean)'),('public.get_trip_balances(uuid)'),
  ('public.list_trip_invites(uuid)'),('public.create_trip_invite(uuid,integer,integer)'),
- ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.record_settlement(jsonb)')) x(sig)
+ ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.import_expenses_batch(jsonb)'),('public.record_settlement(jsonb)')) x(sig)
  loop
   if has_function_privilege('anon', r.sig, 'execute') then raise exception 'anon can execute %',r.sig; end if;
   if not has_function_privilege('authenticated', r.sig, 'execute') then raise exception 'authenticated lacks %',r.sig; end if;
@@ -104,5 +104,117 @@ do $$ begin
  exception when raise_exception then
   if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
  end;
+end $$;
+-- Atomic batch import: rolls back all rows on invalid row, commits valid batch with audit logs, and honors requestId idempotency.
+reset role;
+do $$
+declare
+  v_trip uuid;
+  v_req1 uuid := '00000000-0000-0000-0000-00000000f101';
+  v_req2 uuid := '00000000-0000-0000-0000-00000000f102';
+  v_owner uuid := '00000000-0000-0000-0000-000000000a01';
+  v_member uuid := '00000000-0000-0000-0000-000000000b02';
+  v_res1 jsonb;
+  v_res2 jsonb;
+  v_exp_count int;
+  v_audit_count int;
+begin
+  perform set_config('request.jwt.claim.sub', v_owner::text, true);
+  v_trip := public.create_trip('Batch import test', 'Goa', '2026-01-01', '2026-01-05', 'INR', array['member_b@test.local']);
+
+  -- 1. Invalid second row must roll back first row atomically
+  begin
+    perform public.import_expenses_batch(jsonb_build_object(
+      'tripId', v_trip,
+      'requestId', v_req1,
+      'expenses', jsonb_build_array(
+        jsonb_build_object(
+          'description', 'Valid row 1',
+          'amountMinor', 10000,
+          'currency', 'INR',
+          'category', 'food',
+          'expenseDate', '2026-01-02',
+          'payers', jsonb_build_array(jsonb_build_object('userId', v_owner, 'amountPaidMinor', 10000)),
+          'splits', jsonb_build_array(
+            jsonb_build_object('userId', v_owner, 'amountOwedMinor', 5000),
+            jsonb_build_object('userId', v_member, 'amountOwedMinor', 5000)
+          )
+        ),
+        jsonb_build_object(
+          'description', 'Bad currency row 2',
+          'amountMinor', 20000,
+          'currency', 'USD',
+          'category', 'food',
+          'expenseDate', '2026-01-02',
+          'payers', jsonb_build_array(jsonb_build_object('userId', v_owner, 'amountPaidMinor', 20000)),
+          'splits', jsonb_build_array(jsonb_build_object('userId', v_owner, 'amountOwedMinor', 20000))
+        )
+      )
+    ));
+    raise exception 'invalid batch unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm <> 'VALIDATION_FAILED row=2 currency_mismatch' then raise; end if;
+  end;
+
+  select count(*) into v_exp_count from public.expenses where trip_id = v_trip;
+  if v_exp_count <> 0 then
+    raise exception 'atomic rollback failed: % rows persisted', v_exp_count;
+  end if;
+
+  -- 2. Valid batch inserts all rows + audit_logs
+  v_res1 := public.import_expenses_batch(jsonb_build_object(
+    'tripId', v_trip,
+    'requestId', v_req2,
+    'expenses', jsonb_build_array(
+      jsonb_build_object(
+        'description', 'Dinner',
+        'amountMinor', 10000,
+        'currency', 'INR',
+        'category', 'food',
+        'expenseDate', '2026-01-02',
+        'payers', jsonb_build_array(jsonb_build_object('userId', v_owner, 'amountPaidMinor', 10000)),
+        'splits', jsonb_build_array(
+          jsonb_build_object('userId', v_owner, 'amountOwedMinor', 5000),
+          jsonb_build_object('userId', v_member, 'amountOwedMinor', 5000)
+        )
+      ),
+      jsonb_build_object(
+        'description', 'Cab',
+        'amountMinor', 6000,
+        'currency', 'INR',
+        'category', 'transport',
+        'expenseDate', '2026-01-03',
+        'payers', jsonb_build_array(jsonb_build_object('userId', v_member, 'amountPaidMinor', 6000)),
+        'splits', jsonb_build_array(
+          jsonb_build_object('userId', v_owner, 'amountOwedMinor', 3000),
+          jsonb_build_object('userId', v_member, 'amountOwedMinor', 3000)
+        )
+      )
+    )
+  ));
+
+  if (v_res1->>'importedCount')::int <> 2 then
+    raise exception 'unexpected importedCount: %', v_res1;
+  end if;
+
+  select count(*) into v_exp_count from public.expenses where trip_id = v_trip;
+  select count(*) into v_audit_count from public.audit_logs where trip_id = v_trip and request_id = v_req2;
+  if v_exp_count <> 2 or v_audit_count <> 2 then
+    raise exception 'expected 2 expenses and 2 audit logs, got % and %', v_exp_count, v_audit_count;
+  end if;
+
+  -- 3. Retry with same requestId returns cached result without duplicating rows
+  v_res2 := public.import_expenses_batch(jsonb_build_object(
+    'tripId', v_trip,
+    'requestId', v_req2,
+    'expenses', jsonb_build_array()
+  ));
+  if v_res2 <> v_res1 then
+    raise exception 'idempotent retry returned different result: % vs %', v_res2, v_res1;
+  end if;
+  select count(*) into v_exp_count from public.expenses where trip_id = v_trip;
+  if v_exp_count <> 2 then
+    raise exception 'idempotent retry duplicated expenses: %', v_exp_count;
+  end if;
 end $$;
 rollback;

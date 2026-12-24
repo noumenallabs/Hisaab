@@ -1,5 +1,6 @@
-import { Link } from "react-router"
-import { ArrowRight, Plus, Users } from "lucide-react"
+import { useState } from "react"
+import { Link, useNavigate } from "react-router"
+import { ArrowRight, Plus, Upload, Users, X } from "lucide-react"
 import { useTripsQuery } from "./hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
@@ -7,7 +8,20 @@ import { EmptyState } from "@/components/feedback/EmptyState"
 
 export function TripsPage() {
   const { data: trips, isLoading, error } = useTripsQuery() as any
+  const navigate = useNavigate()
   const supabaseOn = !!import.meta.env.VITE_SUPABASE_URL
+  const [importPickerOpen, setImportPickerOpen] = useState(false)
+  const activeTrips = ((trips as any[]) ?? []).filter((t: any) => t.status === "active")
+
+  function handleStartImport() {
+    if (!supabaseOn) return
+    if (activeTrips.length > 0) {
+      setImportPickerOpen(true)
+    } else {
+      navigate("/trips/new?import=csv")
+    }
+  }
+
   return (
     <>
         {!supabaseOn && (
@@ -32,7 +46,16 @@ export function TripsPage() {
               Choose a trip to review what’s spent, owed, and settled.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleStartImport}
+              disabled={!supabaseOn}
+              title={!supabaseOn ? "Import requires a connected backend" : "Import expenses from Splitwise or CSV"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Upload size={16} className="text-brand" /> Import CSV
+            </button>
             <Link
               to="/join"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
@@ -57,14 +80,24 @@ export function TripsPage() {
           <div className="mt-8">
             <EmptyState
               title="No trips yet"
-              description="Create a trip or join with an invite code to get started."
+              description="Create a trip, join with an invite code, or import an existing Splitwise or CSV group."
               action={
-                <Link
-                  to="/trips/new"
-                  className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
-                >
-                  Create trip
-                </Link>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    to="/trips/new"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  >
+                    Create trip
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleStartImport}
+                    disabled={!supabaseOn}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-hair bg-surface px-5 text-sm font-bold text-ink shadow-2xs hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    <Upload size={16} className="text-brand" /> Import from CSV
+                  </button>
+                </div>
               }
             />
           </div>
@@ -122,6 +155,81 @@ export function TripsPage() {
               </Link>
             ))}
           </section>
+        )}
+
+        {importPickerOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="import-trip-picker-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          >
+            <div
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              onClick={() => setImportPickerOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="relative w-full max-w-md rounded-2xl border border-hair bg-surface p-6 shadow-2xl space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="import-trip-picker-title" className="text-base font-bold text-ink">
+                    Import CSV or Splitwise
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    Choose an active trip to import expenses into, or start a new trip.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setImportPickerOpen(false)}
+                  aria-label="Close trip selector"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft hover:bg-canvas hover:text-ink cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {activeTrips.map((t: any) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setImportPickerOpen(false)
+                      navigate(`/trips/${t.id}/expenses?import=csv`)
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl border border-hair bg-canvas/40 px-4 py-3 text-left hover:border-brand/50 hover:bg-canvas transition-all cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-ink truncate">{t.name}</p>
+                      <p className="text-xs text-ink-soft truncate">
+                        {t.destination || "Flexible"} · {t.base_currency ?? "INR"}
+                      </p>
+                    </div>
+                    <ArrowRight size={16} className="text-brand shrink-0 ml-2" />
+                  </button>
+                ))}
+              </div>
+              <div className="border-t border-hair pt-3 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportPickerOpen(false)
+                    navigate("/trips/new?import=csv")
+                  }}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                >
+                  <Plus size={14} /> Create new trip &amp; import
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportPickerOpen(false)}
+                  className="min-h-10 rounded-xl border border-hair px-4 text-xs font-semibold text-ink hover:bg-canvas cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
         )}
     </>
   )
