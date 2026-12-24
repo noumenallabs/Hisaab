@@ -5,6 +5,7 @@ import { formatMinor } from "@/lib/currency"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
+import { ExpenseDetailSkeleton } from "@/components/feedback/Skeleton"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpense } from "./hooks"
@@ -63,7 +64,7 @@ export function ExpenseDetailPage() {
   }, [receiptPath, supabase])
 
   if (isLoadingDetail) {
-    return <div className="h-40 animate-pulse rounded-xl bg-hair/40" aria-label="Loading expense" />
+    return <ExpenseDetailSkeleton />
   }
   if (isError && !realExp) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetch()}>Retry</button></div>
   let exp: any = realExp

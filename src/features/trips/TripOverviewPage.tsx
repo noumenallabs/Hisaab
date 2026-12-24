@@ -5,7 +5,11 @@ import { useExpenses } from "@/features/expenses/hooks"
 import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
-import { Skeleton } from "@/components/feedback/Skeleton"
+import {
+  PersonalStandingSkeleton,
+  QuickSettlementsSkeleton,
+  TripOverviewSkeleton,
+} from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
@@ -48,7 +52,7 @@ export function TripOverviewPage() {
   } | null>(null)
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
 
-  if (isLoading) return <Skeleton className="h-48 rounded-2xl" />
+  if (isLoading) return <TripOverviewSkeleton />
   if (!trip)
     return (
       <div className="p-6 text-center text-sm text-ink-soft" role="alert">
@@ -233,7 +237,13 @@ export function TripOverviewPage() {
         )}
       </div>
 
-      {(balancesLoading || !balancesComplete) && <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">{balancesLoading ? "Loading your balance…" : <>Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button></>}</div>}
+      {balancesLoading ? (
+        <PersonalStandingSkeleton />
+      ) : !balancesComplete ? (
+        <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">
+          Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button>
+        </div>
+      ) : null}
       {/* Personal Standing Hero Card */}
       {currentUserRow && balancesComplete && (
         <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-all">
@@ -649,7 +659,11 @@ export function TripOverviewPage() {
                   </Link>
                 </div>
 
-                {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
+                {balancesLoading ? (
+                  <QuickSettlementsSkeleton />
+                ) : !balancesComplete ? (
+                  <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p>
+                ) : simplifiedTransfers.length === 0 ? (
                   <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
                     <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                       🎉 Group is 100% settled up!

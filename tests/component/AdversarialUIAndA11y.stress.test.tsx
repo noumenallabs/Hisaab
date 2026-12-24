@@ -514,14 +514,14 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       )
 
       expect(screen.getByRole("heading", { name: /balances & settlements/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /overall/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /by day/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /by category/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /overall/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /by day/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /by category/i })).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /share trip settlement summary/i })).toBeInTheDocument()
 
       // Check debt filter tabs
-      expect(screen.getByRole("button", { name: /^all$/i })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: /my debts/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /^all$/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /my debts/i })).toBeInTheDocument()
 
       // Check simplified transfer cards & members
       expect(screen.getAllByText(/Dev Patel/i).length).toBeGreaterThanOrEqual(1)
@@ -539,10 +539,10 @@ describe("Tier 5 Adversarial UI & Accessibility Hardening", () => {
       expect(screen.getByRole("heading", { name: "Activity log" })).toBeInTheDocument()
 
       // Filters
-      expect(screen.getByRole("button", { name: "all" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "expenses" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "settlements" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "members" })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /^all$/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /^expenses$/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /^settlements$/i })).toBeInTheDocument()
+      expect(screen.getByRole("tab", { name: /^members$/i })).toBeInTheDocument()
 
       // Activity entries
       expect(screen.getByText(/Arun Menon paid ₹15,000.00 for "Beach Villa Stay"/i)).toBeInTheDocument()
