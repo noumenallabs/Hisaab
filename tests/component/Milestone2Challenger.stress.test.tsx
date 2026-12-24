@@ -428,7 +428,7 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       // Check 44px+ input/select controls (min-h-11)
       const amountInput = screen.getByLabelText(/Amount/i)
       const methodSelect = screen.getByLabelText(/Payment Method/i)
-      const confirmBtn = screen.getByRole("button", { name: /Confirm ₹500/i })
+      const confirmBtn = screen.getByRole("button", { name: /Record payment/i })
       const cancelBtn = screen.getByRole("button", { name: "Cancel" })
 
       expect(amountInput).toHaveClass("min-h-11")
@@ -450,6 +450,7 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
 
       renderWithProviders(
         <SettlementDialog
+          actorId="u2"
           open={true}
           onClose={onClose}
           tripId="t1"
@@ -466,7 +467,7 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       await user.clear(amountInput)
       await user.type(amountInput, "9999")
 
-      const confirmBtn = screen.getByRole("button", { name: /Confirm/i })
+      const confirmBtn = screen.getByRole("button", { name: /Record payment/i })
       await user.click(confirmBtn)
 
       const alert = screen.getByRole("alert")

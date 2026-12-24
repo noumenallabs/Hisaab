@@ -42,9 +42,15 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/supabase", () => ({
   getSupabase: () => ({
-    channel: () => ({
-      on: () => ({ on: () => ({ on: () => ({ on: () => ({ on: () => ({ subscribe: vi.fn() }) }) }) }) }),
-    }),
+    channel: () => {
+      const ch: any = {}
+      ch.on = () => ch
+      ch.subscribe = vi.fn((cb?: (status: string) => void) => {
+        cb?.("SUBSCRIBED")
+        return ch
+      })
+      return ch
+    },
     removeChannel: vi.fn(),
   }),
 }))
@@ -160,14 +166,12 @@ describe("Milestone 1 Ergonomics & Layout Stability Challenger Suite", () => {
       expect(bottomNav).toBeDefined()
 
       const links = bottomNav.querySelectorAll("a")
-      expect(links.length).toBe(5)
+      expect(links.length).toBe(3)
 
       const expectedTabs = [
         { label: "Overview", href: "/trips/t_test_1" },
         { label: "Expenses", href: "/trips/t_test_1/expenses" },
         { label: "Balances", href: "/trips/t_test_1/balances" },
-        { label: "Activity", href: "/trips/t_test_1/activity" },
-        { label: "Settings", href: "/trips/t_test_1/settings" },
       ]
 
       expectedTabs.forEach((tab, index) => {
@@ -179,6 +183,11 @@ describe("Milestone 1 Ergonomics & Layout Stability Challenger Suite", () => {
         // Active spring press scale
         expect(link.className).toContain("active:scale-[0.92]")
       })
+
+      const moreBtn = bottomNav.querySelector("#trip-more")
+      expect(moreBtn).toBeInTheDocument()
+      expect(moreBtn).toHaveTextContent("More")
+      expect(moreBtn).toHaveClass("min-h-11")
 
       // First tab (Overview) is active on /trips/t_test_1
       expect(links[0]).toHaveClass("text-brand")

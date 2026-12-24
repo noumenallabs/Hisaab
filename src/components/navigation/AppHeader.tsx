@@ -1,13 +1,32 @@
+import { useState } from "react"
 import { LogOut } from "lucide-react"
 import { Link, useNavigate } from "react-router"
 import { useAuth } from "@/lib/auth"
 import { HissaabLogo } from "./HissaabLogo"
 import { ThemeToggle } from "./ThemeToggle"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { useToast } from "@/components/feedback/ToastProvider"
+import { toUserMessage } from "@/lib/errors"
 
 export function AppHeader() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const { toast } = useToast()
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await signOut()
+      navigate("/sign-in")
+    } catch (e: any) {
+      toast(toUserMessage(e?.message ?? e, "Failed to sign out. Please try again."), "error")
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <header className="sticky top-0 z-20 w-full border-b border-hair/60 bg-canvas/80 backdrop-blur-md transition-colors">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
@@ -37,11 +56,11 @@ export function AppHeader() {
             </span>
           </Link>
           <button
-            onClick={async () => {
-              await signOut()
-              navigate("/sign-in")
-            }}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe transition-all shadow-2xs active:scale-[0.98]"
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            aria-busy={signingOut}
+            className="grid h-9 w-9 place-items-center rounded-xl border border-hair text-ink-soft hover:bg-canvas hover:text-owe disabled:opacity-50 transition-all shadow-2xs active:scale-[0.98] cursor-pointer"
             aria-label="Sign out"
           >
             <LogOut size={16} />

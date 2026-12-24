@@ -4,9 +4,8 @@ import {
   fetchExpense,
   saveExpense,
   softDeleteExpense,
-  restoreExpense,
 } from "./api"
-import { getSupabase } from "@/lib/supabase"
+import { useOfflineBlock } from "@/lib/network"
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -29,8 +28,12 @@ export function useExpense(tripId: string, expenseId: string) {
 }
 export function useSaveExpense(tripId: string) {
   const qc = useQueryClient()
+  const { blockIfOffline } = useOfflineBlock()
   return useMutation({
-    mutationFn: saveExpense,
+    mutationFn: (input: Parameters<typeof saveExpense>[0]) => {
+      blockIfOffline()
+      return saveExpense(input)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) })
       qc.invalidateQueries({ queryKey: ["balances", tripId] })
@@ -39,9 +42,12 @@ export function useSaveExpense(tripId: string) {
 }
 export function useSoftDelete(tripId: string) {
   const qc = useQueryClient()
+  const { blockIfOffline } = useOfflineBlock()
   return useMutation({
-    mutationFn: ({ id, req }: { id: string; req: string }) =>
-      softDeleteExpense(id, req),
+    mutationFn: ({ id, req }: { id: string; req: string }) => {
+      blockIfOffline()
+      return softDeleteExpense(id, req)
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: expenseKeys.list(tripId) }),
   })

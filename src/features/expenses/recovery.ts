@@ -2,7 +2,7 @@ import type { SaveExpenseInput } from "./schemas"
 
 export function isDefinitiveExpenseRejection(error: unknown): boolean {
   const message = String((error as { message?: string })?.message ?? error)
-  return /CONFLICT|VALIDATION_FAILED|PERMISSION_DENIED|AUTH_REQUIRED|TRIP_NOT_ACTIVE|TRIP_ARCHIVED|NOT_FOUND/i.test(message)
+  return /OFFLINE:|CONFLICT|VALIDATION_FAILED|PERMISSION_DENIED|AUTH_REQUIRED|TRIP_NOT_ACTIVE|TRIP_ARCHIVED|NOT_FOUND/i.test(message)
 }
 
 // Keep a copy of the exact request before sending it; an interrupted response may

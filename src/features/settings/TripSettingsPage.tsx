@@ -10,7 +10,8 @@ import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useIsAdmin } from "@/lib/useAdmin"
 import { useAuth } from "@/lib/auth"
 import { useQueryClient } from "@tanstack/react-query"
-import { useOnline } from "@/lib/network"
+import { useOfflineBlock } from "@/lib/network"
+import { toUserMessage } from "@/lib/errors"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 
@@ -18,20 +19,26 @@ export function TripSettingsPage() {
   const { tripId } = useParams()
   const navigate = useNavigate()
   const { data: trip } = useTrip(tripId!)
-  const { data: realMembers, isLoading: membersLoading, isError: membersError, refetch: refetchMembers } = useTripMembers(tripId!)
+  const { data: realMembers, isLoading: membersLoading, isError: membersError } = useTripMembers(tripId!)
   const { toast } = useToast()
   const [confirm, setConfirm] = useState<string | null>(null)
+  const [confirmArchive, setConfirmArchive] = useState(false)
+  const [archivePending, setArchivePending] = useState(false)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [pendingRoleUserId, setPendingRoleUserId] = useState<string | null>(null)
+  const [pendingLifecycle, setPendingLifecycle] = useState<"reopen" | "settle" | null>(null)
   const { data: isAdmin } = useIsAdmin()
   const { user } = useAuth()
   const isArchived = trip?.status === "archived"
-  const supabase = getSupabase()
   const members = realMembers ?? []
   const currentRole = realMembers?.find((m) => m.user_id === user?.id)?.role
   const isOwner = currentRole === "owner"
   const roleUnresolved = membersLoading || membersError
   const qc = useQueryClient()
-  const online = useOnline()
+  const { canMutate, blockIfOffline } = useOfflineBlock()
   const [pendingConfirm, setPendingConfirm] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
   const [addEmail, setAddEmail] = useState("")
@@ -40,6 +47,7 @@ export function TripSettingsPage() {
   const [addError, setAddError] = useState<string | null>(null)
   async function act(fn: () => Promise<void>, msg: string) {
     try {
+      blockIfOffline()
       await fn()
       toast(msg, "success")
       qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
@@ -49,16 +57,42 @@ export function TripSettingsPage() {
       qc.invalidateQueries({ queryKey: ["expenses", tripId] })
       qc.invalidateQueries({ queryKey: ["activity", tripId] })
     } catch (e: any) {
-      const { toUserMessage } = await import("@/lib/errors")
-      toast(toUserMessage(e.message ?? e), "error")
+      toast(toUserMessage(e?.message ?? e), "error")
       qc.invalidateQueries({ queryKey: tripMembersKeys.list(tripId!) })
       throw e
+    }
+  }
+  async function handleRoleChange(uid: string, nextRole: "owner" | "member") {
+    if (pendingRoleUserId) return
+    setPendingRoleUserId(uid)
+    try {
+      await act(() => changeMemberRole(tripId!, uid, nextRole), "Role updated")
+    } catch {
+      // error toast already surfaced by act
+    } finally {
+      setPendingRoleUserId(null)
+    }
+  }
+  async function handleLifecycle(action: "reopen" | "settle") {
+    if (pendingLifecycle) return
+    setPendingLifecycle(action)
+    try {
+      if (action === "reopen") {
+        await act(() => reopenTrip(tripId!), "Trip reopened")
+      } else {
+        await act(() => markSettled(tripId!), "Marked settled")
+      }
+    } catch {
+      // error toast already surfaced by act
+    } finally {
+      setPendingLifecycle(null)
     }
   }
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault()
     if (!addEmail.trim()) return
     try {
+      blockIfOffline()
       setIsAdding(true)
       setAddError(null)
       await addTripMember(tripId!, addEmail.trim(), addRole)
@@ -73,7 +107,6 @@ export function TripSettingsPage() {
       } else if (msg.includes("invalid_email")) {
         setAddError("Please enter a valid email address.")
       } else {
-        const { toUserMessage } = await import("@/lib/errors")
         setAddError(toUserMessage(msg))
       }
     } finally {
@@ -135,7 +168,8 @@ export function TripSettingsPage() {
             </select>
             <button
               type="submit"
-              disabled={isAdding || !online || !addEmail.trim()}
+              disabled={isAdding || !canMutate || !addEmail.trim()}
+              aria-busy={isAdding}
               className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-2xs"
             >
               {isAdding ? "Adding…" : "Add member"}
@@ -170,28 +204,30 @@ export function TripSettingsPage() {
               {getSupabase() && !isArchived && isOwner && (
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() =>
-                      act(
-                        () =>
-                          changeMemberRole(
-                            tripId!,
-                            uid,
-                            role === "owner" ? "member" : "owner",
-                          ),
-                        "Role updated",
+                      handleRoleChange(
+                        uid,
+                        role === "owner" ? "member" : "owner",
                       )
                     }
-                    className="min-h-11 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-hair bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={role === "owner" ? "Change to member" : "Promote to owner"}
-                    disabled={roleUnresolved || !online}
+                    aria-busy={pendingRoleUserId === uid}
+                    disabled={roleUnresolved || !canMutate || pendingRoleUserId !== null}
                   >
-                    {role === "owner" ? "Change to member" : "Promote to owner"}
+                    {pendingRoleUserId === uid
+                      ? "Updating…"
+                      : role === "owner"
+                      ? "Change to member"
+                      : "Promote to owner"}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setConfirm(uid)}
-                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white active:scale-[0.98] transition-all cursor-pointer"
+                    className="min-h-11 rounded-lg border border-owe/20 bg-owe-soft px-3 text-xs font-bold text-owe hover:bg-owe hover:text-white disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
                     aria-label={`Remove ${m.name}`}
-                    disabled={roleUnresolved || !online}
+                    disabled={roleUnresolved || !canMutate || pendingRoleUserId !== null}
                   >
                     Remove
                   </button>
@@ -215,8 +251,7 @@ export function TripSettingsPage() {
                 await act(() => removeMember(tripId!, confirm), "Member removed")
                 setConfirm(null)
               } catch (e: any) {
-                const { toUserMessage } = await import("@/lib/errors")
-                setConfirmError(toUserMessage(e.message ?? e))
+                setConfirmError(toUserMessage(e?.message ?? e))
               } finally { setPendingConfirm(false) }
             }}
             title="Remove member?"
@@ -229,29 +264,47 @@ export function TripSettingsPage() {
         <section className="flex flex-wrap gap-2">
           {trip?.status === "settled" ? (
             <button
-              onClick={() => act(() => reopenTrip(tripId!), "Trip reopened")}
-              className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              type="button"
+              onClick={() => handleLifecycle("reopen")}
+              disabled={!canMutate || pendingLifecycle !== null || archivePending}
+              aria-busy={pendingLifecycle === "reopen"}
+              className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
-              Reopen trip
+              {pendingLifecycle === "reopen" ? "Reopening…" : "Reopen trip"}
             </button>
           ) : (
             <button
-              onClick={() => act(() => markSettled(tripId!), "Marked settled")}
-              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              type="button"
+              onClick={() => handleLifecycle("settle")}
+              disabled={!canMutate || pendingLifecycle !== null || archivePending}
+              aria-busy={pendingLifecycle === "settle"}
+              className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
             >
-              Mark settled
+              {pendingLifecycle === "settle" ? "Marking settled…" : "Mark settled"}
             </button>
           )}
           <button
-            onClick={() => act(() => archiveTrip(tripId!), "Archived")}
-            className="min-h-11 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas active:scale-[0.98] transition-all cursor-pointer"
+            type="button"
+            onClick={() => {
+              setArchiveError(null)
+              setConfirmArchive(true)
+            }}
+            disabled={!canMutate || archivePending || pendingLifecycle !== null}
+            aria-busy={archivePending}
+            className="min-h-11 rounded-xl border border-hair bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
           >
-            Archive trip
+            {archivePending ? "Archiving…" : "Archive trip"}
           </button>
           {isAdmin && (
             <button
-              onClick={() => setConfirmDelete(true)}
-              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
+              type="button"
+              onClick={() => {
+                setDeleteError(null)
+                setConfirmDelete(true)
+              }}
+              disabled={!canMutate || deletePending}
+              aria-busy={deletePending}
+              className="min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 active:scale-[0.98] transition-all shadow-2xs cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip
@@ -266,8 +319,14 @@ export function TripSettingsPage() {
           </p>
           {isAdmin && (
             <button
-              onClick={() => setConfirmDelete(true)}
-              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 active:scale-[0.98] transition-all cursor-pointer"
+              type="button"
+              onClick={() => {
+                setDeleteError(null)
+                setConfirmDelete(true)
+              }}
+              disabled={!canMutate || deletePending}
+              aria-busy={deletePending}
+              className="mt-3 min-h-11 rounded-xl bg-owe px-4 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
               aria-label="Delete trip"
             >
               Delete trip (admin)
@@ -275,23 +334,66 @@ export function TripSettingsPage() {
           )}
         </>
       )}
+      {confirmArchive && (
+        <ConfirmDialog
+          open
+          pending={archivePending}
+          error={archiveError}
+          onClose={() => {
+            if (!archivePending) {
+              setConfirmArchive(false)
+              setArchiveError(null)
+            }
+          }}
+          onConfirm={async () => {
+            setArchivePending(true)
+            setArchiveError(null)
+            try {
+              await act(() => archiveTrip(tripId!), "Archived")
+              setConfirmArchive(false)
+            } catch (e: any) {
+              setArchiveError(toUserMessage(e?.message ?? e))
+            } finally {
+              setArchivePending(false)
+            }
+          }}
+          title="Archive trip?"
+          description="Archiving is permanent and makes this trip read-only. Expenses, members, and settlements can no longer be changed."
+          confirmLabel={archivePending ? "Archiving…" : "Archive trip"}
+          danger
+        />
+      )}
       {confirmDelete && (
         <ConfirmDialog
           open
-          onClose={() => setConfirmDelete(false)}
+          pending={deletePending}
+          error={deleteError}
+          onClose={() => {
+            if (!deletePending) {
+              setConfirmDelete(false)
+              setDeleteError(null)
+            }
+          }}
           onConfirm={async () => {
+            setDeletePending(true)
+            setDeleteError(null)
             try {
+              blockIfOffline()
               await deleteTrip(tripId!)
-              toast("Trip deleted")
+              toast("Trip deleted", "success")
+              setConfirmDelete(false)
               navigate("/trips")
             } catch (e: any) {
-              toast(e.message ?? "Delete failed")
+              const msg = toUserMessage(e?.message ?? e, "Delete failed")
+              setDeleteError(msg)
+              toast(msg, "error")
             } finally {
-              setConfirmDelete(false)
+              setDeletePending(false)
             }
           }}
           title="Delete trip permanently?"
           description="This hard-deletes the trip, members, expenses and settlements. Only platform admins can do this. This cannot be undone."
+          confirmLabel={deletePending ? "Deleting…" : "Confirm"}
           danger
         />
       )}

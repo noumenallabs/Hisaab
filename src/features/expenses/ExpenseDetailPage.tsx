@@ -12,6 +12,7 @@ import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
+import { useOfflineBlock } from "@/lib/network"
 import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
@@ -25,6 +26,7 @@ export function ExpenseDetailPage() {
   const expensesUrl = `/trips/${tripId}/expenses${savedSearch ? `?${savedSearch}` : ""}`
   const { toast } = useToast()
   const { session } = useAuth()
+  const { canMutate, blockIfOffline } = useOfflineBlock()
   const [confirm, setConfirm] = useState(false)
   const [pendingDel, setPendingDel] = useState(false)
   const [pendingRestore, setPendingRestore] = useState(false)
@@ -94,6 +96,7 @@ export function ExpenseDetailPage() {
   async function del() {
     setPendingDel(true); setDelError(null)
     try {
+      blockIfOffline()
       if (supabase) await softDeleteExpense(expenseId!, crypto.randomUUID())
       toast("Expense deleted", "success")
       setConfirm(false)
@@ -108,6 +111,7 @@ export function ExpenseDetailPage() {
   async function restore() {
     setPendingRestore(true); setDelError(null)
     try {
+      blockIfOffline()
       if (supabase) await restoreExpense(expenseId!, crypto.randomUUID())
       toast("Expense restored", "success")
       navigate(`/trips/${tripId}/expenses`)
@@ -220,11 +224,11 @@ export function ExpenseDetailPage() {
             Edit
           </Link>
           {!exp.deleted_at ? (
-            <button onClick={() => setConfirm(true)} disabled={!!isArchived} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <button onClick={() => setConfirm(true)} disabled={!!isArchived || !canMutate} className="min-h-11 rounded-xl bg-owe px-5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors">
               Delete
             </button>
           ) : isOwner ? (
-            <button onClick={restore} disabled={pendingRestore || !!isArchived} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
+            <button onClick={restore} disabled={pendingRestore || !!isArchived || !canMutate} className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-white disabled:opacity-50 transition-colors">
               {pendingRestore ? "Restoring…" : "Restore"}
             </button>
           ) : null}
