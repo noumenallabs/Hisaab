@@ -265,6 +265,11 @@ body {
   top: 8px;
 }
 
+/* Native <dialog> modal backdrop support */
+dialog::backdrop {
+  -webkit-backdrop-filter: blur(12px);
+}
+
 /* Accessibility & Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,

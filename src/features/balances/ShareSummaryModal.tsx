@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useState } from "react"
+import { ModalDialog } from "@/components/feedback/ModalDialog"
 import {
   type SummaryCardOptions,
   generateSummaryImageDataUrl,
@@ -23,7 +23,6 @@ export function ShareSummaryModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [copiedText, setCopiedText] = useState(false)
   const [sharing, setSharing] = useState(false)
-  const prevFocus = useRef<HTMLElement | null>(null)
 
   const tripUrl = typeof window !== "undefined" ? window.location.href : ""
 
@@ -32,7 +31,6 @@ export function ShareSummaryModal({
       setPreviewUrl(null)
       return
     }
-    prevFocus.current = document.activeElement as HTMLElement | null
     // Generate snapshot card on open
     try {
       const url = generateSummaryImageDataUrl(opts)
@@ -40,41 +38,7 @@ export function ShareSummaryModal({
     } catch (err) {
       console.error("Failed to generate preview image", err)
     }
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-      if (e.key === "Tab") {
-        const dialog = document.getElementById("share-dialog")
-        if (!dialog) return
-        const nodes = Array.from(
-          dialog.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-          )
-        ).filter((el) => !el.hasAttribute("disabled"))
-        if (!nodes.length) return
-        const first = nodes[0],
-          last = nodes[nodes.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    window.addEventListener("keydown", handleKey)
-    document.body.style.overflow = "hidden"
-    const appRoot = document.getElementById("root")
-    if (appRoot) appRoot.setAttribute("aria-hidden", "true")
-
-    return () => {
-      window.removeEventListener("keydown", handleKey)
-      document.body.style.overflow = ""
-      if (appRoot) appRoot.removeAttribute("aria-hidden")
-      prevFocus.current?.focus()
-    }
-  }, [open, opts, onClose])
+  }, [open, opts])
 
   if (!open) return null
 
@@ -129,26 +93,18 @@ export function ShareSummaryModal({
     window.open(waUrl, "_blank", "noopener,noreferrer")
   }
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="share-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 overflow-y-auto"
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      labelledBy="share-modal-title"
+      panelId="share-dialog"
+      panelClassName="space-y-5 sm:max-w-lg"
     >
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        id="share-dialog"
-        className="relative w-full border-t sm:border border-hair bg-surface p-6 shadow-2xl space-y-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-3xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:max-w-lg sm:rounded-2xl sm:my-8 animate-in slide-in-from-bottom duration-250 sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
-      >
-        {/* Mobile Grab Bar */}
-        <div className="sm:hidden -mt-2 mb-2 flex justify-center" aria-hidden="true">
-          <div className="h-1.5 w-12 rounded-full bg-hair" />
-        </div>
+      {/* Mobile Grab Bar */}
+      <div className="sm:hidden -mt-2 mb-2 flex justify-center" aria-hidden="true">
+        <div className="h-1.5 w-12 rounded-full bg-hair" />
+      </div>
 
         {/* Header */}
         <div className="flex items-center justify-between border-b border-hair/50 pb-3">
@@ -179,7 +135,11 @@ export function ShareSummaryModal({
             <span className="text-[11px] text-ink-faint">HD PNG · 1000px</span>
           </div>
 
-          <div className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner">
+          <div
+            tabIndex={0}
+            aria-label="Trip summary snapshot preview"
+            className="relative max-h-72 overflow-y-auto rounded-xl border border-hair bg-slate-950 p-2 shadow-inner focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          >
             {previewUrl ? (
               <img
                 src={previewUrl}
@@ -234,8 +194,6 @@ export function ShareSummaryModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+    </ModalDialog>
   )
 }

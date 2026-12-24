@@ -308,9 +308,9 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       const dialog = document.getElementById("confirm-dialog")
       expect(dialog).not.toBeNull()
 
-      // Body overflow lock & aria-hidden on #root
+      // Body overflow lock & inert on #root
       expect(document.body.style.overflow).toBe("hidden")
-      expect(document.getElementById("root")).toHaveAttribute("aria-hidden", "true")
+      expect(document.getElementById("root")).toHaveAttribute("inert")
 
       // Mobile bottom sheet & desktop responsive classes
       expect(dialog).toHaveClass(
@@ -354,7 +354,7 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       // Unmount / close restores body scroll and returns focus
       unmount()
       expect(document.body.style.overflow).toBe("")
-      expect(document.getElementById("root")).not.toHaveAttribute("aria-hidden")
+      expect(document.getElementById("root")).not.toHaveAttribute("inert")
       expect(document.activeElement).toBe(triggerBtn)
     })
 
@@ -377,8 +377,8 @@ describe("Empirical Challenger M2: Accordions & Modal Dialog Stress Harness", ()
       fireEvent.keyDown(window, { key: "Escape" })
       expect(onClose).not.toHaveBeenCalled()
 
-      // Backdrop click should NOT trigger onClose
-      const backdrop = document.querySelector(".bg-black\\/70") as HTMLElement
+      // Backdrop click on native <dialog> should NOT trigger onClose
+      const backdrop = screen.getByRole("dialog")
       expect(backdrop).not.toBeNull()
       fireEvent.click(backdrop)
       expect(onClose).not.toHaveBeenCalled()
