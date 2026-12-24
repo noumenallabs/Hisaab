@@ -1,4 +1,5 @@
 import { formatMinor } from "@/lib/currency"
+import { CATEGORY_IDS, resolveCategoryColor, type Category } from "@/lib/categories"
 
 export type SummaryTransfer = {
   fromName: string
@@ -7,6 +8,7 @@ export type SummaryTransfer = {
 }
 
 export type SummaryCategory = {
+  category?: Category | string
   label: string
   emoji: string
   totalMinor: number
@@ -25,6 +27,41 @@ export type SummaryCardOptions = {
   dates?: string
 }
 
+const CANVAS_TOKENS = {
+  bgStart: "oklch(0.14 0.02 260)",
+  bgMid: "oklch(0.19 0.025 258)",
+  bgEnd: "oklch(0.26 0.03 255)",
+  glowStart: "oklch(0.62 0.18 255 / 0.18)",
+  glowEnd: "oklch(0.62 0.18 255 / 0)",
+  borderOuter: "oklch(1 0 0 / 0.12)",
+  pillFill: "oklch(0.62 0.18 255 / 0.20)",
+  pillStroke: "oklch(0.72 0.14 252 / 0.40)",
+  pillText: "oklch(0.82 0.10 250)",
+  textPrimary: "oklch(1 0 0)",
+  textSecondary: "oklch(0.92 0.01 255)",
+  textMuted: "oklch(0.70 0.025 255)",
+  textFaint: "oklch(0.56 0.03 257)",
+  cardFill: "oklch(0.26 0.03 255 / 0.70)",
+  cardFillSoft: "oklch(0.26 0.03 255 / 0.45)",
+  cardFillTransfer: "oklch(0.26 0.03 255 / 0.60)",
+  cardStroke: "oklch(1 0 0 / 0.08)",
+  cardStrokeSoft: "oklch(1 0 0 / 0.05)",
+  cardStrokeTransfer: "oklch(1 0 0 / 0.06)",
+  metricSpend: "oklch(0.76 0.14 233)",
+  metricCount: "oklch(0.74 0.16 293)",
+  metricMembers: "oklch(0.76 0.15 155)",
+  settledFill: "oklch(0.68 0.16 155 / 0.15)",
+  settledStroke: "oklch(0.76 0.15 155 / 0.30)",
+  settledText: "oklch(0.85 0.13 155)",
+  payerOwe: "oklch(0.72 0.18 24)",
+  payeeOwed: "oklch(0.76 0.15 155)",
+} as const
+
+function categoryColorFor(cat: SummaryCategory, idx: number): string {
+  const id = cat.category ?? CATEGORY_IDS[idx % CATEGORY_IDS.length]
+  return resolveCategoryColor(id)
+}
+
 export function prepareSummaryCardData(opts: SummaryCardOptions) {
   const { tripName, currency, totalMinor, expenseCount, memberCount, transfers, categories = [] } = opts
   const formattedTotal = formatMinor(totalMinor, currency)
@@ -41,8 +78,6 @@ export function prepareSummaryCardData(opts: SummaryCardOptions) {
     categories: categories.filter((c) => c.totalMinor > 0),
   }
 }
-
-const CATEGORY_COLORS = ["#6366F1", "#F59E0B", "#F97316", "#A855F7", "#EC4899", "#64748B"]
 
 export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasElement {
   const data = prepareSummaryCardData(opts)
@@ -64,21 +99,21 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
   // 1. Background Gradient
   const bgGrad = ctx.createLinearGradient(0, 0, width, height)
-  bgGrad.addColorStop(0, "#090D16")
-  bgGrad.addColorStop(0.5, "#0F172A")
-  bgGrad.addColorStop(1, "#1E293B")
+  bgGrad.addColorStop(0, CANVAS_TOKENS.bgStart)
+  bgGrad.addColorStop(0.5, CANVAS_TOKENS.bgMid)
+  bgGrad.addColorStop(1, CANVAS_TOKENS.bgEnd)
   ctx.fillStyle = bgGrad
   ctx.fillRect(0, 0, width, height)
 
   // Subtle decorative ambient glow
   const glowGrad = ctx.createRadialGradient(width - 150, 150, 10, width - 150, 150, 400)
-  glowGrad.addColorStop(0, "rgba(59, 130, 246, 0.18)")
-  glowGrad.addColorStop(1, "rgba(59, 130, 246, 0)")
+  glowGrad.addColorStop(0, CANVAS_TOKENS.glowStart)
+  glowGrad.addColorStop(1, CANVAS_TOKENS.glowEnd)
   ctx.fillStyle = glowGrad
   ctx.fillRect(0, 0, width, height)
 
   // Outer border with rounded corners
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)"
+  ctx.strokeStyle = CANVAS_TOKENS.borderOuter
   ctx.lineWidth = 4
   roundRect(ctx, 20, 20, width - 40, height - 40, 24)
   ctx.stroke()
@@ -86,22 +121,22 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   let y = 80
 
   // 2. Brand Tag / Header Pill
-  ctx.fillStyle = "rgba(59, 130, 246, 0.2)"
+  ctx.fillStyle = CANVAS_TOKENS.pillFill
   roundRect(ctx, 60, y, 220, 36, 18)
   ctx.fill()
-  ctx.strokeStyle = "rgba(96, 165, 250, 0.4)"
+  ctx.strokeStyle = CANVAS_TOKENS.pillStroke
   ctx.lineWidth = 1.5
   roundRect(ctx, 60, y, 220, 36, 18)
   ctx.stroke()
 
-  ctx.fillStyle = "#93C5FD"
+  ctx.fillStyle = CANVAS_TOKENS.pillText
   ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
   ctx.fillText("✨ HISSAAB STATEMENT", 80, y + 23)
 
   y += 75
 
   // 3. Trip Title
-  ctx.fillStyle = "#FFFFFF"
+  ctx.fillStyle = CANVAS_TOKENS.textPrimary
   ctx.font = "bold 38px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
   const title = data.tripTitle.length > 35 ? data.tripTitle.slice(0, 33) + "…" : data.tripTitle
   ctx.fillText(title, 60, y)
@@ -113,7 +148,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   if (opts.destination) subParts.push(`📍 ${opts.destination}`)
   if (opts.dates) subParts.push(`🗓️ ${opts.dates}`)
   if (subParts.length > 0) {
-    ctx.fillStyle = "#94A3B8"
+    ctx.fillStyle = CANVAS_TOKENS.textMuted
     ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText(subParts.join("  ·  "), 60, y)
     y += 40
@@ -125,22 +160,22 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   const cardWidth = (width - 120 - 32) / 3
   const cardHeight = 115
   const metrics = [
-    { label: "TOTAL SPENDING", val: data.formattedTotal, sub: `In ${data.currency}`, color: "#38BDF8" },
-    { label: "TRANSACTIONS", val: String(opts.expenseCount), sub: "Recorded entries", color: "#A78BFA" },
-    { label: "TRAVELERS", val: String(opts.memberCount), sub: "Trip participants", color: "#34D399" },
+    { label: "TOTAL SPENDING", val: data.formattedTotal, sub: `In ${data.currency}`, color: CANVAS_TOKENS.metricSpend },
+    { label: "TRANSACTIONS", val: String(opts.expenseCount), sub: "Recorded entries", color: CANVAS_TOKENS.metricCount },
+    { label: "TRAVELERS", val: String(opts.memberCount), sub: "Trip participants", color: CANVAS_TOKENS.metricMembers },
   ]
 
   metrics.forEach((m, idx) => {
     const cardX = 60 + idx * (cardWidth + 16)
-    ctx.fillStyle = "rgba(30, 41, 59, 0.7)"
+    ctx.fillStyle = CANVAS_TOKENS.cardFill
     roundRect(ctx, cardX, y, cardWidth, cardHeight, 16)
     ctx.fill()
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)"
+    ctx.strokeStyle = CANVAS_TOKENS.cardStroke
     ctx.lineWidth = 1.5
     roundRect(ctx, cardX, y, cardWidth, cardHeight, 16)
     ctx.stroke()
 
-    ctx.fillStyle = "#94A3B8"
+    ctx.fillStyle = CANVAS_TOKENS.textMuted
     ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText(m.label, cardX + 20, y + 32)
 
@@ -148,7 +183,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
     ctx.font = "bold 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText(m.val, cardX + 20, y + 70)
 
-    ctx.fillStyle = "#64748B"
+    ctx.fillStyle = CANVAS_TOKENS.textFaint
     ctx.font = "500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText(m.sub, cardX + 20, y + 95)
   })
@@ -157,7 +192,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
   // 5. Category Breakdown Section
   if (data.categories.length > 0) {
-    ctx.fillStyle = "#E2E8F0"
+    ctx.fillStyle = CANVAS_TOKENS.textSecondary
     ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText("📊 SPENDING BY CATEGORY", 60, y)
     y += 20
@@ -173,7 +208,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
 
     data.categories.forEach((cat, idx) => {
       const segWidth = Math.max(4, (cat.percentage / 100) * barWidth)
-      ctx.fillStyle = CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+      ctx.fillStyle = categoryColorFor(cat, idx)
       ctx.fillRect(currentX, y, segWidth, barHeight)
       currentX += segWidth
     })
@@ -189,28 +224,28 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
       const px = 60 + col * (catColWidth + 16)
       const py = y + row * 52
 
-      ctx.fillStyle = "rgba(30, 41, 59, 0.45)"
+      ctx.fillStyle = CANVAS_TOKENS.cardFillSoft
       roundRect(ctx, px, py, catColWidth, 42, 10)
       ctx.fill()
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)"
+      ctx.strokeStyle = CANVAS_TOKENS.cardStrokeSoft
       ctx.lineWidth = 1
       roundRect(ctx, px, py, catColWidth, 42, 10)
       ctx.stroke()
 
       // Color indicator dot
-      ctx.fillStyle = CATEGORY_COLORS[idx % CATEGORY_COLORS.length]
+      ctx.fillStyle = categoryColorFor(cat, idx)
       ctx.beginPath()
       ctx.arc(px + 18, py + 21, 5, 0, Math.PI * 2)
       ctx.fill()
 
       // Category Name
-      ctx.fillStyle = "#F1F5F9"
+      ctx.fillStyle = CANVAS_TOKENS.textSecondary
       ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       ctx.fillText(`${cat.emoji} ${cat.label}`, px + 32, py + 26)
 
       // Amount & Percentage
       const amtStr = `${formatMinor(cat.totalMinor, opts.currency)} (${cat.percentage.toFixed(0)}%)`
-      ctx.fillStyle = "#94A3B8"
+      ctx.fillStyle = CANVAS_TOKENS.textMuted
       ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, px + catColWidth - amtMetrics.width - 16, py + 26)
@@ -220,52 +255,52 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   }
 
   // 6. Settlement Transfers Section
-  ctx.fillStyle = "#E2E8F0"
+  ctx.fillStyle = CANVAS_TOKENS.textSecondary
   ctx.font = "bold 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
   ctx.fillText("💰 SETTLEMENT PLAN (MINIMUM TRANSFERS)", 60, y)
   y += 22
 
   if (data.isSettled) {
-    ctx.fillStyle = "rgba(16, 185, 129, 0.15)"
+    ctx.fillStyle = CANVAS_TOKENS.settledFill
     roundRect(ctx, 60, y, width - 120, 80, 16)
     ctx.fill()
-    ctx.strokeStyle = "rgba(52, 211, 153, 0.3)"
+    ctx.strokeStyle = CANVAS_TOKENS.settledStroke
     ctx.lineWidth = 1.5
     roundRect(ctx, 60, y, width - 120, 80, 16)
     ctx.stroke()
 
-    ctx.fillStyle = "#6EE7B7"
+    ctx.fillStyle = CANVAS_TOKENS.settledText
     ctx.font = "bold 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     ctx.fillText("🎉 All Balances Settled Up!", 90, y + 48)
     y += 105
   } else {
     data.transfers.forEach((t) => {
-      ctx.fillStyle = "rgba(30, 41, 59, 0.6)"
+      ctx.fillStyle = CANVAS_TOKENS.cardFillTransfer
       roundRect(ctx, 60, y, width - 120, 54, 12)
       ctx.fill()
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.06)"
+      ctx.strokeStyle = CANVAS_TOKENS.cardStrokeTransfer
       ctx.lineWidth = 1
       roundRect(ctx, 60, y, width - 120, 54, 12)
       ctx.stroke()
 
       // Payer -> Payee
-      ctx.fillStyle = "#F87171"
+      ctx.fillStyle = CANVAS_TOKENS.payerOwe
       ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       ctx.fillText(t.fromName, 80, y + 33)
 
       const fromW = ctx.measureText(t.fromName).width
-      ctx.fillStyle = "#94A3B8"
+      ctx.fillStyle = CANVAS_TOKENS.textMuted
       ctx.font = "500 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       ctx.fillText(" pays ", 80 + fromW, y + 33)
 
       const paysW = ctx.measureText(" pays ").width
-      ctx.fillStyle = "#34D399"
+      ctx.fillStyle = CANVAS_TOKENS.payeeOwed
       ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       ctx.fillText(t.toName, 80 + fromW + paysW, y + 33)
 
       // Amount
       const amtStr = formatMinor(t.amountMinor, opts.currency)
-      ctx.fillStyle = "#FFFFFF"
+      ctx.fillStyle = CANVAS_TOKENS.textPrimary
       ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, width - 60 - amtMetrics.width - 24, y + 33)
@@ -276,18 +311,18 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
   }
 
   // 7. Footer
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)"
+  ctx.strokeStyle = CANVAS_TOKENS.cardStroke
   ctx.lineWidth = 1
   ctx.beginPath()
   ctx.moveTo(60, height - 70)
   ctx.lineTo(width - 60, height - 70)
   ctx.stroke()
 
-  ctx.fillStyle = "#64748B"
+  ctx.fillStyle = CANVAS_TOKENS.textFaint
   ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
   ctx.fillText("Generated with Hissaab · Fair splits & easy settlements", 60, height - 42)
 
-  ctx.fillStyle = "#94A3B8"
+  ctx.fillStyle = CANVAS_TOKENS.textMuted
   ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
   const urlStr = "hissaab.app"
   const urlMetrics = ctx.measureText(urlStr)

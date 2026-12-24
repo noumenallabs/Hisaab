@@ -5,81 +5,190 @@
 :root {
   color-scheme: light;
 
-  /* Apple HIG Grouped Light Mode */
-  --ink: #000000;                   /* Primary Label */
-  --ink-soft: #6e6e73;              /* Secondary Label */
-  --ink-faint: #8e8e93;             /* Tertiary Label */
-  --canvas: #f2f2f7;                /* iOS System Grouped Background */
-  --canvas-glass: rgba(242, 242, 247, 0.82);
-  --surface: #ffffff;               /* iOS Secondary System Grouped Background */
-  --surface-glass: rgba(255, 255, 255, 0.85);
-  --surface-inset: #f2f2f7;         /* iOS Tertiary Inset Surface */
-  --hair: rgba(60, 60, 67, 0.14);   /* iOS Separator */
-  --hair-opaque: #e5e5ea;
-  --hair-glass: rgba(60, 60, 67, 0.10);
+  /* Perceptual OKLCH Light Mode Surfaces & Typography */
+  --ink: oklch(0.18 0.01 265);
+  --ink-soft: oklch(0.46 0.012 265);
+  --ink-faint: oklch(0.51 0.012 265);
+  --canvas: oklch(0.962 0.004 265);
+  --surface: oklch(1 0 0);
+  --surface-inset: oklch(0.955 0.005 265);
+  --surface-emphasis: oklch(0.91 0.008 265);
+  --surface-contrast: oklch(0.14 0.015 265);
+  --hair: oklch(0.32 0.01 265 / 0.14);
+  --hair-opaque: oklch(0.91 0.006 265);
+  --hair-glass: oklch(0.32 0.01 265 / 0.10);
+  --system-gray: oklch(0.55 0.012 265);
 
-  /* Calibrated Apple System Accents (Light) */
-  --brand: #007aff;                 /* Apple System Blue */
-  --brand-soft: rgba(0, 122, 255, 0.10);
-  --owed: #34c759;                  /* Apple System Green */
-  --owed-soft: rgba(52, 199, 89, 0.12);
-  --owe: #ff3b30;                   /* Apple System Red */
-  --owe-soft: rgba(255, 59, 48, 0.12);
-  --system-gray: #8e8e93;
+  /* Semantic Brand & Status Tokens (WCAG AA calibrated) */
+  --brand: oklch(0.51 0.21 258);
+  --brand-hover: oklch(0.45 0.21 258);
+  --brand-deep: oklch(0.36 0.16 262);
+  --brand-soft: oklch(0.51 0.21 258 / 0.11);
+  --brand-fg: oklch(0.42 0.19 258);
+  --brand-on: oklch(1 0 0);
+  --brand-on-muted: oklch(0.93 0.03 265);
+
+  --owed: oklch(0.49 0.155 152);
+  --owed-hover: oklch(0.43 0.15 152);
+  --owed-soft: oklch(0.52 0.155 152 / 0.12);
+  --owed-fg: oklch(0.40 0.14 152);
+
+  --owe: oklch(0.53 0.21 25);
+  --owe-hover: oklch(0.46 0.21 25);
+  --owe-soft: oklch(0.55 0.21 25 / 0.12);
+  --owe-fg: oklch(0.44 0.19 25);
+
+  --warn: oklch(0.52 0.145 65);
+  --warn-soft: oklch(0.72 0.16 75 / 0.16);
+  --warn-fg: oklch(0.44 0.13 64);
+
+  /* Canonical Expense Category Tokens */
+  --cat-accommodation: oklch(0.54 0.24 293);
+  --cat-accommodation-soft: oklch(0.54 0.24 293 / 0.14);
+  --cat-accommodation-fg: oklch(0.45 0.22 293);
+
+  --cat-food: oklch(0.62 0.19 46);
+  --cat-food-soft: oklch(0.62 0.19 46 / 0.14);
+  --cat-food-fg: oklch(0.48 0.17 44);
+
+  --cat-transport: oklch(0.58 0.16 237);
+  --cat-transport-soft: oklch(0.58 0.16 237 / 0.14);
+  --cat-transport-fg: oklch(0.47 0.14 237);
+
+  --cat-tickets: oklch(0.58 0.24 322);
+  --cat-tickets-soft: oklch(0.58 0.24 322 / 0.14);
+  --cat-tickets-fg: oklch(0.47 0.21 322);
+
+  --cat-shopping: oklch(0.63 0.17 74);
+  --cat-shopping-soft: oklch(0.63 0.17 74 / 0.14);
+  --cat-shopping-fg: oklch(0.48 0.14 72);
+
+  --cat-other: oklch(0.53 0.035 257);
+  --cat-other-soft: oklch(0.53 0.035 257 / 0.14);
+  --cat-other-fg: oklch(0.46 0.035 257);
+
+  /* Deterministic Avatar Palette Tokens (Light) */
+  --avatar-1-bg: oklch(0.93 0.035 255);
+  --avatar-1-fg: oklch(0.43 0.17 258);
+  --avatar-1-border: oklch(0.86 0.06 255 / 0.65);
+
+  --avatar-2-bg: oklch(0.93 0.04 295);
+  --avatar-2-fg: oklch(0.44 0.18 295);
+  --avatar-2-border: oklch(0.86 0.07 295 / 0.65);
+
+  --avatar-3-bg: oklch(0.93 0.04 155);
+  --avatar-3-fg: oklch(0.41 0.13 155);
+  --avatar-3-border: oklch(0.86 0.065 155 / 0.65);
+
+  --avatar-4-bg: oklch(0.94 0.05 80);
+  --avatar-4-fg: oklch(0.45 0.13 68);
+  --avatar-4-border: oklch(0.87 0.08 80 / 0.65);
+
+  --avatar-5-bg: oklch(0.93 0.04 12);
+  --avatar-5-fg: oklch(0.45 0.18 14);
+  --avatar-5-border: oklch(0.86 0.07 12 / 0.65);
+
+  --avatar-6-bg: oklch(0.93 0.035 275);
+  --avatar-6-fg: oklch(0.43 0.17 275);
+  --avatar-6-border: oklch(0.86 0.06 275 / 0.65);
+
+  --avatar-7-bg: oklch(0.93 0.035 185);
+  --avatar-7-fg: oklch(0.42 0.11 185);
+  --avatar-7-border: oklch(0.86 0.06 185 / 0.65);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    color-scheme: dark;
-
-    /* Apple HIG OLED Dark Mode */
-    --ink: #ffffff;                 /* Primary Label */
-    --ink-soft: #8e8e93;            /* Secondary Label */
-    --ink-faint: #636366;           /* Tertiary Label */
-    --canvas: #000000;              /* OLED True Black Canvas */
-    --canvas-glass: rgba(0, 0, 0, 0.82);
-    --surface: #1c1c1e;             /* Secondary Grouped Card Background */
-    --surface-glass: rgba(28, 28, 30, 0.85);
-    --surface-inset: #2c2c2e;       /* Tertiary Inner Inset */
-    --hair: rgba(255, 255, 255, 0.12); /* iOS Dark Separator */
-    --hair-opaque: #38383a;
-    --hair-glass: rgba(255, 255, 255, 0.08);
-
-    /* Calibrated Apple System Accents (Dark) */
-    --brand: #0a84ff;               /* Apple Dark System Blue */
-    --brand-soft: rgba(10, 132, 255, 0.16);
-    --owed: #30d158;                /* Apple Dark System Green */
-    --owed-soft: rgba(48, 209, 88, 0.16);
-    --owe: #ff453a;                 /* Apple Dark System Red */
-    --owe-soft: rgba(255, 69, 58, 0.16);
-    --system-gray: #8e8e93;
-  }
-}
-
+/* Single shared OLED Dark Mode token definition (synced via index.html + ThemeProvider) */
 .dark {
   color-scheme: dark;
 
-  /* Apple HIG OLED Dark Mode */
-  --ink: #ffffff;                   /* Primary Label */
-  --ink-soft: #8e8e93;              /* Secondary Label */
-  --ink-faint: #636366;             /* Tertiary Label */
-  --canvas: #000000;                /* OLED True Black Canvas */
-  --canvas-glass: rgba(0, 0, 0, 0.82);
-  --surface: #1c1c1e;               /* Secondary Grouped Card Background */
-  --surface-glass: rgba(28, 28, 30, 0.85);
-  --surface-inset: #2c2c2e;         /* Tertiary Inner Inset */
-  --hair: rgba(255, 255, 255, 0.12); /* iOS Dark Separator */
-  --hair-opaque: #38383a;
-  --hair-glass: rgba(255, 255, 255, 0.08);
+  --ink: oklch(0.985 0 0);
+  --ink-soft: oklch(0.74 0.01 265);
+  --ink-faint: oklch(0.67 0.01 265);
+  --canvas: oklch(0 0 0);
+  --surface: oklch(0.226 0.004 285);
+  --surface-inset: oklch(0.295 0.005 285);
+  --surface-emphasis: oklch(0.37 0.01 265);
+  --surface-contrast: oklch(0.12 0.015 265);
+  --hair: oklch(1 0 0 / 0.14);
+  --hair-opaque: oklch(0.34 0.006 285);
+  --hair-glass: oklch(1 0 0 / 0.10);
+  --system-gray: oklch(0.67 0.01 265);
 
-  /* Calibrated Apple System Accents (Dark) */
-  --brand: #0a84ff;                 /* Apple Dark System Blue */
-  --brand-soft: rgba(10, 132, 255, 0.16);
-  --owed: #30d158;                  /* Apple Dark System Green */
-  --owed-soft: rgba(48, 209, 88, 0.16);
-  --owe: #ff453a;                   /* Apple Dark System Red */
-  --owe-soft: rgba(255, 69, 58, 0.16);
-  --system-gray: #8e8e93;
+  --brand: oklch(0.64 0.18 255);
+  --brand-hover: oklch(0.56 0.19 256);
+  --brand-deep: oklch(0.40 0.16 260);
+  --brand-soft: oklch(0.64 0.18 255 / 0.18);
+  --brand-fg: oklch(0.80 0.13 252);
+  --brand-on: oklch(1 0 0);
+  --brand-on-muted: oklch(0.90 0.03 265);
+
+  --owed: oklch(0.73 0.16 152);
+  --owed-hover: oklch(0.66 0.16 152);
+  --owed-soft: oklch(0.70 0.16 152 / 0.16);
+  --owed-fg: oklch(0.84 0.13 152);
+
+  --owe: oklch(0.68 0.20 24);
+  --owe-hover: oklch(0.60 0.20 24);
+  --owe-soft: oklch(0.66 0.20 24 / 0.16);
+  --owe-fg: oklch(0.82 0.14 22);
+
+  --warn: oklch(0.78 0.155 75);
+  --warn-soft: oklch(0.78 0.155 75 / 0.16);
+  --warn-fg: oklch(0.85 0.13 78);
+
+  /* Canonical Expense Category Tokens (Dark) */
+  --cat-accommodation: oklch(0.72 0.19 293);
+  --cat-accommodation-soft: oklch(0.72 0.19 293 / 0.20);
+  --cat-accommodation-fg: oklch(0.82 0.15 293);
+
+  --cat-food: oklch(0.75 0.17 50);
+  --cat-food-soft: oklch(0.75 0.17 50 / 0.20);
+  --cat-food-fg: oklch(0.82 0.14 52);
+
+  --cat-transport: oklch(0.74 0.14 233);
+  --cat-transport-soft: oklch(0.74 0.14 233 / 0.20);
+  --cat-transport-fg: oklch(0.82 0.12 233);
+
+  --cat-tickets: oklch(0.74 0.20 322);
+  --cat-tickets-soft: oklch(0.74 0.20 322 / 0.20);
+  --cat-tickets-fg: oklch(0.82 0.16 322);
+
+  --cat-shopping: oklch(0.78 0.16 78);
+  --cat-shopping-soft: oklch(0.78 0.16 78 / 0.20);
+  --cat-shopping-fg: oklch(0.85 0.13 80);
+
+  --cat-other: oklch(0.70 0.03 257);
+  --cat-other-soft: oklch(0.70 0.03 257 / 0.20);
+  --cat-other-fg: oklch(0.80 0.03 257);
+
+  /* Deterministic Avatar Palette Tokens (Dark) */
+  --avatar-1-bg: oklch(0.28 0.07 258 / 0.72);
+  --avatar-1-fg: oklch(0.82 0.12 252);
+  --avatar-1-border: oklch(0.45 0.12 258 / 0.6);
+
+  --avatar-2-bg: oklch(0.28 0.07 295 / 0.72);
+  --avatar-2-fg: oklch(0.82 0.13 295);
+  --avatar-2-border: oklch(0.45 0.12 295 / 0.6);
+
+  --avatar-3-bg: oklch(0.28 0.06 155 / 0.72);
+  --avatar-3-fg: oklch(0.83 0.12 155);
+  --avatar-3-border: oklch(0.45 0.10 155 / 0.6);
+
+  --avatar-4-bg: oklch(0.30 0.065 75 / 0.72);
+  --avatar-4-fg: oklch(0.85 0.12 80);
+  --avatar-4-border: oklch(0.48 0.10 75 / 0.6);
+
+  --avatar-5-bg: oklch(0.29 0.075 15 / 0.72);
+  --avatar-5-fg: oklch(0.82 0.13 15);
+  --avatar-5-border: oklch(0.46 0.12 15 / 0.6);
+
+  --avatar-6-bg: oklch(0.28 0.07 275 / 0.72);
+  --avatar-6-fg: oklch(0.82 0.12 275);
+  --avatar-6-border: oklch(0.45 0.12 275 / 0.6);
+
+  --avatar-7-bg: oklch(0.28 0.055 185 / 0.72);
+  --avatar-7-fg: oklch(0.83 0.10 185);
+  --avatar-7-border: oklch(0.45 0.09 185 / 0.6);
 }
 
 @theme {
@@ -90,20 +199,86 @@
   --color-ink-soft: var(--ink-soft);
   --color-ink-faint: var(--ink-faint);
   --color-canvas: var(--canvas);
-  --color-canvas-glass: var(--canvas-glass);
   --color-surface: var(--surface);
-  --color-surface-glass: var(--surface-glass);
   --color-surface-inset: var(--surface-inset);
+  --color-surface-emphasis: var(--surface-emphasis);
+  --color-surface-contrast: var(--surface-contrast);
   --color-hair: var(--hair);
   --color-hair-opaque: var(--hair-opaque);
   --color-hair-glass: var(--hair-glass);
-  --color-owed: var(--owed);
-  --color-owed-soft: var(--owed-soft);
-  --color-owe: var(--owe);
-  --color-owe-soft: var(--owe-soft);
-  --color-brand: var(--brand);
-  --color-brand-soft: var(--brand-soft);
   --color-system-gray: var(--system-gray);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-fg: var(--brand-fg);
+
+  --color-owed: var(--owed);
+  --color-owed-hover: var(--owed-hover);
+  --color-owed-soft: var(--owed-soft);
+  --color-owed-fg: var(--owed-fg);
+
+  --color-owe: var(--owe);
+  --color-owe-hover: var(--owe-hover);
+  --color-owe-soft: var(--owe-soft);
+  --color-owe-fg: var(--owe-fg);
+
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-fg: var(--warn-fg);
+
+  --color-cat-accommodation: var(--cat-accommodation);
+  --color-cat-accommodation-soft: var(--cat-accommodation-soft);
+  --color-cat-accommodation-fg: var(--cat-accommodation-fg);
+
+  --color-cat-food: var(--cat-food);
+  --color-cat-food-soft: var(--cat-food-soft);
+  --color-cat-food-fg: var(--cat-food-fg);
+
+  --color-cat-transport: var(--cat-transport);
+  --color-cat-transport-soft: var(--cat-transport-soft);
+  --color-cat-transport-fg: var(--cat-transport-fg);
+
+  --color-cat-tickets: var(--cat-tickets);
+  --color-cat-tickets-soft: var(--cat-tickets-soft);
+  --color-cat-tickets-fg: var(--cat-tickets-fg);
+
+  --color-cat-shopping: var(--cat-shopping);
+  --color-cat-shopping-soft: var(--cat-shopping-soft);
+  --color-cat-shopping-fg: var(--cat-shopping-fg);
+
+  --color-cat-other: var(--cat-other);
+  --color-cat-other-soft: var(--cat-other-soft);
+  --color-cat-other-fg: var(--cat-other-fg);
+
+  --color-avatar-1-bg: var(--avatar-1-bg);
+  --color-avatar-1-fg: var(--avatar-1-fg);
+  --color-avatar-1-border: var(--avatar-1-border);
+
+  --color-avatar-2-bg: var(--avatar-2-bg);
+  --color-avatar-2-fg: var(--avatar-2-fg);
+  --color-avatar-2-border: var(--avatar-2-border);
+
+  --color-avatar-3-bg: var(--avatar-3-bg);
+  --color-avatar-3-fg: var(--avatar-3-fg);
+  --color-avatar-3-border: var(--avatar-3-border);
+
+  --color-avatar-4-bg: var(--avatar-4-bg);
+  --color-avatar-4-fg: var(--avatar-4-fg);
+  --color-avatar-4-border: var(--avatar-4-border);
+
+  --color-avatar-5-bg: var(--avatar-5-bg);
+  --color-avatar-5-fg: var(--avatar-5-fg);
+  --color-avatar-5-border: var(--avatar-5-border);
+
+  --color-avatar-6-bg: var(--avatar-6-bg);
+  --color-avatar-6-fg: var(--avatar-6-fg);
+  --color-avatar-6-border: var(--avatar-6-border);
+
+  --color-avatar-7-bg: var(--avatar-7-bg);
+  --color-avatar-7-fg: var(--avatar-7-fg);
+  --color-avatar-7-border: var(--avatar-7-border);
 
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring-snappy: cubic-bezier(0.2, 0, 0, 1);
@@ -122,50 +297,6 @@ body {
 .tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-}
-
-/* ==========================================================================
-   Apple HIG Frosted Glass, Hairlines & Tactile Spring Utilities
-   ========================================================================== */
-
-/* Hairline borders (0.5px / retina crisp) */
-.hairline-b {
-  border-bottom: 0.5px solid var(--color-hair);
-}
-.hairline-t {
-  border-top: 0.5px solid var(--color-hair);
-}
-.hairline-x {
-  border-left: 0.5px solid var(--color-hair);
-  border-right: 0.5px solid var(--color-hair);
-}
-.hairline-y {
-  border-top: 0.5px solid var(--color-hair);
-  border-bottom: 0.5px solid var(--color-hair);
-}
-
-/* Frosted Glass Navigation Header */
-.glass-header {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 0.5px solid var(--hair);
-}
-
-/* Frosted Glass Surface / Card */
-.glass-surface {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 0.5px solid var(--hair);
-}
-
-/* Frosted Glass Mobile Bottom Dock / Ribbon */
-.glass-dock {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-top: 0.5px solid var(--hair);
 }
 
 /* Tactile Spring Press Micro-Interactions */
@@ -192,7 +323,7 @@ body {
 .glow-owed,
 .shadow-glow-owe,
 .glow-owe {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 8px 24px oklch(0 0 0 / 0.08), 0 2px 6px oklch(0 0 0 / 0.04);
 }
 
 /* Toast Spring & Badge Pop Animation Keyframes */
@@ -280,4 +411,3 @@ body {
     transform: none !important;
   }
 }
-

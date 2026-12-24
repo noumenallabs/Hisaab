@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
+import { getCategoryMeta } from "@/lib/categories"
 import { computeDayTimeline } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
 import { Donut, DailyBars } from "@/charts"
@@ -125,18 +126,7 @@ export function TripOverviewPage() {
   const donutSegments = activeCategories.map((c) => ({
     label: c.label,
     value: c.totalMinor,
-    color:
-      c.category === "food"
-        ? "#007aff"
-        : c.category === "transport"
-        ? "#f59e0b"
-        : c.category === "accommodation"
-        ? "#8b5cf6"
-        : c.category === "tickets"
-        ? "#ec4899"
-        : c.category === "shopping"
-        ? "#34c759"
-        : "#8e8e93",
+    color: getCategoryMeta(c.category).colorVar,
   }))
 
   const summaryCardOptions = {
@@ -153,6 +143,7 @@ export function TripOverviewPage() {
       amountMinor: tr.amount,
     })),
     categories: groupCategorySummary.categories.map((c) => ({
+      category: c.category,
       label: c.label,
       emoji: c.emoji,
       totalMinor: c.totalMinor,
@@ -172,7 +163,7 @@ export function TripOverviewPage() {
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                   t.status === "active"
-                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border border-owed/20 bg-owed-soft text-owed-fg"
                     : "border border-hair bg-canvas text-ink-soft"
                 }`}
               >
@@ -249,17 +240,17 @@ export function TripOverviewPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft flex items-center gap-1.5 truncate">
                   {isUserOwed ? (
                     <>
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="h-2 w-2 rounded-full bg-owed shrink-0" />
                       Personal Balance · You are owed
                     </>
                   ) : isUserOwing ? (
                     <>
-                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+                      <span className="h-2 w-2 rounded-full bg-owe shrink-0" />
                       Personal Balance · You owe
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                      <CheckCircle2 size={13} className="text-owed shrink-0" />
                       Personal Balance · You're all settled
                     </>
                   )}
@@ -267,9 +258,9 @@ export function TripOverviewPage() {
                 <p
                   className={`mt-0.5 font-mono text-2xl sm:text-3xl font-bold tracking-tight tnum truncate ${
                     isUserOwed
-                      ? "text-emerald-600 dark:text-emerald-400"
+                      ? "text-owed"
                       : isUserOwing
-                      ? "text-rose-600 dark:text-rose-400"
+                      ? "text-owe"
                       : "text-ink"
                   }`}
                 >
@@ -511,6 +502,10 @@ export function TripOverviewPage() {
                       }`}
                     >
                       <span className="font-semibold text-ink truncate flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full shrink-0 ${getCategoryMeta(c.category).bgClass}`}
+                          aria-hidden="true"
+                        />
                         <span>{c.emoji}</span>
                         <span className="truncate">{c.label}</span>
                       </span>
@@ -588,9 +583,9 @@ export function TripOverviewPage() {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
                               isPositive
-                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                ? "border-owed/20 bg-owed-soft text-owed-fg"
                                 : isNegative
-                                ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                ? "border-owe/20 bg-owe-soft text-owe-fg"
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
@@ -650,8 +645,8 @@ export function TripOverviewPage() {
                 </div>
 
                 {balancesLoading || !balancesComplete ? <p className="mt-4 text-sm text-ink-soft">Current balances unavailable.</p> : simplifiedTransfers.length === 0 ? (
-                  <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <div className="mt-4 rounded-xl border border-owed/20 bg-owed-soft p-4 text-center">
+                    <p className="text-xs font-semibold text-owed-fg">
                       🎉 Group is 100% settled up!
                     </p>
                   </div>
@@ -714,18 +709,28 @@ export function TripOverviewPage() {
                   <p className="mt-4 text-sm text-ink-soft">No expenses added yet.</p>
                 ) : (
                   <ul className="mt-4 divide-y divide-hair">
-                    {recentExpenses.map((exp: any) => (
+                    {recentExpenses.map((exp: any) => {
+                      const cat = getCategoryMeta(exp.category)
+                      return (
                       <li key={exp.id} className="py-2.5 first:pt-0 last:pb-0">
                         <Link
                           to={`/trips/${tripId}/expenses/${exp.id}`}
                           className="flex items-center justify-between gap-3 hover:bg-canvas/50 -mx-2 px-2 py-1.5 rounded-xl transition-colors"
                           aria-label={exp.description}
                         >
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-ink truncate">{exp.description}</p>
-                            <p className="text-[10px] text-ink-soft truncate">
-                              {exp.category} · {exp.expense_date ?? exp.date}
-                            </p>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm ${cat.badgeClass}`}
+                              aria-hidden="true"
+                            >
+                              {cat.emoji}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-ink truncate">{exp.description}</p>
+                              <p className="text-[10px] text-ink-soft truncate">
+                                {cat.shortLabel} · {exp.expense_date ?? exp.date}
+                              </p>
+                            </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0 ml-3">
                             <span className="font-mono text-xs font-bold text-ink tnum">
@@ -735,7 +740,8 @@ export function TripOverviewPage() {
                           </div>
                         </Link>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
                 )}
               </div>

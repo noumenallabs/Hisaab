@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { render, screen, act } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { ThemeProvider, useTheme, THEME_STORAGE_KEY } from "@/lib/theme"
+import { ThemeProvider, useTheme, THEME_STORAGE_KEY, THEME_COLORS } from "@/lib/theme"
 
 function TestConsumer() {
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme()
@@ -83,5 +83,70 @@ describe("Theme System", () => {
     expect(screen.getByTestId("theme").textContent).toBe("dark")
     expect(screen.getByTestId("resolved").textContent).toBe("dark")
     expect(document.documentElement.classList.contains("dark")).toBe(true)
+  })
+
+  it("synchronizes <meta name=\"theme-color\"> with active canvas token on theme changes", async () => {
+    const user = userEvent.setup()
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement("meta")
+      meta.setAttribute("name", "theme-color")
+      meta.setAttribute("content", "#1c2430")
+      document.head.appendChild(meta)
+    }
+
+    render(
+      <ThemeProvider>
+        <TestConsumer />
+      </ThemeProvider>
+    )
+
+    expect(meta.getAttribute("content")).toBe(THEME_COLORS.light)
+
+    await user.click(screen.getByText("Set Dark"))
+    expect(meta.getAttribute("content")).toBe(THEME_COLORS.dark)
+
+    await user.click(screen.getByText("Toggle"))
+    expect(meta.getAttribute("content")).toBe(THEME_COLORS.light)
+  })
+
+  it("updates <meta name=\"theme-color\"> when system color scheme preference changes", () => {
+    let changeHandler: ((e: MediaQueryListEvent) => void) | null = null
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
+        changeHandler = cb
+      },
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    try {
+      render(
+        <ThemeProvider>
+          <TestConsumer />
+        </ThemeProvider>
+      )
+
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      expect(meta?.getAttribute("content")).toBe(THEME_COLORS.light)
+
+      act(() => {
+        changeHandler?.({ matches: true } as MediaQueryListEvent)
+      })
+      expect(meta?.getAttribute("content")).toBe(THEME_COLORS.dark)
+
+      act(() => {
+        changeHandler?.({ matches: false } as MediaQueryListEvent)
+      })
+      expect(meta?.getAttribute("content")).toBe(THEME_COLORS.light)
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
   })
 })
