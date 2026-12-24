@@ -6,6 +6,7 @@ import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpenses } from "@/features/expenses/hooks"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton, BalancesSkeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { SettlementDialog } from "./SettlementDialog"
 import { CategoryBreakdown } from "./CategoryBreakdown"
@@ -191,23 +192,32 @@ export function BalancesPage() {
   }, [activeExpenses])
 
   if (isLoading || membersLoading) return <BalancesSkeleton />
-  if (!data || (members.length > 0 && members.some(m => !data.some(r => r.user_id === m.id)))) return <div role="alert">Unable to load current balances. <button className="underline" onClick={() => refetch()}>Retry</button></div>
-  if (membersError || (supabase && !membersLoading && members.length === 0))
+  if (!data || (members.length > 0 && members.some(m => !data.some(r => r.user_id === m.id)))) {
     return (
-      <div className="rounded-md bg-owe-soft p-4 text-sm text-owe" role="alert">
-        Failed to load members — please retry.{" "}
-        <button
-          onClick={() => queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })}
-          className="ml-2 min-h-11 underline cursor-pointer"
-        >
-          Retry
-        </button>
-      </div>
+      <ErrorState
+        message="Unable to load current balances."
+        onRetry={() => refetch()}
+      />
     )
+  }
+  if (membersError || (supabase && !membersLoading && members.length === 0)) {
+    return (
+      <ErrorState
+        message="Failed to load members — please retry."
+        onRetry={() => queryClient.invalidateQueries({ queryKey: ["trip_members", tripId] })}
+      />
+    )
+  }
 
   return (
     <div className="space-y-6">
-      {isError && <p role="alert">Balances could not be refreshed. Payment recording is disabled. <button className="underline" onClick={() => refetch()}>Retry</button></p>}
+      {isError && (
+        <ErrorState
+          variant="inline"
+          message="Balances could not be refreshed. Payment recording is disabled."
+          onRetry={() => refetch()}
+        />
+      )}
       {/* Top Header with Share Button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -650,7 +660,13 @@ export function BalancesPage() {
       </div>
 
       {/* Day-Wise Settlement Timeline Section */}
-      {expensesError && <p role="alert">Spending breakdown could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
+      {expensesError && (
+        <ErrorState
+          variant="inline"
+          message="Spending breakdown could not be loaded."
+          onRetry={() => refetchExpenses()}
+        />
+      )}
       {!expensesError && !expensesLoading && <><DailyBreakdown
         timeline={dayTimeline}
         currency={baseCurrency}
@@ -669,7 +685,13 @@ export function BalancesPage() {
       </>}
 
       {/* Settlement History Ledger */}
-      {historyError && <p role="alert">Payment history could not be loaded. <button className="underline" onClick={() => refetchHistory()}>Retry</button></p>}
+      {historyError && (
+        <ErrorState
+          variant="inline"
+          message="Payment history could not be loaded."
+          onRetry={() => refetchHistory()}
+        />
+      )}
       {!historyError && !historyLoading && <SettlementHistory
         settlements={settlementsData ?? []}
         memberMap={memberMap}

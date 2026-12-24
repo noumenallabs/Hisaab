@@ -5,6 +5,7 @@ import { formatMinor } from "@/lib/currency"
 import { softDeleteExpense, restoreExpense } from "./api"
 import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { useExpense } from "./hooks"
@@ -65,7 +66,14 @@ export function ExpenseDetailPage() {
   if (isLoadingDetail) {
     return <div className="h-40 animate-pulse rounded-xl bg-hair/40" aria-label="Loading expense" />
   }
-  if (isError && !realExp) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetch()}>Retry</button></div>
+  if (isError && !realExp) {
+    return (
+      <ErrorState
+        message="Could not load this expense."
+        onRetry={() => refetch()}
+      />
+    )
+  }
   let exp: any = realExp
 
   function nameOf(id: string) {
@@ -204,7 +212,15 @@ export function ExpenseDetailPage() {
         {isArchived && <p role="alert" className="mt-4 rounded-xl border border-hair bg-canvas/80 px-4 py-2.5 text-sm font-semibold text-ink-soft">Archived — read-only.</p>}
         <div className="mt-4 rounded-lg border border-hair bg-canvas p-3">
           <p className="text-xs font-semibold">History</p>
-          {activity.isError && <p role="alert" className="text-xs text-owe">Could not load activity. <button type="button" onClick={() => activity.refetch()}>Retry</button></p>}
+          {activity.isError && (
+            <div className="mt-2">
+              <ErrorState
+                variant="inline"
+                message="Could not load activity."
+                onRetry={() => activity.refetch()}
+              />
+            </div>
+          )}
           {activity.data?.pages.flat().filter((entry: any) => entry.entity_type === "expense" && String(entry.entity_id) === expenseId).map((entry: any) => <p key={entry.id} className="text-xs text-ink-soft">{entry.action} · {new Date(entry.created_at).toLocaleString()}</p>)}
           {activity.hasNextPage && <button type="button" className="min-h-11 text-xs text-brand" onClick={() => activity.fetchNextPage()} disabled={activity.isFetchingNextPage}>Load more activity</button>}
           <p className="mt-1 text-xs text-ink-soft">Created {exp.created_at ? new Date(exp.created_at).toLocaleString() : "—"} by {exp.created_by ? nameOf(exp.created_by) : "—"}</p>
