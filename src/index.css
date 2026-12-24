@@ -234,6 +234,56 @@ body {
   animation: badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* Dialog & Section Entrance Keyframes */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialog-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+.animate-dialog-backdrop {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+.animate-dialog-panel {
+  animation: dialog-sheet-in 0.25s var(--ease-spring) forwards;
+}
+
+@media (min-width: 640px) {
+  .animate-dialog-panel {
+    animation: dialog-zoom-in 0.2s var(--ease-spring) forwards;
+  }
+}
+
 /* Visible scrollbars — macOS/iOS styled thin */
 * {
   scrollbar-width: thin;

@@ -16,6 +16,22 @@ import { uploadReceipt, validateReceiptFile, removeReceipt } from "@/lib/receipt
 import { FormSkeleton } from "@/components/feedback/Skeleton"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  SegmentedControl,
+  Select,
+  Textarea,
+} from "@/components/ui"
+
+const SPLIT_MODE_OPTIONS = [
+  { value: "equal", label: "Equal" },
+  { value: "exact", label: "Exact" },
+  { value: "percent", label: "Percent" },
+  { value: "shares", label: "Shares" },
+] as const
 
 type Form = z.infer<typeof expenseSchema>
 
@@ -471,13 +487,13 @@ export function ExpenseFormPage() {
     }
   }
 
-  if (pendingSave) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="alert">
+  if (pendingSave) return <Card padding="lg" className="mx-auto max-w-lg space-y-4" role="alert">
     <h1 className="text-xl font-bold">Confirm your expense was saved</h1>
     {storageUnavailable && <p>Browser storage is unavailable. Keep this page open to retry; recovery will not survive a refresh.</p>}
     <p>The save response was interrupted. The expense may already be saved. Retry the same request before changing it to avoid recording a different amount.</p>
     <p className="font-semibold">{pendingSave.description} · {formatMinor(pendingSave.amountMinor, pendingSave.currency)}</p>
     {err && <p>{err}</p>}
-    <button type="button" disabled={save.isPending} onClick={async () => {
+    <Button variant="primary" disabled={save.isPending} onClick={async () => {
       setErr(null)
       try {
         await save.mutateAsync(pendingSave)
@@ -489,9 +505,9 @@ export function ExpenseFormPage() {
         // A later rejection cannot prove the earlier uncertain request did not commit.
         setErr(String((failure as { message?: string })?.message ?? "Could not confirm the save. Try again."))
       }
-    }} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">{save.isPending ? "Checking…" : "Retry same save"}</button>
-  </div>
-  if (savedDescription) return <div className="mx-auto max-w-lg rounded-2xl border border-hair bg-surface p-6 space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-brand px-4 text-white font-semibold">Add another</button><Link to={`/trips/${tripId}/expenses`} className="min-h-11 rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></div>
+    }}>{save.isPending ? "Checking…" : "Retry same save"}</Button>
+  </Card>
+  if (savedDescription) return <Card padding="lg" className="mx-auto max-w-lg space-y-4" role="status"><h1 className="text-xl font-bold">Expense saved</h1><p>{savedDescription} was added.</p><div className="flex gap-3"><Button variant="primary" onClick={() => window.location.reload()}>Add another</Button><Link to={`/trips/${tripId}/expenses`} className="inline-flex min-h-11 items-center rounded-xl border border-hair px-4 py-3 font-semibold">View expenses</Link></div></Card>
   if (expenseId && existingLoading) return <FormSkeleton />
   if (expenseId && existingError && !existing) return <div role="alert">Could not load this expense. <button type="button" onClick={() => refetchExisting()}>Retry</button></div>
 
@@ -531,24 +547,26 @@ export function ExpenseFormPage() {
       {/* Section 1: General Info */}
       <div className="space-y-3">
         <label htmlFor="exp-desc" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Description
-          <input
+          <Input
             id="exp-desc"
             {...register("description")}
-            className={`mt-1 w-full min-h-11 rounded-xl border bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm outline-none transition-all duration-200 placeholder:text-ink-faint ${
+            invalid={!!errors.description}
+            className={`mt-1 bg-canvas/40 focus:bg-surface ${
               justReset
                 ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20"
-                : "border-hair focus:border-brand focus:ring-1 focus:ring-brand"
+                : ""
             }`}
             placeholder="e.g. Beach dinner"
-            aria-invalid={!!errors.description}
           />
           {errors.description && <span className="mt-1 block text-xs text-owe font-semibold" role="alert">{errors.description.message}</span>}
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label htmlFor="exp-amount" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Amount ({baseCurrency})
-            <input
+            <Input
               id="exp-amount"
+              mono
+              invalid={!!errors.amountMinor}
               value={amountStr}
               onChange={(e) => {
                 const newStr = e.target.value
@@ -584,7 +602,7 @@ export function ExpenseFormPage() {
                 }
               }}
               placeholder={dec === 0 ? "1200" : "1250.50"}
-              className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-base font-semibold font-mono tabular-nums tnum focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint"
+              className="mt-1 bg-canvas/40 focus:bg-surface text-base font-semibold"
               aria-describedby="exp-amount-hint"
               inputMode="decimal"
             />
@@ -593,7 +611,7 @@ export function ExpenseFormPage() {
           </label>
           <input type="hidden" {...register("amountMinor", { valueAsNumber: true })} />
           <label htmlFor="exp-date" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Expense Date
-            <input id="exp-date" type="date" {...register("expenseDate")} className="mt-1 w-full min-h-11 rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all text-ink" />
+            <Input id="exp-date" type="date" {...register("expenseDate")} className="mt-1 bg-canvas/40 focus:bg-surface" />
           </label>
           <input id="exp-currency" {...register("currency")} readOnly className="sr-only" aria-hidden="true" tabIndex={-1} />
         </div>
@@ -632,7 +650,7 @@ export function ExpenseFormPage() {
         </summary>
 
       {/* Section 3: Payers Section */}
-      <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3 shadow-2xs">
+      <Card variant="inset" padding="md" className="space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Paid By</span>
           <span className="text-xs font-medium font-mono tnum text-ink-soft">
@@ -645,7 +663,7 @@ export function ExpenseFormPage() {
           return (
             <div key={`${p.userId}-${i}`} className="flex gap-2 items-center p-2 rounded-xl bg-surface border border-hair shadow-2xs">
               <UserAvatar id={p.userId} name={currentMember?.name} size="xs" />
-              <select
+              <Select
                 value={p.userId}
                 onChange={(e) => {
                   const next = [...payerInputs]
@@ -657,16 +675,17 @@ export function ExpenseFormPage() {
                   setPayerInputs(next)
                   setValue("payers", next.map((x) => ({ userId: x.userId, amountPaidMinor: x.amountMinor })) as any, { shouldValidate: true })
                 }}
-                className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-medium outline-none focus:border-brand focus:bg-surface text-ink transition-all"
+                className="flex-1 bg-canvas/40 focus:bg-surface font-medium"
               >
                 <option value="">Select payer</option>
                 {members.map((m: any) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
-              </select>
-              <input
+              </Select>
+              <Input
                 type="text"
                 inputMode="decimal"
+                mono
                 value={p.amountMinor === 0 ? "" : String(fromMinor(p.amountMinor, dec))}
                 placeholder={dec === 0 ? "0" : "0.00"}
                 onChange={(e) => {
@@ -681,12 +700,13 @@ export function ExpenseFormPage() {
                     clearErrors("payers")
                   }
                 }}
-                className="w-32 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                className="w-32 bg-canvas/40 focus:bg-surface font-semibold"
                 aria-label={`Payer amount for ${currentMember?.name ?? p.userId}`}
               />
               {payerInputs.length > 1 && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => {
                     const next = payerInputs.filter((_, idx) => idx !== i)
                     const updated = next.length ? next : [{ userId: members[0].id, amountMinor: amountMinor }]
@@ -696,59 +716,48 @@ export function ExpenseFormPage() {
                       clearErrors("payers")
                     }
                   }}
-                  className="min-h-10 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-owe hover:bg-owe-soft/40 active:scale-95 font-bold transition-colors"
+                  className="text-ink-faint hover:text-owe hover:bg-owe-soft/40 font-bold"
                 >
                   ×
-                </button>
+                </Button>
               )}
             </div>
           )
         })}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => setPayerInputs([...payerInputs, { userId: members[0].id, amountMinor: 0 }])}
-          className="text-xs font-bold text-brand hover:underline active:scale-[0.98] transition-transform inline-flex items-center gap-1"
+          className="px-1 font-bold text-brand hover:underline"
         >
           + Add multiple payers
-        </button>
+        </Button>
         {errors.payers && totalPaid !== amountMinor && (
           <p className="text-xs text-owe font-semibold" role="alert">
             {(errors.payers as any).message ?? "Payer sum must equal total"}
           </p>
         )}
-      </div>
+      </Card>
 
       {/* Section 4: Split Section */}
-      <div className="rounded-2xl border border-hair bg-canvas/40 p-4 space-y-3.5 shadow-2xs">
+      <Card variant="inset" padding="md" className="space-y-3.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">Split Between</span>
             {splitMode === "equal" && selectedIds.length > 0 && (
-              <span className="ml-2 inline-block rounded-full bg-brand/10 border border-brand/20 px-2.5 py-0.5 text-[11px] font-bold font-mono text-brand tnum">
+              <Badge tone="brand" size="md" className="ml-2 font-mono tnum text-[11px]">
                 {formatMinor(perPersonAmount, baseCurrency)} / person
-              </span>
+              </Badge>
             )}
           </div>
-          <div className="flex items-center p-1 rounded-xl bg-canvas border border-hair" role="group" aria-label="Split mode">
-            {(["equal", "exact", "percent", "shares"] as const).map((m) => {
-              const isActive = splitMode === m
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => switchSplitMode(m)}
-                  aria-pressed={isActive}
-                  className={`min-h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-all duration-150 ease-spring active:scale-[0.98] ${
-                    isActive
-                      ? "bg-brand text-white shadow-xs font-bold"
-                      : "text-ink-soft hover:text-ink hover:bg-surface/60"
-                  }`}
-                >
-                  {m}
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedControl
+            options={SPLIT_MODE_OPTIONS}
+            value={splitMode}
+            onChange={switchSplitMode}
+            ariaLabel="Split mode"
+            variant="brand"
+            size="md"
+          />
         </div>
 
         {/* Member Chips Selector */}
@@ -822,7 +831,7 @@ export function ExpenseFormPage() {
 
         {/* Custom Split Inputs */}
         {splitMode !== "equal" && (
-          <div className="space-y-2.5 border-t border-hair pt-3.5 animate-in fade-in duration-200">
+          <div className="space-y-2.5 border-t border-hair pt-3.5 animate-fade-in">
             {selectedIds.map((id, i) => {
               const member = members.find((m: any) => m.id === id)
               const memberName = member?.name ?? id.slice(0, 8)
@@ -834,10 +843,11 @@ export function ExpenseFormPage() {
                   </label>
                   {splitMode === "exact" && (
                     <div className="relative flex-1">
-                      <input
+                      <Input
                         id={`split-${i}`}
                         type="text"
                         inputMode="decimal"
+                        mono
                         value={
                           (watchedSplits as any)?.[i]?.amountOwedMinor === undefined || (watchedSplits as any)?.[i]?.amountOwedMinor === 0
                             ? ""
@@ -850,19 +860,20 @@ export function ExpenseFormPage() {
                           next[i] = { ...next[i], userId: id, amountOwedMinor: minor ?? 0 }
                           syncSplitsToForm(next)
                         }}
-                        className="w-full min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="bg-canvas/40 focus:bg-surface font-semibold"
                         placeholder={dec === 0 ? "0" : "0.00"}
                       />
                     </div>
                   )}
                   {splitMode === "percent" && (
                     <div className="flex flex-1 items-center gap-1.5">
-                      <input
+                      <Input
                         id={`split-${i}`}
                         type="number"
+                        mono
                         value={percentInputs[i] ?? 0}
                         onChange={(e) => handlePercentChange(i, Number(e.target.value))}
-                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="flex-1 bg-canvas/40 focus:bg-surface font-semibold"
                         placeholder="%"
                       />
                       <span className="rounded-md bg-canvas px-2 py-1 text-xs font-bold text-ink-soft border border-hair">%</span>
@@ -870,12 +881,13 @@ export function ExpenseFormPage() {
                   )}
                   {splitMode === "shares" && (
                     <div className="flex flex-1 items-center gap-1.5">
-                      <input
+                      <Input
                         id={`split-${i}`}
                         type="number"
+                        mono
                         value={shareInputs[i] ?? 1}
                         onChange={(e) => handleSharesChange(i, Number(e.target.value))}
-                        className="flex-1 min-h-10 rounded-lg border border-hair bg-canvas/40 px-3 text-sm font-semibold font-mono tabular-nums tnum outline-none focus:border-brand focus:ring-1 focus:ring-brand focus:bg-surface text-ink transition-all placeholder:text-ink-faint"
+                        className="flex-1 bg-canvas/40 focus:bg-surface font-semibold"
                         placeholder="shares"
                       />
                       <span className="rounded-md bg-canvas px-2 py-1 text-xs font-bold text-ink-soft border border-hair">share(s)</span>
@@ -900,7 +912,7 @@ export function ExpenseFormPage() {
             {(errors.splits as any).message ?? "Split sum must equal total"}
           </p>
         )}
-      </div>
+      </Card>
 
       </details>
 
@@ -975,27 +987,29 @@ export function ExpenseFormPage() {
       {/* Section 6: Notes */}
       <div className="space-y-1">
         <label htmlFor="exp-notes" className="block text-xs font-bold uppercase tracking-wider text-ink-soft">Notes
-          <textarea id="exp-notes" {...register("notes")} className="mt-1 w-full rounded-xl border border-hair bg-canvas/40 focus:bg-surface px-3.5 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition-all placeholder:text-ink-faint text-ink" rows={2} maxLength={2000} placeholder="Additional details or reference notes" />
+          <Textarea id="exp-notes" {...register("notes")} className="mt-1 bg-canvas/40 focus:bg-surface" rows={2} maxLength={2000} placeholder="Additional details or reference notes" />
         </label>
         <span className="block text-right text-[11px] font-mono tnum text-ink-faint">{(watch("notes") as any ?? "").length}/2000</span>
       </div>
 
       {err && <p className="text-sm font-semibold text-owe" role="alert">{err}</p>}
-      {conflict && <button type="button" onClick={async () => { if (!window.confirm("Discard your changes and reload the latest expense?")) return; const result = await refetchExisting(); if (result.data) { localStorage.removeItem(draftKey); initializedRef.current = false; setConflict(false); setErr(null); setReloadVersion((v) => v + 1); } }} className="min-h-11 text-brand font-semibold">Reload latest expense</button>}
+      {conflict && <Button variant="ghost" onClick={async () => { if (!window.confirm("Discard your changes and reload the latest expense?")) return; const result = await refetchExisting(); if (result.data) { localStorage.removeItem(draftKey); initializedRef.current = false; setConflict(false); setErr(null); setReloadVersion((v) => v + 1); } }} className="text-brand font-semibold">Reload latest expense</Button>}
       
       <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="lg"
           disabled={isSubmitting || isArchived || existingLoading || isUploadingReceipt || !!receiptError || conflict || invalidMembers}
           aria-disabled={isArchived}
-          className="flex-1 flex min-h-12 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-all duration-150 ease-spring"
+          className="flex-1"
         >
           {isSubmitting
             ? "Saving…"
             : expenseId
             ? "Save changes"
             : "Save expense"}
-        </button>
+        </Button>
 
       </div>
     </form>

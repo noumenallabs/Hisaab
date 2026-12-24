@@ -783,23 +783,23 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
       )
 
       // Click "expenses" tab
-      await user.click(screen.getByRole("button", { name: /^expenses$/i }))
+      await user.click(screen.getByRole("tab", { name: /^expenses$/i }))
       expect(screen.getByText(/Beach Villa Stay/i)).toBeInTheDocument()
       expect(screen.queryByText(/joined the trip/i)).not.toBeInTheDocument()
 
       // Click "settlements" tab
-      await user.click(screen.getByRole("button", { name: /^settlements$/i }))
+      await user.click(screen.getByRole("tab", { name: /^settlements$/i }))
       expect(screen.getByText(/settlement recorded by/i)).toBeInTheDocument()
       expect(screen.queryByText(/Beach Villa Stay/i)).not.toBeInTheDocument()
 
       // Click "members" tab
-      await user.click(screen.getByRole("button", { name: /^members$/i }))
+      await user.click(screen.getByRole("tab", { name: /^members$/i }))
       expect(screen.getByText(/joined the trip/i)).toBeInTheDocument()
       expect(screen.getByText(/changed member role/i)).toBeInTheDocument()
       expect(screen.queryByText(/Beach Villa Stay/i)).not.toBeInTheDocument()
 
       // Click "all" tab
-      await user.click(screen.getByRole("button", { name: /^all$/i }))
+      await user.click(screen.getByRole("tab", { name: /^all$/i }))
       expect(screen.getByText(/Beach Villa Stay/i)).toBeInTheDocument()
       expect(screen.getByText(/joined the trip/i)).toBeInTheDocument()
     })
@@ -828,7 +828,7 @@ describe("Empirical Challenge Suite: Milestone 2 Feature Screens & Micro-interac
         "/trips/t_goa/activity",
       )
 
-      await user.click(screen.getByRole("button", { name: /^settlements$/i }))
+      await user.click(screen.getByRole("tab", { name: /^settlements$/i }))
       expect(
         screen.getByText((_content, element) =>
           element?.tagName.toLowerCase() === "p" &&
