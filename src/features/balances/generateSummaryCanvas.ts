@@ -43,6 +43,8 @@ export function prepareSummaryCardData(opts: SummaryCardOptions) {
 }
 
 const CATEGORY_COLORS = ["#6366F1", "#F59E0B", "#F97316", "#A855F7", "#EC4899", "#64748B"]
+export const SUMMARY_MONO_FONT_STACK =
+  '"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace'
 
 export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasElement {
   const data = prepareSummaryCardData(opts)
@@ -145,7 +147,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
     ctx.fillText(m.label, cardX + 20, y + 32)
 
     ctx.fillStyle = m.color
-    ctx.font = "bold 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    ctx.font = `bold 26px ${SUMMARY_MONO_FONT_STACK}`
     ctx.fillText(m.val, cardX + 20, y + 70)
 
     ctx.fillStyle = "#64748B"
@@ -211,7 +213,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
       // Amount & Percentage
       const amtStr = `${formatMinor(cat.totalMinor, opts.currency)} (${cat.percentage.toFixed(0)}%)`
       ctx.fillStyle = "#94A3B8"
-      ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 13px ${SUMMARY_MONO_FONT_STACK}`
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, px + catColWidth - amtMetrics.width - 16, py + 26)
     })
@@ -266,7 +268,7 @@ export function renderSummaryCardCanvas(opts: SummaryCardOptions): HTMLCanvasEle
       // Amount
       const amtStr = formatMinor(t.amountMinor, opts.currency)
       ctx.fillStyle = "#FFFFFF"
-      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      ctx.font = `bold 17px ${SUMMARY_MONO_FONT_STACK}`
       const amtMetrics = ctx.measureText(amtStr)
       ctx.fillText(amtStr, width - 60 - amtMetrics.width - 24, y + 33)
 

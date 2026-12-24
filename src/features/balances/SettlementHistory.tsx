@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { History, ChevronDown, ChevronUp, CheckCircle2, ArrowRight } from "lucide-react"
 
 export function SettlementHistory({
@@ -17,36 +18,31 @@ export function SettlementHistory({
 
   return (
     <div id="payment-history" className="rounded-2xl border border-hair bg-surface p-5 shadow-2xs">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <SectionHeader
+        icon={
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <History size={18} />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
-                Payment history
-              </h2>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                {activeSettlements.length} confirmed
-              </span>
-            </div>
-            <p className="text-xs text-ink-soft">
-              Record of direct settlements paid between group members
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas"
-          aria-label={isExpanded ? "Collapse history" : "Expand history"}
-          aria-expanded={isExpanded}
-        >
-          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
-      </div>
+        }
+        title="Payment history"
+        badge={
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+            {activeSettlements.length} confirmed
+          </span>
+        }
+        subtitle="Record of direct settlements paid between group members"
+        action={
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-hair bg-surface text-ink-soft hover:bg-canvas"
+            aria-label={isExpanded ? "Collapse history" : "Expand history"}
+            aria-expanded={isExpanded}
+          >
+            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+        }
+      />
 
       {isExpanded && !activeSettlements.length && <p className="mt-4 text-sm text-ink-soft">No payments recorded yet.</p>}
       {isExpanded && activeSettlements.length > 0 && (
@@ -89,8 +85,13 @@ export function SettlementHistory({
                   )}
                 </div>
 
-                <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 pl-6 sm:pl-0">
-                  {formatMinor(s.amount_minor, baseCurrency)}
+                <div className="pl-6 sm:pl-0">
+                  <CurrencyAmount
+                    minor={s.amount_minor}
+                    currency={baseCurrency}
+                    tone="inherit"
+                    className="text-sm font-bold text-emerald-600 dark:text-emerald-400"
+                  />
                 </div>
               </li>
             )

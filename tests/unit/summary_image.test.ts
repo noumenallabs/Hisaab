@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest"
-import { prepareSummaryCardData, type SummaryCardOptions } from "@/features/balances/generateSummaryCanvas"
+import { describe, it, expect, vi } from "vitest"
+import {
+  prepareSummaryCardData,
+  renderSummaryCardCanvas,
+  SUMMARY_MONO_FONT_STACK,
+  type SummaryCardOptions,
+} from "@/features/balances/generateSummaryCanvas"
 
 describe("prepareSummaryCardData", () => {
   const sampleOpts: SummaryCardOptions = {
@@ -38,5 +43,55 @@ describe("prepareSummaryCardData", () => {
     const data = prepareSummaryCardData(settledOpts)
     expect(data.isSettled).toBe(true)
     expect(data.transfers.length).toBe(0)
+  })
+
+  it("draws currency figures on summary canvas using the monospace font stack", () => {
+    const drawnCalls: { text: string; font: string }[] = []
+    const fakeGrad = { addColorStop: vi.fn() }
+    const fakeCtx: Record<string, any> = {
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      createLinearGradient: vi.fn(() => fakeGrad),
+      createRadialGradient: vi.fn(() => fakeGrad),
+      fillRect: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      arcTo: vi.fn(),
+      arc: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      clip: vi.fn(),
+      measureText: vi.fn((text: string) => ({ width: text.length * 8 })),
+      fillText: vi.fn(function (this: any, text: string) {
+        drawnCalls.push({ text, font: this.font })
+      }),
+    }
+
+    const origCreateElement = document.createElement.bind(document)
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+      const el = origCreateElement(tag)
+      if (tag === "canvas") {
+        ;(el as any).getContext = vi.fn(() => fakeCtx)
+      }
+      return el
+    })
+
+    try {
+      renderSummaryCardCanvas(sampleOpts)
+    } finally {
+      spy.mockRestore()
+    }
+
+    const currencyDraws = drawnCalls.filter((c) => c.text.includes("₹"))
+    expect(currencyDraws.length).toBeGreaterThanOrEqual(6)
+    for (const draw of currencyDraws) {
+      expect(draw.font).toContain(SUMMARY_MONO_FONT_STACK)
+    }
   })
 })

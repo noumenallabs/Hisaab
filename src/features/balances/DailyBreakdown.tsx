@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { formatMinor } from "@/lib/currency"
+import { CurrencyAmount } from "@/components/finance/CurrencyAmount"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { Calendar, ChevronDown, CheckCircle2, ArrowRight, Sparkles } from "lucide-react"
 import { DayTimelineItem } from "./dayMath"
@@ -45,38 +46,34 @@ export function DailyBreakdown({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-ink flex items-center gap-2">
-            <Calendar size={18} className="text-brand" />
-            Spending breakdown by day
-          </h2>
-          <p className="text-xs text-ink-soft">
-            Expense-only shares for each day; these do not account for payments.
-          </p>
-        </div>
-        <div className="flex gap-2 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => {
-              const all: Record<string, boolean> = {}
-              timeline.forEach((item) => (all[item.date] = true))
-              setExpandedDates(all)
-            }}
-            className="text-brand hover:underline active:scale-[0.98] transition-transform cursor-pointer"
-          >
-            Expand all
-          </button>
-          <span className="text-hair">·</span>
-          <button
-            type="button"
-            onClick={() => setExpandedDates({})}
-            className="text-ink-faint hover:underline active:scale-[0.98] transition-transform cursor-pointer"
-          >
-            Collapse all
-          </button>
-        </div>
-      </div>
+      <SectionHeader
+        icon={<Calendar size={18} className="text-brand" />}
+        title="Spending breakdown by day"
+        subtitle="Expense-only shares for each day; these do not account for payments."
+        action={
+          <div className="flex gap-2 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                const all: Record<string, boolean> = {}
+                timeline.forEach((item) => (all[item.date] = true))
+                setExpandedDates(all)
+              }}
+              className="text-brand hover:underline active:scale-[0.98] transition-transform cursor-pointer"
+            >
+              Expand all
+            </button>
+            <span className="text-hair">·</span>
+            <button
+              type="button"
+              onClick={() => setExpandedDates({})}
+              className="text-ink-faint hover:underline active:scale-[0.98] transition-transform cursor-pointer"
+            >
+              Collapse all
+            </button>
+          </div>
+        }
+      />
 
       <div className="space-y-3">
         {timeline.map((day) => {
@@ -117,15 +114,18 @@ export function DailyBreakdown({
                       )}
                     </div>
                     <p className="text-xs text-ink-soft mt-0.5">
-                      {day.expenseCount} {day.expenseCount === 1 ? "expense" : "expenses"} · Total {formatMinor(day.totalMinor, currency)}
+                      {day.expenseCount} {day.expenseCount === 1 ? "expense" : "expenses"} ·{" "}
+                      <CurrencyAmount prefix="Total " minor={day.totalMinor} currency={currency} tone="inherit" />
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-sm font-bold text-ink tnum hidden sm:block">
-                    {formatMinor(day.totalMinor, currency)}
-                  </span>
+                  <CurrencyAmount
+                    minor={day.totalMinor}
+                    currency={currency}
+                    className="text-sm font-bold hidden sm:block"
+                  />
                   <ChevronDown
                     size={18}
                     className={`text-ink-soft transition-transform duration-200 ease-spring ${
@@ -166,9 +166,11 @@ export function DailyBreakdown({
                                   {name} {isCurrent && "(You)"}
                                 </span>
                               </div>
-                              <span className="font-mono font-bold text-ink tnum">
-                                {formatMinor(amount, currency)}
-                              </span>
+                              <CurrencyAmount
+                                minor={amount}
+                                currency={currency}
+                                className="font-bold"
+                              />
                             </div>
                           )
                         })}
@@ -215,9 +217,11 @@ export function DailyBreakdown({
                                 </div>
 
                                 <div className="flex items-center gap-3 shrink-0 ml-3">
-                                  <span className="font-mono text-xs font-bold text-ink tnum">
-                                    {formatMinor(t.amount, currency)}
-                                  </span>
+                                  <CurrencyAmount
+                                    minor={t.amount}
+                                    currency={currency}
+                                    className="text-xs font-bold"
+                                  />
 
                                 </div>
                               </li>
