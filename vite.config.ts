@@ -14,6 +14,36 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          minSize: 20000,
+          groups: [
+            {
+              name: "vendor-supabase",
+              test: /node_modules[\\/]@supabase/,
+              priority: 20,
+            },
+            {
+              name: "vendor",
+              test: /node_modules/,
+              priority: 10,
+            },
+            {
+              name: "auth",
+              test: /src[\\/]features[\\/]auth[\\/]/,
+              priority: 5,
+            },
+            {
+              name: "shared",
+              minShareCount: 2,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: parseInt(process.env.PORT || "8443"),
