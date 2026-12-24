@@ -19,7 +19,15 @@ export async function uploadReceipt(tripId: string, expenseId: string, file: Fil
   return path
 }
 
-export async function getSignedReceiptUrl(path: string, expiresSec = 600) {
+export const RECEIPT_URL_TTL_SEC = 600
+export const RECEIPT_URL_STALE_TIME = 480_000
+export const RECEIPT_URL_GC_TIME = 540_000
+
+export const receiptUrlKeys = {
+  detail: (path: string) => ["receiptUrl", path] as const,
+}
+
+export async function getSignedReceiptUrl(path: string, expiresSec = RECEIPT_URL_TTL_SEC) {
   const supabase = getSupabase()
   if (!supabase) throw new Error("Supabase not configured")
   const { data, error } = await supabase.storage.from("receipts").createSignedUrl(path, expiresSec)

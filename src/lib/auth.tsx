@@ -30,6 +30,63 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 const demoKey = "tripsplit:demo-user"
 
+export type AuthReadyState = {
+  authenticated: boolean
+  isDemo: boolean
+  userId: string | null
+}
+
+let currentAuthState: AuthReadyState | null = null
+let authReadyPromise: Promise<AuthReadyState> | null = null
+let resolveAuthReady: ((state: AuthReadyState) => void) | null = null
+
+function readDemoUser(): AppUser | null {
+  try {
+    const stored = localStorage.getItem(demoKey)
+    if (!stored) return null
+    return JSON.parse(stored) as AppUser
+  } catch {
+    return null
+  }
+}
+
+function setAuthReadyState(state: AuthReadyState) {
+  currentAuthState = state
+  if (resolveAuthReady) {
+    const resolve = resolveAuthReady
+    resolveAuthReady = null
+    resolve(state)
+  }
+}
+
+export function waitForAuthReady(): Promise<AuthReadyState> {
+  if (!isSupabaseEnabled()) {
+    const demoUser = readDemoUser()
+    const state: AuthReadyState = {
+      authenticated: !!demoUser,
+      isDemo: true,
+      userId: demoUser?.id ?? null,
+    }
+    setAuthReadyState(state)
+    return Promise.resolve(state)
+  }
+  if (currentAuthState && !currentAuthState.isDemo) {
+    return Promise.resolve(currentAuthState)
+  }
+  if (!authReadyPromise) {
+    authReadyPromise = new Promise<AuthReadyState>((resolve) => {
+      resolveAuthReady = resolve
+    })
+  }
+  return authReadyPromise
+}
+
+export function resetAuthReadyForTests() {
+  currentAuthState = null
+  authReadyPromise = null
+  resolveAuthReady = null
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -40,12 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isDemo) {
-      try {
-        const stored = localStorage.getItem(demoKey)
-        if (stored) setUser(JSON.parse(stored))
-      } catch {
-        /* demo signed out */
-      }
+      const demoUser = readDemoUser()
+      if (demoUser) setUser(demoUser)
+      setAuthReadyState({
+        authenticated: !!demoUser,
+        isDemo: true,
+        userId: demoUser?.id ?? null,
+      })
       setLoading(false)
       return
     }
@@ -62,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next)
       setUser(mapUser(next?.user ?? null))
       setLoading(false)
+      setAuthReadyState({
+        authenticated: !!next?.user,
+        isDemo: false,
+        userId: nextId,
+      })
     }
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       authEventSeen = true
@@ -71,7 +134,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     supabase.auth.getSession().then(({ data }) => {
       if (active && !authEventSeen) applySession(data.session)
-    }).catch(() => { if (active && !authEventSeen) setLoading(false) })
+    }).catch(() => {
+      if (active && !authEventSeen) {
+        setLoading(false)
+        setAuthReadyState({
+          authenticated: false,
+          isDemo: false,
+          userId: null,
+        })
+      }
+    })
     return () => { active = false; sub.subscription.unsubscribe() }
   }, [isDemo])
 
@@ -91,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       localStorage.setItem(demoKey, JSON.stringify(next))
       setUser(next)
+      setAuthReadyState({ authenticated: true, isDemo: true, userId: next.id })
       return
     }
     const supabase = getSupabase()!
@@ -105,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next = { id: "demo-user", email, name: name || "Traveler" }
       localStorage.setItem(demoKey, JSON.stringify(next))
       setUser(next)
+      setAuthReadyState({ authenticated: true, isDemo: true, userId: next.id })
       return
     }
     const supabase = getSupabase()!
@@ -126,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isDemo) {
       localStorage.removeItem(demoKey)
       setUser(null)
+      setAuthReadyState({ authenticated: false, isDemo: true, userId: null })
       queryClient.clear()
       return
     }
@@ -151,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       localStorage.setItem(demoKey, JSON.stringify(next))
       setUser(next)
+      setAuthReadyState({ authenticated: true, isDemo: true, userId: next.id })
       return
     }
     const supabase = getSupabase()!

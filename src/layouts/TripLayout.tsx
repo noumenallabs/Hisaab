@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { getSupabase } from "@/lib/supabase"
 import { queryClient } from "@/lib/queryClient"
 import { useOnline } from "@/lib/network"
+import { prefetchTripTab, type TripTab } from "@/app/tripPrefetch"
 
 export function TripLayout() {
   const { tripId } = useParams()
@@ -86,11 +87,11 @@ export function TripLayout() {
       supabase.removeChannel(channel)
     }
   }, [tripId])
-  const bottomTabs = [
-    { to: base, end: true, label: "Overview", Icon: Home },
-    { to: `${base}/expenses`, label: "Expenses", Icon: Receipt },
-    { to: `${base}/balances`, label: "Balances", Icon: Scale },
-  ] as const
+  const bottomTabs: { to: string; tab: TripTab; end?: boolean; label: string; Icon: typeof Home }[] = [
+    { to: base, tab: "", end: true, label: "Overview", Icon: Home },
+    { to: `${base}/expenses`, tab: "expenses", label: "Expenses", Icon: Receipt },
+    { to: `${base}/balances`, tab: "balances", label: "Balances", Icon: Scale },
+  ]
 
   // Proper navigation: always render chrome. Skeleton keeps nav mounted so mobile/desktop never lose navigation.
   const headerTitle = trip?.name ?? (tripId ? "Trip" : "Trip")
@@ -151,7 +152,9 @@ export function TripLayout() {
             <NavLink
               key={t.label}
               to={t.to}
-              end={"end" in t && t.end}
+              end={!!t.end}
+              onPointerEnter={() => prefetchTripTab(tripId, t.tab)}
+              onFocus={() => prefetchTripTab(tripId, t.tab)}
               className={({ isActive }) =>
                 `focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-[-2px] flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-all active:scale-[0.92] ${
                   isActive ? "text-brand font-semibold" : "text-ink-soft hover:text-ink"
@@ -177,8 +180,24 @@ export function TripLayout() {
             </button>
             {moreOpen && (
               <div id="trip-more-menu" className="absolute bottom-full right-2 mb-2 min-w-44 rounded-xl border border-hair bg-surface p-1 shadow-lg">
-                <Link to={`${base}/activity`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Activity</Link>
-                <Link to={`${base}/settings`} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">Trip settings</Link>
+                <Link
+                  to={`${base}/activity`}
+                  onClick={() => setMoreOpen(false)}
+                  onPointerEnter={() => prefetchTripTab(tripId, "activity")}
+                  onFocus={() => prefetchTripTab(tripId, "activity")}
+                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  Activity
+                </Link>
+                <Link
+                  to={`${base}/settings`}
+                  onClick={() => setMoreOpen(false)}
+                  onPointerEnter={() => prefetchTripTab(tripId, "settings")}
+                  onFocus={() => prefetchTripTab(tripId, "settings")}
+                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  Trip settings
+                </Link>
               </div>
             )}
           </div>

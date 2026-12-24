@@ -7,12 +7,11 @@ import { useToast } from "@/components/feedback/ToastProvider"
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
-import { useExpense } from "./hooks"
+import { useExpense, useReceiptUrl } from "./hooks"
 import { useActivity } from "@/features/activity/hooks"
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { toUserMessage } from "@/lib/errors"
-import { getSignedReceiptUrl } from "@/lib/receipts"
 import { ArrowLeft } from "lucide-react"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
 import { CATEGORY_META } from "@/features/balances/categoryMath"
@@ -29,7 +28,6 @@ export function ExpenseDetailPage() {
   const [pendingDel, setPendingDel] = useState(false)
   const [pendingRestore, setPendingRestore] = useState(false)
   const [delError, setDelError] = useState<string | null>(null)
-  const [signedUrl, setSignedUrl] = useState<string | null>(null)
   const [showLightbox, setShowLightbox] = useState(false)
   const supabase = getSupabase()
   const { data: trip } = useTrip(tripId ?? "")
@@ -40,7 +38,8 @@ export function ExpenseDetailPage() {
 
   const memberMap = new Map<string, string>((realMembers ?? []).map((m: any): [string, string] => [String(m.user_id ?? m.id ?? ""), String(m.name ?? m.email ?? String(m.user_id ?? m.id ?? "").slice(0, 8))]))
   const isLoadingDetail = isLoading
-  const receiptPath = (realExp as any)?.receipt_path
+  const receiptPath = (realExp as any)?.receipt_path as string | null | undefined
+  const { data: signedUrl } = useReceiptUrl(receiptPath)
 
   useEffect(() => {
     if (!showLightbox) return
@@ -50,17 +49,6 @@ export function ExpenseDetailPage() {
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [showLightbox])
-
-  useEffect(() => {
-    if (!receiptPath || !supabase) return
-    let cancelled = false
-    getSignedReceiptUrl(receiptPath as string).then((u) => {
-      if (!cancelled) setSignedUrl(u)
-    }).catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [receiptPath, supabase])
 
   if (isLoadingDetail) {
     return <div className="h-40 animate-pulse rounded-xl bg-hair/40" aria-label="Loading expense" />

@@ -7,10 +7,27 @@ import {
   restoreExpense,
 } from "./api"
 import { getSupabase } from "@/lib/supabase"
+import {
+  getSignedReceiptUrl,
+  receiptUrlKeys,
+  RECEIPT_URL_STALE_TIME,
+  RECEIPT_URL_GC_TIME,
+} from "@/lib/receipts"
 
 export const expenseKeys = {
   all: ["expenses"] as const,
   list: (tripId: string) => [...expenseKeys.all, tripId] as const,
+}
+
+export function useReceiptUrl(receiptPath?: string | null) {
+  const supabase = getSupabase()
+  return useQuery({
+    queryKey: receiptUrlKeys.detail(receiptPath ?? ""),
+    queryFn: () => getSignedReceiptUrl(receiptPath!),
+    enabled: !!receiptPath && !!supabase,
+    staleTime: RECEIPT_URL_STALE_TIME,
+    gcTime: RECEIPT_URL_GC_TIME,
+  })
 }
 
 export function useExpenses(tripId: string, opts?: { includeDeleted?: boolean }) {
