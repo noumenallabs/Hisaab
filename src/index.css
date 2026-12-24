@@ -5,10 +5,10 @@
 :root {
   color-scheme: light;
 
-  /* Apple HIG Grouped Light Mode */
+  /* Apple HIG Grouped Light Mode (WCAG AA calibrated) */
   --ink: #000000;                   /* Primary Label */
-  --ink-soft: #6e6e73;              /* Secondary Label */
-  --ink-faint: #8e8e93;             /* Tertiary Label */
+  --ink-soft: #58585d;              /* Secondary Label */
+  --ink-faint: #6c6c70;             /* Tertiary Label */
   --canvas: #f2f2f7;                /* iOS System Grouped Background */
   --canvas-glass: rgba(242, 242, 247, 0.82);
   --surface: #ffffff;               /* iOS Secondary System Grouped Background */
@@ -18,9 +18,9 @@
   --hair-opaque: #e5e5ea;
   --hair-glass: rgba(60, 60, 67, 0.10);
 
-  /* Calibrated Apple System Accents (Light) */
-  --brand: #007aff;                 /* Apple System Blue */
-  --brand-soft: rgba(0, 122, 255, 0.10);
+  /* Calibrated Apple System Accents (Light, WCAG AA >= 4.5:1) */
+  --brand: #005ec4;                 /* Accessible System Blue */
+  --brand-soft: rgba(0, 94, 196, 0.10);
   --owed: #34c759;                  /* Apple System Green */
   --owed-soft: rgba(52, 199, 89, 0.12);
   --owe: #ff3b30;                   /* Apple System Red */

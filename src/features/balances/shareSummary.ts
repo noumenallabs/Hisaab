@@ -1,4 +1,5 @@
 import { formatMinor } from "@/lib/currency"
+import { APP_NAME } from "@/lib/copy"
 
 export type ShareTransferItem = {
   fromName: string
@@ -33,7 +34,7 @@ export function generateTripShareText(opts: TripShareOptions): string {
     text += `\n`
   }
 
-  text += `🔗 View full ledger on Hissaab: ${tripUrl}`
+  text += `🔗 View full ledger on ${APP_NAME}: ${tripUrl}`
   return text
 }
 

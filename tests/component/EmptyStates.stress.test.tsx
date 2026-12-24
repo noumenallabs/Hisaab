@@ -324,7 +324,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       // Under "all" tab, item is visible
       expect(screen.getByText(/Alice Owner/)).toBeInTheDocument()
-      expect(screen.getByText(/^create$/i)).toBeInTheDocument()
+      expect(screen.getByText(/^Created$/i)).toBeInTheDocument()
 
       // Switch to "settlements" tab
       await user.click(screen.getByRole("button", { name: /settlements/i }))
@@ -336,7 +336,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       // Switch back to "expenses" tab
       await user.click(screen.getByRole("button", { name: /expenses/i }))
-      expect(screen.getByText(/^create$/i)).toBeInTheDocument()
+      expect(screen.getByText(/^Created$/i)).toBeInTheDocument()
     })
 
     it("renders UserAvatar with deterministic fallback when actor is unknown", () => {
@@ -357,7 +357,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
 
-      expect(screen.getByText(/^join$/i)).toBeInTheDocument()
+      expect(screen.getByText(/^Joined$/i)).toBeInTheDocument()
       // UserAvatar should render fallback for "Member" (initial "M")
       expect(screen.getByText("M")).toBeInTheDocument()
     })
@@ -382,9 +382,9 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
 
-      expect(screen.getByText(/^update$/i)).toBeInTheDocument()
+      expect(screen.getByText(/^Updated$/i)).toBeInTheDocument()
       expect(screen.getByText("Modified fields:")).toBeInTheDocument()
-      expect(screen.getByText(/amount, description, category/)).toBeInTheDocument()
+      expect(screen.getByText(/Amount, Description, Category/)).toBeInTheDocument()
     })
 
     it("renders action color styles correctly for soft_delete, settle, and role_change", () => {
@@ -421,9 +421,9 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
 
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
 
-      expect(screen.getByText(/^soft delete$/i)).toHaveClass("text-red-800")
-      expect(screen.getByText(/^settle$/i)).toHaveClass("text-emerald-800")
-      expect(screen.getByText(/^role change$/i)).toHaveClass("text-amber-800")
+      expect(screen.getByText(/^Removed$/i)).toHaveClass("text-red-800")
+      expect(screen.getByText(/^Settled$/i)).toHaveClass("text-emerald-800")
+      expect(screen.getByText(/^Role changed$/i)).toHaveClass("text-amber-800")
     })
 
     it("supports pagination trigger when hasNextPage is true", async () => {
@@ -455,7 +455,7 @@ describe("Screen Empty States & Micro-interactions — Empirical Adversarial Tes
     it("displays offline notice when Supabase is disconnected", () => {
       mockSupabase = null
       renderWithProviders(<ActivityPage />, "/trips/t_test/activity")
-      expect(screen.getByText("Activity log is available when connected to Supabase backend.")).toBeInTheDocument()
+      expect(screen.getByText("Demo mode — live activity updates are unavailable in this preview.")).toBeInTheDocument()
     })
   })
 })

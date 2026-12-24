@@ -63,7 +63,7 @@ export function InviteManager({ tripId }: { tripId: string }) {
       <div>
         <h3 id="invite-heading" className="font-bold text-sm uppercase tracking-wider text-ink">Invite codes</h3>
         <p className="mt-1 text-xs leading-5 text-ink-soft">
-          This is the <b className="text-ink">sign-in for everyone else</b>. Share an active code — they verify their email and join at <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs border border-hair/40">/join/:code</code>. Revoking disables old links instantly.
+          This is the <b className="text-ink">sign-in for everyone else</b>. Share an active code or invite link — they verify their email and join right away. Revoking disables old links instantly.
         </p>
       </div>
 

@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useOnline } from "@/lib/network"
 import { tripMembersKeys } from "@/features/trips/useMembers"
 import { UserAvatar } from "@/components/feedback/UserAvatar"
+import { DEMO_MODE_NOTICES } from "@/lib/copy"
 
 export function TripSettingsPage() {
   const { tripId } = useParams()
@@ -91,8 +92,7 @@ export function TripSettingsPage() {
         </p>
         {!getSupabase() && (
           <p className="mt-3 text-xs text-ink-faint">
-            Demo mode — membership controls are disabled until Supabase is
-            connected.
+            {DEMO_MODE_NOTICES.tripSettings}
           </p>
         )}
       </div>
@@ -291,7 +291,7 @@ export function TripSettingsPage() {
             }
           }}
           title="Delete trip permanently?"
-          description="This hard-deletes the trip, members, expenses and settlements. Only platform admins can do this. This cannot be undone."
+          description="This permanently removes the trip, its members, expenses, and settlements. Only platform admins can do this, and it cannot be undone."
           danger
         />
       )}
