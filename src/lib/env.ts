@@ -1,24 +1,39 @@
-import { z } from "zod"
+type Env = {
+  VITE_SUPABASE_URL?: string
+  VITE_SUPABASE_ANON_KEY?: string
+}
 
-const envSchema = z.object({
-  VITE_SUPABASE_URL: z.string().url().optional(),
-  VITE_SUPABASE_ANON_KEY: z.string().min(1).optional(),
-})
-
-type Env = z.infer<typeof envSchema>
+function isValidUrl(value: string): boolean {
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
 
 function readEnv(): Env {
-  const raw = {
+  const raw: Env = {
     VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL as string | undefined,
     VITE_SUPABASE_ANON_KEY: import.meta.env
       .VITE_SUPABASE_ANON_KEY as string | undefined,
   }
-  const parsed = envSchema.safeParse(raw)
-  if (!parsed.success) {
-    console.warn("[env] invalid Supabase env", parsed.error.flatten())
+  const errors: Partial<Record<keyof Env, string>> = {}
+  if (raw.VITE_SUPABASE_URL !== undefined) {
+    if (typeof raw.VITE_SUPABASE_URL !== "string" || !isValidUrl(raw.VITE_SUPABASE_URL)) {
+      errors.VITE_SUPABASE_URL = "Must be a valid URL"
+    }
+  }
+  if (raw.VITE_SUPABASE_ANON_KEY !== undefined) {
+    if (typeof raw.VITE_SUPABASE_ANON_KEY !== "string" || raw.VITE_SUPABASE_ANON_KEY.length === 0) {
+      errors.VITE_SUPABASE_ANON_KEY = "Must be a non-empty string"
+    }
+  }
+  if (Object.keys(errors).length > 0) {
+    console.warn("[env] invalid Supabase env", errors)
     return raw
   }
-  return parsed.data
+  return raw
 }
 
 export const env = readEnv()

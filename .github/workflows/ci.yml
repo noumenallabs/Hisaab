@@ -32,12 +32,23 @@ jobs:
       - run: pnpm build
       - name: bundle budget
         run: |
-          gz=$(gzip -c dist/assets/*.js 2>/dev/null | wc -c || echo 0)
-          echo "gzip js $gz bytes"
-          if [ "$gz" -gt 262144 ]; then
-            echo "Error: initial JS >250kB gzip ($gz)"
-            exit 1
-          fi
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import zlib from "node:zlib";
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            const files = [...new Set([...html.matchAll(/(?:src|href)="\/?(assets\/[^"]+\.js)"/g)].map((m) => m[1]))];
+            if (files.length === 0) {
+              console.error("Error: no initial JS assets found in dist/index.html");
+              process.exit(1);
+            }
+            const gz = files.reduce((sum, rel) => sum + zlib.gzipSync(fs.readFileSync(path.join("dist", rel))).length, 0);
+            console.log(`initial gzip js ${gz} bytes (${files.length} chunks)`);
+            if (gz > 262144) {
+              console.error(`Error: initial JS >250kB gzip (${gz})`);
+              process.exit(1);
+            }
+          '
   db:
     runs-on: ubuntu-latest
     steps:

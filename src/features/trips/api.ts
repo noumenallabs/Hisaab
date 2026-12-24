@@ -1,19 +1,24 @@
 import { getSupabase } from "@/lib/supabase"
-import { demoTrip, demoTripId, demoInviteCode } from "@/lib/demo"
 export type Trip = {
   id: string; name: string; destination: string; start_date: string; end_date: string; base_currency: string; status: "active" | "settled" | "archived"
   created_by: string; memberCount?: number; role?: string; total?: number
 }
 export async function fetchTrips(): Promise<Trip[]> {
   const supabase = getSupabase()
-  if (!supabase) return [demoTrip]
+  if (!supabase) {
+    const { demoTrip } = await import("@/lib/demo")
+    return [demoTrip]
+  }
   const { data, error } = await supabase.from("trips").select("*").order("created_at", { ascending: false })
   if (error) throw error
   return (data ?? []) as Trip[]
 }
 export async function fetchTrip(id: string): Promise<Trip | null> {
   const supabase = getSupabase()
-  if (!supabase) return id === demoTripId ? demoTrip : null
+  if (!supabase) {
+    const { demoTrip, demoTripId } = await import("@/lib/demo")
+    return id === demoTripId ? demoTrip : null
+  }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
   const { data, error } = await supabase.rpc("get_trip_details", { p_trip_id: id })
   if (error) throw error
@@ -29,6 +34,7 @@ export async function createTrip(input: { name: string; destination: string; sta
 export async function joinByCode(code: string): Promise<string> {
   const supabase = getSupabase()
   if (!supabase) {
+    const { demoInviteCode, demoTripId } = await import("@/lib/demo")
     if (code.trim().toUpperCase() === demoInviteCode) return demoTripId
     throw new Error("Invalid sample invite code.")
   }
@@ -59,7 +65,10 @@ export async function revokeInvite(inviteId: string) {
 }
 export async function resolveInvite(code: string): Promise<{ trip_name: string; destination: string } | null> {
   const supabase = getSupabase()
-  if (!supabase) return code.trim().toUpperCase() === demoInviteCode ? { trip_name: demoTrip.name, destination: demoTrip.destination } : null
+  if (!supabase) {
+    const { demoInviteCode, demoTrip } = await import("@/lib/demo")
+    return code.trim().toUpperCase() === demoInviteCode ? { trip_name: demoTrip.name, destination: demoTrip.destination } : null
+  }
   const { data, error } = await supabase.rpc("resolve_invite_code", { p_code: code.trim().toUpperCase() })
   if (error) throw error
   return (Array.isArray(data) ? data[0] : data) ?? null
