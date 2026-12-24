@@ -4,7 +4,10 @@ declare r record; v_old regprocedure;
 begin
  for r in select * from (values
  ('public.get_trip_details(uuid)'),('public.get_trip_members_list(uuid)'),
- ('public.get_trip_expenses_list(uuid,boolean)'),('public.get_trip_balances(uuid)'),
+ ('public.get_trip_expenses_list(uuid,boolean)'),
+ ('public.get_trip_expenses_page(uuid,boolean,integer,date,timestamptz,uuid,text,uuid,date,date,text,text)'),
+ ('public.get_trip_expense_detail(uuid,uuid)'),
+ ('public.get_trip_balances(uuid)'),
  ('public.list_trip_invites(uuid)'),('public.create_trip_invite(uuid,integer,integer)'),
  ('public.join_trip_by_code(text)'),('public.save_expense(jsonb)'),('public.record_settlement(jsonb)')) x(sig)
  loop
@@ -101,6 +104,18 @@ do $$ begin
  begin
   perform public.list_trip_invites('00000000-0000-0000-0000-00000000a001');
   raise exception 'nonowner invite read succeeded';
+ exception when raise_exception then
+  if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+ end;
+ begin
+  perform public.get_trip_expenses_page('00000000-0000-0000-0000-00000000a001');
+  raise exception 'nonmember expense page read succeeded';
+ exception when raise_exception then
+  if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
+ end;
+ begin
+  perform public.get_trip_expense_detail('00000000-0000-0000-0000-00000000a001','00000000-0000-0000-0000-00000000b001');
+  raise exception 'nonmember expense detail read succeeded';
  exception when raise_exception then
   if sqlerrm <> 'PERMISSION_DENIED' then raise; end if;
  end;
