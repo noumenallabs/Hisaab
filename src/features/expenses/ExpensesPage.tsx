@@ -5,6 +5,8 @@ import { formatMinor } from "@/lib/currency"
 import { useTrip } from "@/features/trips/hooks"
 import { useTripMembers } from "@/features/trips/useMembers"
 import { Skeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
+import { toUserMessage } from "@/lib/errors"
 import { Plus, Search, Download, Paperclip, Filter, ArrowRight } from "lucide-react"
 import { downloadExpensesCsv } from "./csvExport"
 import { useMemo, useState, useEffect } from "react"
@@ -76,7 +78,15 @@ export function ExpensesPage() {
   }, [filtered, sortBy])
 
   if (q.isLoading) return <Skeleton className="h-40" />
-  if (q.isError && !q.data) return <div role="alert">Could not load expenses. <button type="button" onClick={() => q.refetch()}>Retry</button></div>
+  if (q.isError && !q.data) {
+    return (
+      <ErrorState
+        title="Could not load expenses"
+        message={toUserMessage(q.error, "Could not load expenses. Please try again.")}
+        onRetry={() => q.refetch()}
+      />
+    )
+  }
   const isArchived = (trip as any)?.status === "archived"
   const isSettled = (trip as any)?.status === "settled"
   const canAdd = !!supabase && !isArchived && !isSettled

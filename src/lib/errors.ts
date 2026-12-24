@@ -40,8 +40,20 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   AUDIT_IMMUTABLE: "Audit history can't be changed.",
 }
 
+function extractRawMessage(raw: unknown): string {
+  if (raw instanceof Error) return raw.message
+  if (typeof raw === "object" && raw !== null) {
+    const obj = raw as { code?: unknown; message?: unknown; details?: unknown }
+    const parts = [obj.code, obj.message, obj.details]
+      .filter((v): v is string => typeof v === "string" && v.length > 0)
+    if (parts.length > 0) return parts.join(": ")
+    return ""
+  }
+  return String(raw ?? "")
+}
+
 export function mapErrorCode(raw: unknown): ErrorCode | null {
-  const msg = String(raw ?? "")
+  const msg = extractRawMessage(raw)
   for (const code of ERROR_CODES) {
     if (msg.includes(code)) return code
   }
@@ -52,11 +64,13 @@ export function toUserMessage(raw: unknown, fallback = "Something went wrong. Pl
   const code = mapErrorCode(raw)
   if (code) return ERROR_MESSAGES[code]
   // Do not expose raw infra messages that contain UUIDs, stack traces, or PostgREST codes
-  const s = String(raw ?? "")
+  const s = extractRawMessage(raw).trim()
+  if (!s) return fallback
   if (s.match(/[0-9a-f]{8}-[0-9a-f]{4}/i)) return fallback
-  if (s.match(/PGRST|PostgREST|supabase/i)) return fallback
+  if (s.match(/PGRST|PostgREST|supabase|postgres|row-level security|\bRLS\b/i)) return fallback
+  if (s.match(/\n\s+at\s+|^(TypeError|ReferenceError|SyntaxError|RangeError):/i)) return fallback
   if (s.length > 160) return fallback
-  return s || fallback
+  return s
 }
 
 export function isValidationError(raw: unknown): boolean {

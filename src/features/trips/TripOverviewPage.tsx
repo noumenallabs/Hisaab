@@ -6,6 +6,7 @@ import { useBalances } from "@/features/balances/hooks"
 import { getSupabase } from "@/lib/supabase"
 import { formatMinor } from "@/lib/currency"
 import { Skeleton } from "@/components/feedback/Skeleton"
+import { ErrorState } from "@/components/feedback/ErrorState"
 import { computeGroupCategorySummary } from "@/features/balances/categoryMath"
 import { computeDayTimeline } from "@/features/balances/dayMath"
 import { simplifyDebts } from "@/features/balances/balanceMath"
@@ -163,7 +164,13 @@ export function TripOverviewPage() {
   return (
     <div className="space-y-6">
       {!supabase && <p role="status" className="rounded-xl border border-hair bg-canvas p-3 text-sm">Read-only sample</p>}
-      {expensesError && <p role="alert">Expenses could not be loaded. <button className="underline" onClick={() => refetchExpenses()}>Retry</button></p>}
+      {expensesError && (
+        <ErrorState
+          variant="compact"
+          message="Expenses could not be loaded."
+          onRetry={() => refetchExpenses()}
+        />
+      )}
       {/* Top Header Card */}
       <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -172,7 +179,7 @@ export function TripOverviewPage() {
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
                   t.status === "active"
-                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                     : "border border-hair bg-canvas text-ink-soft"
                 }`}
               >
@@ -233,7 +240,19 @@ export function TripOverviewPage() {
         )}
       </div>
 
-      {(balancesLoading || !balancesComplete) && <div role={balancesError ? "alert" : "status"} className="rounded-xl border border-hair p-4 text-sm">{balancesLoading ? "Loading your balance…" : <>Current balance unavailable. <button className="underline" onClick={() => refetchBalances()}>Retry</button></>}</div>}
+      {balancesLoading ? (
+        <div role="status" className="rounded-xl border border-hair p-4 text-sm">Loading your balance…</div>
+      ) : !balancesComplete && balancesError ? (
+        <ErrorState
+          variant="compact"
+          message="Current balance unavailable."
+          onRetry={() => refetchBalances()}
+        />
+      ) : !balancesComplete ? (
+        <div role="status" className="rounded-xl border border-hair p-4 text-sm">
+          Current balance unavailable. <button type="button" className="min-h-11 underline" onClick={() => refetchBalances()}>Retry</button>
+        </div>
+      ) : null}
       {/* Personal Standing Hero Card */}
       {currentUserRow && balancesComplete && (
         <div className="rounded-2xl border border-hair bg-surface p-5 sm:p-6 shadow-2xs transition-all">
@@ -588,9 +607,9 @@ export function TripOverviewPage() {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase font-mono tnum border shrink-0 ${
                               isPositive
-                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                                 : isNegative
-                                ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                ? "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-400"
                                 : "border-hair bg-canvas text-ink-soft"
                             }`}
                           >
